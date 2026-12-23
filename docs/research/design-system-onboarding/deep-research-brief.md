@@ -31,7 +31,7 @@ flowchart LR
   D --> E
   E --> F{QA compares before and after}
   F -->|fixed| G[Confirmed]
-  F -->|still broken| B
+  F -->|still broken, or cannot check| B
   classDef person fill:#fccf08,color:#181719,stroke:#181719
   classDef ai fill:#2f1da9,color:#ffffff,stroke:#2f1da9
   class A,C,F person
@@ -157,9 +157,10 @@ No highlight tour over other people's websites. It would cover the page under te
 
 | Screen | What matters |
 | --- | --- |
-| Capture | One main button for recording, and one for a screenshot. What a recording contains in release 1 is still open. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike). A check before sending, with a way to hide private parts |
+| Capture | One main button for recording, and one for a screenshot. Video and voice are off until QA turns them on. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike) |
+| Check before sending | QA fills in a title, what they expected and what happened. The filter hides passwords and tokens, but it cannot spot people's names, such as a button that says "Deliver to" and a customer. So the screen lists the name of every clicked element, each with a button to hide it. Nothing leaves the browser before this |
 | Report | Video, events, console and network share one clock. Pick an event and the video jumps [S32]. The fix panel offers "Fix it myself", "Hand to AI" and "Assign a teammate" as equals |
-| Check | Three recordings side by side, moved by one slider: the original capture, the bug before the fix and the result after it, as in the [first release](../../decisions/2026-12-23-position-and-first-release.md#release-1). Two answers: it is fixed, or it still breaks. The second sends the recordings back to whoever fixed it |
+| Confirm | Three recordings side by side, moved by one slider: the original capture, the bug before the fix and the result after it, as in the [first release](../../decisions/2026-12-23-position-and-first-release.md#release-1). Three answers: fixed, still broken, or cannot check. The last two ask for one line, open the report again and leave it without an assignee. The previous fixer is suggested, and anyone can take it. "Cannot check" does not count as a failed attempt. A new recording is offered after "still broken" and can be skipped |
 
 This follows the decision that [an engineer or an AI can fix a report](../../decisions/2026-12-23-human-or-ai-fixer.md). The states are the same for both, and only the name, the icon and the color differ. AI setup is an optional step at first run. Text shows separately what AI proposed, what it changed and what a person confirmed, with who and when.
 
