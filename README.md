@@ -2,7 +2,7 @@
 
 **The person who found the bug decides when it is fixed.**
 
-usetarsee will be an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the report closes.
+usetarsee will be an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the fix counts as confirmed.
 
 > **Status: planning.** There is nothing to install or try yet. What you read here is the plan.
 
@@ -10,17 +10,18 @@ usetarsee will be an open source tool for QA people and the engineers they work 
 
 ```mermaid
 flowchart TD
-  A[QA captures the bug] --> B[Engineer or AI<br/>accepts and fixes it]
-  B --> C{QA: is it fixed?}
-  C -->|Yes| D[Report closed]
-  C -->|Not yet| B
+  A[QA captures the bug] --> B[Report is open:<br/>any engineer or AI<br/>can take it]
+  B --> C[They hand over a fix]
+  C --> D{QA: is it fixed?}
+  D -->|Yes| E[Fix confirmed]
+  D -->|Not yet| B
 ```
 
-Say a checkout button does nothing on the second click. QA captures it, and someone fixes it. QA will then see the original capture, the bug before the fix and the result after it, side by side. If the second click still does nothing, the report will stay open, however sure the fixer was.
+Say a checkout button does nothing on the second click. QA captures it, and someone fixes it. QA will then see the original capture, the bug before the fix and the result after it, side by side. If the second click still does nothing, the report will open again with nobody assigned, however sure the fixer was. Any engineer or AI can then take it.
 
 ## Planned for the first release
 
-- **A browser extension** for Chrome and Firefox that captures the bug: a screenshot or video, the steps QA took, and what the browser's console and network were doing. Video options will differ between the two browsers. It will be designed to remove secrets before anything is uploaded; how to handle secrets that are visible in a video is still open.
+- **A browser extension** for Chrome and Firefox that captures the bug: the steps QA took, the browser's console messages and the requests the page made (not their contents), with a screenshot. Video will be recorded only when QA presses Record: the tab in Chrome, or a window that QA picks in Firefox. A filter will hide secrets it recognizes, but it can't find the ones visible in a video. So QA will look through everything before it is uploaded, and can remove parts.
 - **A web app** where a team reads reports, assigns them and confirms fixes.
 - **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
 
@@ -33,7 +34,7 @@ Planned for the second release: instant replay (the moments just before a bug), 
 This repository holds the thinking, not the product:
 
 - [Decisions](docs/decisions/README.md): what is settled, and why. Start with [the position and first release](docs/decisions/2026-12-23-position-and-first-release.md).
-- [Research](docs/research/README.md): so far, [similar products](docs/research/rivals-and-positioning/deep-research-brief.md) and [how we work](docs/research/crew-and-workflow/deep-research-brief.md).
+- [Research](docs/research/README.md): so far, [similar products](docs/research/rivals-and-positioning/deep-research-brief.md), [how we work](docs/research/crew-and-workflow/deep-research-brief.md), and [the design system and onboarding](docs/research/design-system-onboarding/deep-research-brief.md).
 - [The crew](crew/README.md): the AI agents that do much of the work here, including writing this page. A human owner makes the big calls.
 
 The [topic tree](docs/topic-tree.md) shows what is still open. The repository still has its old working name, `userepro`.
