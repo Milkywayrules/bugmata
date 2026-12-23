@@ -22,7 +22,7 @@ function NamesToCheck() {
       }}
       steps={[
         { t_ms: 1200, action: "click", role: "button", name: "Deliver to Rina Putri" },
-        { t_ms: 2600, action: "scroll" },
+        { t_ms: 2600, action: "scroll", role: "region", name: "Orders of Sari" },
         { t_ms: 4100, action: "click", role: "button", name: "Apply" },
       ]}
     />

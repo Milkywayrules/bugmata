@@ -151,6 +151,15 @@ test("holding an arrow key moves one step", async ({ page }) => {
   await expect(page.getByRole("dialog")).toContainText("Step 2 of 4");
 });
 
+test("holding Enter moves one step", async ({ page }) => {
+  await openSample(page);
+  await page.locator("header").getByRole("button").click();
+  const next = page.getByRole("dialog").getByRole("button", { name: "Next" });
+  await expect(next).toBeFocused();
+  for (let repeats = 0; repeats < 6; repeats++) await page.keyboard.down("Enter");
+  await expect(page.getByRole("dialog")).toContainText("Step 2 of 4");
+});
+
 test("a tour with nothing to show ends as unavailable", async ({ page }) => {
   await page.goto("/iframe.html?id=components-tour--nothing-to-show&viewMode=story");
   await waitForStory(page);
@@ -240,6 +249,8 @@ test("the timeline speaks the time and picks the event", async ({ page }) => {
 test("QA hides a name and takes it back without losing focus", async ({ page }) => {
   await page.goto("/iframe.html?id=components-report-parts--names&viewMode=story");
   await waitForStory(page);
+  // Scrolling reads well without a name, but QA still has to see the one that is sent.
+  await expect(page.getByText('Scrolled: "Orders of Sari"')).toBeVisible();
   await page.getByRole("button", { name: 'Hide the name "Deliver to Rina Putri"' }).press("Enter");
   await expect(page.getByText("Rina Putri")).toHaveCount(0);
   const undo = page.getByRole("button", { name: "Undo hiding the name at 0:01" });
