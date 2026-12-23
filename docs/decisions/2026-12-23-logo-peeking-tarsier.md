@@ -24,5 +24,4 @@ A yellow, friendly [tarsier](2026-12-23-tarsier-mascot.md) leans out from behind
 
 ## Still open
 
-- The mascot's own name.
-- The license of the brand files. They are [reserved](../../brand/LICENSE.md) until the owner decides, because rights given away under an open license are hard to take back.
+The mascot's own name.
