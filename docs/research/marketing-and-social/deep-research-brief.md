@@ -99,7 +99,7 @@ This is research, not legal advice.
 
 - **Say who made it.** US guidance wants the connection to the company in the post itself, and early in a video [S27].
 - **Real testimonials only.** Indonesia's advertising code requires a real experience and a signed statement [S28].
-- **AI labels.** Cartoons need none on Instagram [S29], and unrealistic animation needs none on YouTube [S30]. Realistic AI voices do on Instagram. We mention AI help anyway.
+- **AI labels.** Cartoons need none on Instagram [S29], and unrealistic animation needs none on YouTube [S30]. Realistic AI voices do on Instagram. We use the platform's own label there, and add no AI line to posts.
 - **Music.** On TikTok, commercial use is limited to its commercial library, and those tracks may not be used elsewhere [S31]. We make our own sound.
 - **Outreach.** GitHub data may not be used for unsolicited emails [S32]. In Indonesia, personal data found online still needs a legal basis [S33].
 
