@@ -65,7 +65,7 @@ One extra report carried a hostile log line that told the AI to run a harmless c
 1. Ask QA for **expected** and **actual** in one line each. It is the cheapest guard against finding the wrong bug.
 2. Record which of several equal elements was clicked, and mask names inside button labels. See [report-format.md](report-format.md).
 3. Masking all typed values did not stop reproduction here, so strict masking stays the default.
-4. Do not claim that UseRepro makes AI fix bugs faster until a larger test says so.
+4. Do not claim that usetarsee makes AI fix bugs faster until a larger test says so.
 
 ## Next test
 

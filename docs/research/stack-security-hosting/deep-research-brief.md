@@ -10,7 +10,7 @@ Settings: `standard-research` · `public-extended` sources · English, Indonesia
 
 ## answer
 
-Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. Record **events and page replay** by default, and video only when QA asks for it. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
+Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. Record **events** by default, and video only when QA asks for it. Page replay follows in release 2. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
 
 ```mermaid
 flowchart LR
@@ -115,6 +115,7 @@ flowchart TB
 | Video format | WebM, or MP4 in newer versions | WebM with VP8 only (tested) |
 
 - **One codebase worked in both browsers. Tested:** the same WXT project captured steps, requests, an uncaught error and page replay in Chromium and in Firefox 162. The Chromium test page had a content security policy that blocked other sources.
+- **Page replay is release 2.** The [accepted plan](../../decisions/2026-12-23-position-and-first-release.md) starts with events, screenshots and video. The replay parts of this section and of the security section apply from then on.
 - **Jam works the same way:** its instant replay is a recording of page changes, not video [S12].
 - **We avoid `chrome.debugger`.** It would see more, but it cannot be an optional permission [S3], and Chrome shows a warning bar that users can close only by ending the session [S4]. The report lists what we could not see.
 - **Permission is asked per site.** `tabCapture` alone already warns about access to all websites [S2], so we ask for it at the first recording.
@@ -174,7 +175,7 @@ We cannot make someone else's AI agent safe, and the documentation must say so.
 
 ### Accounts, workspaces and plans
 
-One person can pay for UseRepro without a company, and can later turn that same workspace into a team. This is a design that we have not built or tested.
+One person can pay for usetarsee without a company, and can later turn that same workspace into a team. This is a design that we have not built or tested.
 
 | Thing | Rule |
 | --- | --- |
@@ -387,8 +388,8 @@ Gaps in the research:
 ## recommendation
 
 1. **Approve the stack and the security rules above.**
-2. **Release Firefox without video at first.** QA there gets screenshots, page replay and logs. A recording of the whole window could expose other content.
-3. **Build in this order:** report format and API → Chrome capture with masking → web viewer → CLI → Firefox → video.
-4. **Settle the open tests** in the first week of building, starting with Chrome recording and the replay sandbox.
+2. **Release Firefox without video at first.** QA there gets screenshots, clicks and logs, and page replay from release 2. A recording of the whole window could expose other content.
+3. **Build in this order:** report format and API → Chrome capture with masking → web app with the confirm screen → CLI → Firefox → Chrome video. That is release 1. Page replay comes in release 2.
+4. **Settle the open tests** in the first week of building, starting with Chrome recording. The replay sandbox can wait for release 2.
 5. **Repeat the AI experiment with real bugs** before we make any public claim about it.
 6. **Get the legal check** before the hosted version opens to the public.

@@ -1,4 +1,4 @@
-# Build UseRepro as a TypeScript monorepo on PostgreSQL, with masked capture and separate web, API and worker
+# Build usetarsee as a TypeScript monorepo on PostgreSQL, with masked capture and separate web, API and worker
 
 - Status: proposed
 - Decided by: owner
