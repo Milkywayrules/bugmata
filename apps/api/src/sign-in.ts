@@ -33,7 +33,7 @@ const isSame = (one: string, other: string) => {
  * person nor use up its tries.
  *
  * Strangers can still use up the limits of an address. So the browsers that have
- * signed in to it before share limits that strangers cannot touch.
+ * signed in to it before share limits that only someone on the same network can use up.
  */
 export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMail) {
   const sign = (...parts: string[]) =>
@@ -62,9 +62,10 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
     // Counted by address and by network, because one person can collect many notes.
     const own =
       known &&
-      (!caller || (await take(db, "codesByCallerWhenKnown", caller))) &&
       (await take(db, "codesToAddressWhenKnown", email)) &&
-      (await take(db, "codesToAddressWhenKnownInADay", email));
+      (await take(db, "codesToAddressWhenKnownInADay", email)) &&
+      // Last, so that a refused request takes nothing from the rest of an office.
+      (!caller || (await take(db, "codesByCallerWhenKnown", caller)));
     return (
       own ||
       ((!caller ||

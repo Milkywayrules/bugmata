@@ -37,7 +37,7 @@ flowchart LR
 
 ## Sign-in
 
-A code works only in the browser that asked for it, which holds a secret in a cookie. So someone who knows an address can neither replace a code nor use up its three tries. After sign-in, the browser keeps a signed note for this address. Browsers with that note share a limit for new codes that strangers cannot use up. A new browser shares the limits of the address and of its network, so a flood of requests can still make it wait.
+A code works only in the browser that asked for it, which holds a secret in a cookie. So someone who knows an address can neither replace a code nor use up its three tries. After sign-in, the browser keeps a signed note for this address. Browsers with that note share a limit for new codes that only someone on the same network can use up. A new browser shares the limits of the address and of its network, so a flood of requests can still make it wait.
 
 ## Limits
 
