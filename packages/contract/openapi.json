@@ -899,13 +899,14 @@
           "browser": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[\\w .-]+$",
+            "pattern": "^(Chrome|Chromium|Edge|Firefox|Brave|Opera|Vivaldi) \\d{1,5}(\\.\\d{1,6}){0,3}$",
             "description": "Such as Chrome 149"
           },
           "os": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[\\w .-]+$"
+            "pattern": "^(Windows|macOS|Linux|ChromeOS|Android)( \\d{1,5}(\\.\\d{1,6}){0,3})?$",
+            "description": "Such as Windows or macOS 15.2"
           },
           "viewport": {
             "type": "array",
@@ -931,12 +932,14 @@
           "timezone": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[\\w+/-]+$"
+            "pattern": "^[\\w+/-]+$",
+            "description": "Such as Asia/Jakarta. A name that we do not know becomes Etc/Unknown"
           },
           "language": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[A-Za-z0-9-]+$"
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$",
+            "description": "Such as en-US"
           }
         },
         "required": [

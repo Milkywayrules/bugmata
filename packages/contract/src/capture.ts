@@ -154,16 +154,37 @@ const uploadedLogSchema = z.preprocess((entry) => {
 }, logSchema) as unknown as typeof logSchema;
 export type LogEntry = z.output<typeof logSchema>;
 
+// This part of a report is not marked as text from outside, so it must not have
+// room for a sentence. The extension calls a browser that is not here "Chromium"
+// or "Firefox", and leaves out an `os` that is not here.
+const VERSION = String.raw`\d{1,5}(\.\d{1,6}){0,3}`;
+const BROWSERS = "Chrome|Chromium|Edge|Firefox|Brave|Opera|Vivaldi";
+const SYSTEMS = "Windows|macOS|Linux|ChromeOS|Android";
+
+/** A browser can know a newer time zone than the server, so this never refuses a report. */
+const knownTimezone = (name: string) => {
+  try {
+    Intl.DateTimeFormat("en", { timeZone: name });
+    return name;
+  } catch {
+    return "Etc/Unknown";
+  }
+};
+
 export const environmentSchema = z
   .object({
-    browser: token(/^[\w .-]+$/).describe("Such as Chrome 149"),
-    os: token(/^[\w .-]+$/).optional(),
+    browser: token(new RegExp(`^(${BROWSERS}) ${VERSION}$`)).describe("Such as Chrome 149"),
+    os: token(new RegExp(`^(${SYSTEMS})( ${VERSION})?$`))
+      .optional()
+      .describe("Such as Windows or macOS 15.2"),
     viewport: z
       .tuple([z.int().min(0), z.int().min(0)])
       .describe("Width and height when Start is pressed"),
     device_pixel_ratio: z.number().positive().max(20),
-    timezone: token(/^[\w+/-]+$/),
-    language: token(/^[A-Za-z0-9-]+$/),
+    timezone: token(/^[\w+/-]+$/)
+      .transform(knownTimezone)
+      .describe("Such as Asia/Jakarta. A name that we do not know becomes Etc/Unknown"),
+    language: token(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/).describe("Such as en-US"),
   })
   .meta({ id: "Environment" });
 

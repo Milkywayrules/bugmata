@@ -430,12 +430,13 @@ export interface Environment {
   /**
      * Such as Chrome 149
      * @maxLength 64
-     * @pattern ^[\w .-]+$
+     * @pattern ^(Chrome|Chromium|Edge|Firefox|Brave|Opera|Vivaldi) \d{1,5}(\.\d{1,6}){0,3}$
      */
   browser: string;
   /**
+     * Such as Windows or macOS 15.2
      * @maxLength 64
-     * @pattern ^[\w .-]+$
+     * @pattern ^(Windows|macOS|Linux|ChromeOS|Android)( \d{1,5}(\.\d{1,6}){0,3})?$
      */
   os?: string;
   /**
@@ -450,13 +451,15 @@ export interface Environment {
      */
   device_pixel_ratio: number;
   /**
+     * Such as Asia/Jakarta. A name that we do not know becomes Etc/Unknown
      * @maxLength 64
      * @pattern ^[\w+/-]+$
      */
   timezone: string;
   /**
+     * Such as en-US
      * @maxLength 64
-     * @pattern ^[A-Za-z0-9-]+$
+     * @pattern ^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$
      */
   language: string;
 }
