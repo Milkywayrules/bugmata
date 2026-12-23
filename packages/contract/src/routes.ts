@@ -11,7 +11,10 @@ import {
   nameSchema,
   projectSchema,
   receivedInvitationSchema,
+  seenTourSchema,
   tokenScopeSchema,
+  tourNameSchema,
+  tourSchema,
   workspaceRoleSchema,
 } from "./account.ts";
 import {
@@ -82,6 +85,18 @@ export const getMe = createRoute({
   summary: "Who is signed in, and which projects they can open",
   security: signedIn,
   responses: { 200: ok(meSchema), default: failed },
+});
+
+export const saveTour = createRoute({
+  operationId: "saveTour",
+  method: "put",
+  path: "/me/tours/{tourId}",
+  summary: "Remember that this person completed or skipped a tour",
+  description:
+    "Safe to repeat. A completed tour stays completed when the same version is skipped later, and an older version changes nothing. The answer is what the server remembers now.",
+  security: sessionOnly,
+  request: { params: z.object({ tourId: tourNameSchema }), body: body(seenTourSchema) },
+  responses: { 200: ok(tourSchema), default: failed },
 });
 
 export const listMembers = createRoute({
@@ -489,6 +504,7 @@ export const getHistory = createRoute({
 export const routes = {
   getMeta,
   getMe,
+  saveTour,
   listMembers,
   updateMember,
   removeMember,

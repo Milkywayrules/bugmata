@@ -137,12 +137,20 @@
             "items": {
               "$ref": "#/components/schemas/Workspace"
             }
+          },
+          "tours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tour"
+            },
+            "description": "Tours that this person completed or skipped. Always empty for a token"
           }
         },
         "required": [
           "person",
           "via_token",
-          "workspaces"
+          "workspaces",
+          "tours"
         ]
       },
       "TokenScope": {
@@ -213,6 +221,79 @@
           "workspace_id",
           "name",
           "created_at"
+        ]
+      },
+      "Tour": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "skipped"
+            ]
+          },
+          "last_step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "default": null,
+            "description": "Where the person stopped, or null when they never started"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "outcome",
+          "at"
+        ]
+      },
+      "SeenTour": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10000
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "skipped"
+            ]
+          },
+          "last_step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 40,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "default": null,
+            "description": "Where the person stopped, or null when they never started"
+          }
+        },
+        "required": [
+          "version",
+          "outcome"
         ]
       },
       "Member": {
@@ -2563,6 +2644,62 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Could not do it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/tours/{tourId}": {
+      "put": {
+        "operationId": "saveTour",
+        "summary": "Remember that this person completed or skipped a tour",
+        "description": "Safe to repeat. A completed tour stays completed when the same version is skipped later, and an older version changes nothing. The answer is what the server remembers now.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 40,
+              "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+            },
+            "required": true,
+            "name": "tourId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenTour"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tour"
                 }
               }
             }

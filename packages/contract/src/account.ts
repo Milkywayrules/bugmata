@@ -52,11 +52,36 @@ export const tokenScopeSchema = z
   .meta({ id: "TokenScope" });
 export type TokenScope = z.output<typeof tokenScopeSchema>;
 
+/** A short lowercase name, such as report or add-note. */
+export const tourNameSchema = z
+  .string()
+  .max(40)
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+
+export const seenTourSchema = z
+  .object({
+    version: z.int().min(1).max(10_000),
+    outcome: z.enum(["completed", "skipped"]),
+    last_step: tourNameSchema
+      .nullable()
+      .default(null)
+      .describe("Where the person stopped, or null when they never started"),
+  })
+  .meta({ id: "SeenTour" });
+
+export const tourSchema = z
+  .object({ id: tourNameSchema, ...seenTourSchema.shape, at: z.iso.datetime() })
+  .meta({ id: "Tour" });
+export type Tour = z.output<typeof tourSchema>;
+
 export const meSchema = z
   .object({
     person: z.object({ id: memberIdSchema, name: z.string(), email: z.string() }),
     via_token: z.object({ project_id: z.string(), scopes: z.array(tokenScopeSchema) }).nullable(),
     workspaces: z.array(workspaceSchema),
+    tours: z
+      .array(tourSchema)
+      .describe("Tours that this person completed or skipped. Always empty for a token"),
   })
   .meta({ id: "Me" });
 
