@@ -1,10 +1,12 @@
-# UseRepro design system, onboarding and highlight tour
+# usetarsee design system, onboarding and highlight tour
 
 - Date: 2026-12-23
 - Covers topics 1.7, 5.1, 5.2, 5.3 and 6.2.2 of the [topic tree](../../topic-tree.md)
 - Depth: standard research with a skeptic pass. Public sources only, in English and Chinese, plus Indonesian searches that found nothing usable
 - Files: [source-ledger.yaml](source-ledger.yaml) and [theme.css](theme.css)
 - Status: proposal. Nothing is built until the owner approves the design
+
+The product name is "usetarsee": one word, always lowercase, never shortened. The repository keeps its old name for now.
 
 ## answer
 
@@ -66,6 +68,8 @@ Giving AI its own color is debated. Red Hat's PatternFly says not to [S30]. IBM'
 All three fonts use the SIL Open Font License [S35]. Ship the font files ourselves instead of loading them from another company.
 
 ### The tarsier
+
+The owner chose the yellow, friendly look. Its fur is the same yellow as the theme, so it needs a white, cream or indigo background, or its dark outline on yellow.
 
 Use it where the screen is empty or a step is finished: empty lists, first run, the extension welcome and a confirmed fix. Keep it out of the report view, where it would compete with the evidence. It never points at an error and never blocks a control.
 
