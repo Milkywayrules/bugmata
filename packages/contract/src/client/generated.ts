@@ -109,6 +109,50 @@ export interface Member {
   is_qa: boolean;
 }
 
+export type InvitedRole = typeof InvitedRole[keyof typeof InvitedRole];
+
+
+export const InvitedRole = {
+  admin: 'admin',
+  member: 'member',
+} as const;
+
+export interface Invitation {
+  id: string;
+  email: string;
+  role: InvitedRole;
+  is_qa: boolean;
+  /**
+     * Id of a person in the workspace
+     * @maxLength 64
+     */
+  invited_by: string;
+  created_at: string;
+  expires_at: string;
+}
+
+export type ReceivedInvitationUntrustedInvitedBy = {
+  name: string;
+  email: string;
+};
+
+/**
+ * Chosen by people whom this person may not know
+ */
+export type ReceivedInvitationUntrusted = {
+  workspace: string;
+  invited_by: ReceivedInvitationUntrustedInvitedBy;
+};
+
+export interface ReceivedInvitation {
+  id: string;
+  role: InvitedRole;
+  is_qa: boolean;
+  expires_at: string;
+  /** Chosen by people whom this person may not know */
+  untrusted: ReceivedInvitationUntrusted;
+}
+
 export interface AccessToken {
   id: string;
   name: string;
@@ -117,6 +161,81 @@ export interface AccessToken {
   expires_at: string;
   /** @nullable */
   last_used_at: string | null;
+}
+
+/**
+ * Decides the scopes: see CONNECTION_SCOPES
+ */
+export type ConnectionClient = typeof ConnectionClient[keyof typeof ConnectionClient];
+
+
+export const ConnectionClient = {
+  cli: 'cli',
+  extension: 'extension',
+} as const;
+
+export type ConnectionAnswer = {
+  answer: 'allow';
+  client: ConnectionClient;
+  /**
+     * Copied from the address of the page
+     * @maxLength 300
+     */
+  redirect_uri: string;
+  /**
+     * Copied from the address of the page
+     * @minLength 16
+     * @maxLength 200
+     */
+  state: string;
+  /**
+     * SHA-256 of the code_verifier, as base64url
+     * @minLength 43
+     * @maxLength 43
+     * @pattern ^[\w-]+$
+     */
+  code_challenge: string;
+  /**
+     * Shown in the list of tokens, such as CLI on my-laptop
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 64
+     */
+  project_id: string;
+} | {
+  answer: 'deny';
+  client: ConnectionClient;
+  /**
+     * Copied from the address of the page
+     * @maxLength 300
+     */
+  redirect_uri: string;
+  /**
+     * Copied from the address of the page
+     * @minLength 16
+     * @maxLength 200
+     */
+  state: string;
+};
+
+export interface ConnectionCode {
+  /**
+     * @minLength 43
+     * @maxLength 43
+     * @pattern ^[\w-]+$
+     */
+  code: string;
+  /**
+     * @minLength 43
+     * @maxLength 128
+     * @pattern ^[\w.~-]+$
+     */
+  code_verifier: string;
+  /** @maxLength 300 */
+  redirect_uri: string;
 }
 
 /**
@@ -1219,6 +1338,68 @@ export type ListMembers200 = {
   members: Member[];
 };
 
+export type UpdateMemberBody = {
+  role?: WorkspaceRole;
+  is_qa?: boolean;
+};
+
+export type RemoveMember200 = {
+  removed: true;
+};
+
+export type RenameWorkspaceBody = {
+  /** @maxLength 100 */
+  name: string;
+};
+
+export type RenameWorkspace200 = {
+  id: string;
+  name: string;
+};
+
+export type ListInvitations200 = {
+  invitations: Invitation[];
+};
+
+export type CreateInvitationBody = {
+  /** @maxLength 254 */
+  email: string;
+  role?: InvitedRole;
+  is_qa?: boolean;
+};
+
+export type CreateInvitation201 = {
+  id: string;
+  email: string;
+  role: InvitedRole;
+  is_qa: boolean;
+  /**
+     * Id of a person in the workspace
+     * @maxLength 64
+     */
+  invited_by: string;
+  created_at: string;
+  expires_at: string;
+  /** False when no email could go out. The invitation works anyway, so tell them */
+  email_sent: boolean;
+};
+
+export type RevokeInvitation200 = {
+  revoked: true;
+};
+
+export type ListReceivedInvitations200 = {
+  invitations: ReceivedInvitation[];
+};
+
+export type AcceptInvitation200 = {
+  workspace_id: string;
+};
+
+export type DeclineInvitation200 = {
+  declined: true;
+};
+
 export type CreateProjectBody = {
   /** @maxLength 100 */
   name: string;
@@ -1250,6 +1431,21 @@ export type CreateToken201 = {
 };
 
 export type RevokeToken200 = {
+  revoked: true;
+};
+
+export type AnswerConnection200 = {
+  redirect_to: string;
+};
+
+export type FinishConnection201 = {
+  token: AccessToken;
+  /** Shown once. Only its hash is stored */
+  secret: string;
+  project: Project;
+};
+
+export type RevokeThisToken200 = {
   revoked: true;
 };
 
@@ -1302,6 +1498,10 @@ export type GetReportParams = {
    * @maxLength 64
    */
   capture_id?: string;
+};
+
+export type DeleteReport200 = {
+  deleted: true;
 };
 
 export type ListStepsParams = {
@@ -1518,6 +1718,218 @@ export const listMembers = async (workspaceId: string, options?: Parameters<type
 
 
 
+export const getUpdateMemberUrl = (workspaceId: string,
+    memberId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}/members/${memberId}`
+}
+
+/**
+ * Owners change everyone. Admins change only members, and cannot make them admin or owner. A workspace always keeps an owner.
+ * @summary Change a member's role or QA right
+ */
+export const updateMember = async (workspaceId: string,
+    memberId: string,
+    updateMemberBody: UpdateMemberBody, options?: Parameters<typeof request>[1]): Promise<Member> => {
+
+  return request<Member>(getUpdateMemberUrl(workspaceId,memberId),
+  {
+    ...options,
+    ...jsonRequestOptions('PATCH', updateMemberBody, options?.headers)
+  }
+);}
+
+
+
+export const getRemoveMemberUrl = (workspaceId: string,
+    memberId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}/members/${memberId}`
+}
+
+/**
+ * @summary Remove a member, or leave with your own id. Their tokens stop working
+ */
+export const removeMember = async (workspaceId: string,
+    memberId: string, options?: Parameters<typeof request>[1]): Promise<RemoveMember200> => {
+
+  return request<RemoveMember200>(getRemoveMemberUrl(workspaceId,memberId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getRenameWorkspaceUrl = (workspaceId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}`
+}
+
+/**
+ * @summary Rename a workspace, as its owner or admin
+ */
+export const renameWorkspace = async (workspaceId: string,
+    renameWorkspaceBody: RenameWorkspaceBody, options?: Parameters<typeof request>[1]): Promise<RenameWorkspace200> => {
+
+  return request<RenameWorkspace200>(getRenameWorkspaceUrl(workspaceId),
+  {
+    ...options,
+    ...jsonRequestOptions('PATCH', renameWorkspaceBody, options?.headers)
+  }
+);}
+
+
+
+export const getListInvitationsUrl = (workspaceId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}/invitations`
+}
+
+/**
+ * @summary Invitations that nobody has answered yet, for owners and admins
+ */
+export const listInvitations = async (workspaceId: string, options?: Parameters<typeof request>[1]): Promise<ListInvitations200> => {
+
+  return request<ListInvitations200>(getListInvitationsUrl(workspaceId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getCreateInvitationUrl = (workspaceId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}/invitations`
+}
+
+/**
+ * A new member sees every project of the workspace, so show that list first. Inviting the same address again replaces the earlier invitation. Only an owner can invite an admin.
+ * @summary Invite someone by email
+ */
+export const createInvitation = async (workspaceId: string,
+    createInvitationBody: CreateInvitationBody, options?: Parameters<typeof request>[1]): Promise<CreateInvitation201> => {
+
+  return request<CreateInvitation201>(getCreateInvitationUrl(workspaceId),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', createInvitationBody, options?.headers)
+  }
+);}
+
+
+
+export const getRevokeInvitationUrl = (workspaceId: string,
+    invitationId: string,) => {
+
+
+
+
+  return `/workspaces/${workspaceId}/invitations/${invitationId}`
+}
+
+export const revokeInvitation = async (workspaceId: string,
+    invitationId: string, options?: Parameters<typeof request>[1]): Promise<RevokeInvitation200> => {
+
+  return request<RevokeInvitation200>(getRevokeInvitationUrl(workspaceId,invitationId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getListReceivedInvitationsUrl = () => {
+
+
+
+
+  return `/invitations`
+}
+
+/**
+ * @summary Invitations sent to the email address of the person who is signed in
+ */
+export const listReceivedInvitations = async ( options?: Parameters<typeof request>[1]): Promise<ListReceivedInvitations200> => {
+
+  return request<ListReceivedInvitations200>(getListReceivedInvitationsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getAcceptInvitationUrl = (invitationId: string,) => {
+
+
+
+
+  return `/invitations/${invitationId}/accept`
+}
+
+export const acceptInvitation = async (invitationId: string, options?: Parameters<typeof request>[1]): Promise<AcceptInvitation200> => {
+
+  return request<AcceptInvitation200>(getAcceptInvitationUrl(invitationId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getDeclineInvitationUrl = (invitationId: string,) => {
+
+
+
+
+  return `/invitations/${invitationId}/decline`
+}
+
+export const declineInvitation = async (invitationId: string, options?: Parameters<typeof request>[1]): Promise<DeclineInvitation200> => {
+
+  return request<DeclineInvitation200>(getDeclineInvitationUrl(invitationId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
 export const getCreateProjectUrl = (workspaceId: string,) => {
 
 
@@ -1598,6 +2010,76 @@ export const revokeToken = async (projectId: string,
     tokenId: string, options?: Parameters<typeof request>[1]): Promise<RevokeToken200> => {
 
   return request<RevokeToken200>(getRevokeTokenUrl(projectId,tokenId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getAnswerConnectionUrl = () => {
+
+
+
+
+  return `/connections`
+}
+
+/**
+ * For the page /connect only, after a person pressed a button. Send the browser to `redirect_to`.
+ * @summary Let the CLI or the extension in, or refuse
+ */
+export const answerConnection = async (connectionAnswer: ConnectionAnswer, options?: Parameters<typeof request>[1]): Promise<AnswerConnection200> => {
+
+  return request<AnswerConnection200>(getAnswerConnectionUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', connectionAnswer, options?.headers)
+  }
+);}
+
+
+
+export const getFinishConnectionUrl = () => {
+
+
+
+
+  return `/connections/token`
+}
+
+/**
+ * A code lasts two minutes and is used up by the first try, right or wrong.
+ * @summary Trade the code from the browser for a project token
+ */
+export const finishConnection = async (connectionCode: ConnectionCode, options?: Parameters<typeof request>[1]): Promise<FinishConnection201> => {
+
+  return request<FinishConnection201>(getFinishConnectionUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', connectionCode, options?.headers)
+  }
+);}
+
+
+
+export const getRevokeThisTokenUrl = () => {
+
+
+
+
+  return `/token`
+}
+
+/**
+ * @summary Sign out: the token that sends this stops working
+ */
+export const revokeThisToken = async ( options?: Parameters<typeof request>[1]): Promise<RevokeThisToken200> => {
+
+  return request<RevokeThisToken200>(getRevokeThisTokenUrl(),
   {
     ...options,
     method: 'DELETE'
@@ -1691,6 +2173,31 @@ export const getReport = async (reportId: string,
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getDeleteReportUrl = (reportId: string,) => {
+
+
+
+
+  return `/reports/${reportId}`
+}
+
+/**
+ * For the person who reported it, and for owners and admins. The report is gone at once, and its files within two hours. A link to a file that someone already opened works for up to five minutes more.
+ * @summary Delete a report with its captures, files and history. This cannot be undone
+ */
+export const deleteReport = async (reportId: string, options?: Parameters<typeof request>[1]): Promise<DeleteReport200> => {
+
+  return request<DeleteReport200>(getDeleteReportUrl(reportId),
+  {
+    ...options,
+    method: 'DELETE'
 
 
   }
