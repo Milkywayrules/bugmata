@@ -17,7 +17,7 @@ These come from the founding brief and the question rounds that followed it.
 | The second reference is [Clipy](https://github.com/clipy-recorder/clipy), with one "p". | Unopposed |
 | We observe, imitate and modify. This is not a full clone, and we stay within laws, licenses, terms and intellectual property. | Owner |
 | The first release is a browser extension for Chrome and Firefox, a web app and a CLI for AI. After that we improve continuously in small steps. | Captain's choice, delegated by the owner |
-| AI connects through a CLI. Whether MCP is needed as well is an open research question. | Owner |
+| AI connects through a CLI. Whether MCP is needed as well is an open research question. Answered: [a small one, in release 2](2026-12-23-position-and-first-release.md). | Owner |
 | There is no mobile app for now. It is possible later, so nothing is built or planned for it and nothing rules it out. | Owner |
 | The web app has onboarding with a highlight tour: Next, Skip, Back and replay. It remembers who finished it, works by keyboard and respects reduced motion. | Owner |
 | The first real test is the owner's QA team on a real web app, on a staging site with test data. | Owner chose the test; the staging condition is unopposed |
@@ -29,7 +29,7 @@ These come from the founding brief and the question rounds that followed it.
 | UseRepro can be self-hosted, and we also run a hosted version. The hosted version earns the money. | Owner |
 | The hosted version has a free plan with limits and a paid team plan. Self-hosting keeps every core feature. Prices follow after research. | Owner |
 | The app is AGPL-3.0 and the CLI is Apache-2.0. | Unopposed |
-| "UseRepro" is the name. The domain and trademark checks are still open. | Owner; the checks are unopposed |
+| "UseRepro" is the name. The domain and trademark checks are still open. Replaced by [usetarsee](2026-12-23-name-usetarsee.md). | Owner; the checks are unopposed |
 
 ## Privacy and security
 
