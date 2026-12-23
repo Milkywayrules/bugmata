@@ -1,8 +1,10 @@
-# UseRepro
+# usetarsee
 
 Open source capture and sharing of bug reproductions, built so that a human engineer or an AI coding agent can act on them.
 
 > **Status: planning.** There is no product code yet. Research and proposals come first.
+>
+> The repository still has its working name, `userepro`.
 
 ```mermaid
 flowchart LR

@@ -1,6 +1,6 @@
 # Contributing
 
-UseRepro is in the planning phase. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/userepro/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
+usetarsee is in the planning phase. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/userepro/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
 
 The rest of this page is for the crew.
 
