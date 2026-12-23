@@ -1,0 +1,27 @@
+{
+  "name": "@usetarsee/cli",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "bin": {
+    "usetarsee": "dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "start": "bun src/cli.ts",
+    "build": "bun build src/cli.ts --target=node --outfile=dist/cli.js",
+    "typecheck": "tsc -p .",
+    "test": "bun run build && bun test"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@usetarsee/contract": "workspace:*",
+    "commander": "15.1.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
