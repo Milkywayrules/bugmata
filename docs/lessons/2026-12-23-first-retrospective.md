@@ -21,7 +21,6 @@ This covers the crew setup and the first real task, [issue 13](https://github.co
 | "First screen" in an acceptance check was unclear | Crew role | Product replaces loose words with something to measure |
 | A sentence changed after the last review and nobody read it again | Documentation | The operating model's review section says a reviewer reads that edit before the merge |
 | Roles point to a writing skill that is not merged yet | None | Nothing. The roles already say "if it exists" |
-| Merges can publish the account's email | CI check, later | Nothing new. [Its lesson](2026-12-23-merges-publish-the-account-email.md) stays open until the check exists |
 | No decision says what happens after QA rejects a fix (topic 1.4.5), or lists what a capture contains | Decision | Nothing. Both go to the captain |
 
 ## What we check next time
@@ -30,6 +29,5 @@ This covers the crew setup and the first real task, [issue 13](https://github.co
 2. Did a reviewer read each edit made after the last round? If not, the rule moves up to a check.
 3. Did someone look at the README diagram on GitHub after the merge?
 4. Did the new role steps help on a task by someone who did not write them? Remove those that did not.
-5. Is the check for commit author addresses in place?
-6. Are both open product questions decided?
-7. What broke on the first task with code?
+5. Are both open product questions decided?
+6. What broke on the first task with code?

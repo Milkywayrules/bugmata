@@ -13,10 +13,10 @@ git config --local core.hooksPath "$hooks"
 echo "setup: git hooks are on ($hooks)"
 
 # Some clones hold only their own branch, and then a diff against origin/main fails.
-# Without a network this only prints a note.
-limit=()
-if command -v timeout >/dev/null; then limit=(timeout 15); fi
-if ! GIT_TERMINAL_PROMPT=0 ${limit[@]+"${limit[@]}"} git fetch --quiet --no-tags origin \
+# The time limit keeps a dead network from blocking the start of a session.
+if ! command -v timeout >/dev/null; then
+  echo "setup: run 'git fetch origin main' yourself, because this system has no timeout command" >&2
+elif ! GIT_TERMINAL_PROMPT=0 timeout 15 git fetch --quiet --no-tags origin \
   "+refs/heads/main:refs/remotes/origin/main" </dev/null 2>/dev/null; then
   echo "setup: could not fetch main, so origin/main may be missing or old" >&2
 fi
