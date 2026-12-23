@@ -1,12 +1,12 @@
 # Topic tree
 
-Everything UseRepro has to decide or build. It starts from the founding brief and adds the topics that the brief did not mention.
+Everything usetarsee has to decide or build. It starts from the founding brief and adds the topics that the brief did not mention.
 
 ## Overview
 
 ```mermaid
 mindmap
-  root((UseRepro))
+  root((usetarsee))
     1 Product
       Users and loop
       Capture
@@ -105,10 +105,10 @@ flowchart LR
 - **1.3 Capture** `rivals`
   - 1.3.1 Screenshot, with drawing and blur
   - 1.3.2 Recording of a tab, window or screen, with microphone
-  - 1.3.3 Instant replay of the last moments before the bug
+  - 1.3.3 Instant replay: the last moments before the bug, always on
   - 1.3.4 Technical context: console, network, clicks, page address, browser, screen size and storage
   - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions
-  - 1.3.6 ➕ A replayable page (DOM recording) compared with plain video
+  - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video
   - 1.3.7 ➕ Capture in private windows, across tabs and inside frames
   - 1.3.8 ➕ Bad conditions: connection lost, tab closed, very long recording `open`
 - **1.4 Report** `rivals`
@@ -250,7 +250,7 @@ flowchart LR
   - 5.4.2 One glossary for the interface, the CLI and the documentation
 - **5.5 Testing with people** ➕ `open`
   - 5.5.1 Watching real QA users try it
-  - 5.5.2 Collecting feedback inside the product, ideally with UseRepro itself
+  - 5.5.2 Collecting feedback inside the product, ideally with usetarsee itself
 
 ## 6. Brand and marketing
 

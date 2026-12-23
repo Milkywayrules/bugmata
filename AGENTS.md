@@ -21,7 +21,7 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 | a new decision | a new file in `docs/decisions/` |
 | research | `docs/research/<slug>/`, touching only your own folder |
 | a new topic, or a topic whose coverage changed | [docs/topic-tree.md](docs/topic-tree.md) |
-| a skill for this project | `.claude/skills/userepro-<name>/`, after reading [docs/skills.md](docs/skills.md) |
+| a skill for this project | `.claude/skills/usetarsee-<name>/`, after reading [docs/skills.md](docs/skills.md) |
 
 Many branches run in parallel. Prefer adding a new file over editing a shared one.
 
