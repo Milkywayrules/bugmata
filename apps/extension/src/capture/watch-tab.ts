@@ -222,6 +222,9 @@ export function watchTab(onEnd: () => void): void {
         enterAt = event.timeStamp;
         enterIn = element;
       }
+    } else if (element instanceof HTMLSelectElement && event.key.length === 1) {
+      // Letters only look for an option, and the choice is a step of its own.
+      return;
     } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
       // A click follows.
       return;

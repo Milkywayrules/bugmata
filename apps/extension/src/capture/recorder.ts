@@ -248,7 +248,7 @@ async function goOn(live: Live): Promise<void> {
   await showState(live);
 }
 
-/** QA allowed the site on which the recording had paused. */
+/** Follows a change of the sites that QA allows, in the middle of a recording too. */
 export async function continueHere(): Promise<void> {
   const live = await readLive();
   if (!live) return;
@@ -283,6 +283,10 @@ export async function take(
 ): Promise<void> {
   const live = await readLive();
   if (!live || sender.tab?.id !== live.tabId) return;
+  // Our script stays in an open page after QA takes the permission back. A frame
+  // without an address of its own belongs to its page.
+  const site = siteOf(sender.origin) ?? siteOf(sender.url) ?? siteOf(sender.tab.url);
+  if (!site || !(await allowedSites()).includes(site)) return;
   const entries = message.entries.slice(0, 5000).flatMap(checked);
   if (entries.length) await saveEntries(live.id, entries);
   const origins = message.frames.map((frame) => URL.parse(frame)?.origin).filter((each) => !!each);

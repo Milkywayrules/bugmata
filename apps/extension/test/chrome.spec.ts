@@ -11,7 +11,7 @@ test("connects this browser to a project, and disconnects it", async ({ context,
 
   const popup = await context.newPage();
   await popup.goto(at("popup.html"));
-  await expect(popup.getByText("Connected to")).toBeVisible();
+  await expect(popup.getByText("Reports go to")).toBeVisible();
   await expectAccessible(popup);
 
   const signOut = settings.waitForResponse((answer) => answer.request().method() === "DELETE");

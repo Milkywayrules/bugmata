@@ -4,6 +4,7 @@ import type { Answer, PageRequest, TabMessage } from "../capture/messages.ts";
 import {
   addNewTab,
   addScreenshot,
+  continueHere,
   discard,
   finish,
   greet,
@@ -75,6 +76,7 @@ export default defineBackground(() => {
       inTurn(() => answer(async () => void (await videoStarted(video)))),
     // This one goes in turn by itself, in two parts.
     stop: () => answer(stop),
+    sites_changed: () => inTurn(() => answer(continueHere)),
     discard: () => inTurn(() => answer(discard)),
     screenshot: ({ tabId }) => inTurn(() => answer(() => screenshot(tabId))),
   };
@@ -109,6 +111,8 @@ export default defineBackground(() => {
   browser.permissions.onAdded.addListener(
     () => void inTurn(() => answer(() => permissionAnswered(true))),
   );
+  // QA took a permission back in the browser itself, so stop reading that site now.
+  browser.permissions.onRemoved.addListener(() => void inTurn(() => answer(continueHere)));
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     if (status) void inTurn(() => lookAtTab(tabId, status));
   });

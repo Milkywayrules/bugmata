@@ -14,6 +14,7 @@ import {
   onChangeElsewhere,
   readConnection,
 } from "../../lib/connection.ts";
+import { AllowedSites } from "./allowed-sites.tsx";
 
 export function ConnectionPage() {
   const [connection, setConnection] = useState<Connection | null>();
@@ -49,6 +50,7 @@ export function ConnectionPage() {
       <output className="empty:hidden">{notice}</output>
       {connection === null && <ConnectForm onDone={change} />}
       {connection && <Connected connection={connection} onDone={(text) => change(null, text)} />}
+      <AllowedSites />
     </main>
   );
 }

@@ -211,6 +211,23 @@ test("pauses on a site that QA did not allow", async ({ shop }) => {
   expect(all).not.toContain("Priya");
 });
 
+test("stops reading a site at once when QA takes the permission back", async ({
+  settings,
+  shop,
+}) => {
+  await record(shop);
+  await settings.reload();
+  await expect(settings.getByRole("heading", { name: "Sites you allowed" })).toBeVisible();
+  await expectAccessible(settings);
+  await settings.getByRole("button", { name: "Remove localhost" }).click();
+  await expect(settings.getByRole("heading", { name: "Sites you allowed" })).toHaveCount(0);
+  await makeTheBugHappen(shop);
+  const check = await stop(shop);
+  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  await expect(list).toContainText("Recording paused on a site that is not allowed");
+  await expect(list).not.toContainText(/Clicked|Typed|POST/);
+});
+
 test("takes only a screenshot, without a right to read the site", async ({ shop }) => {
   await shop.goto(`http://${server.replace("localhost", "127.0.0.1")}/shop`);
   await (await openPopup(shop)).press("Screenshot");

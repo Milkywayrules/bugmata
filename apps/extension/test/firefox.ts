@@ -19,15 +19,15 @@ export interface Firefox {
   close: () => Promise<void>;
 }
 
-export async function openFirefox(): Promise<Firefox> {
+export async function openFirefox(more: string[] = []): Promise<Firefox> {
   // A video needs a screen, so there is one that nobody sees. Without
   // --allow-system-access, WebDriver may not touch the pages of an extension.
   const start = `Xvfb :9 -screen 0 1280x900x24 & DISPLAY=:9 exec geckodriver --allow-system-access --host=127.0.0.1 --port=${PORT}`;
   const run = "run --detach --rm --init --network=host --shm-size=1g --entrypoint=bash";
-  const container = execFileSync("docker", [...run.split(" "), IMAGE, "-c", start], {
+  const container = execFileSync("docker", [...run.split(" "), ...more, IMAGE, "-c", start], {
     encoding: "utf8",
   }).trim();
-  const stop = () => execFileSync("docker", ["stop", "--time=2", container]);
+  const stop = () => execFileSync("docker", ["stop", "--time=2", container], { stdio: "ignore" });
   try {
     await expect
       .poll(

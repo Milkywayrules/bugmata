@@ -44,6 +44,7 @@ export type PageRequest =
   | { type: "video_started"; video: VideoInfo }
   | { type: "stop" }
   | { type: "discard" }
+  | { type: "sites_changed" }
   | { type: "screenshot"; tabId: number };
 
 export interface VideoInfo {

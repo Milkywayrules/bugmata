@@ -29,3 +29,6 @@ export async function rememberSite(site: string): Promise<boolean> {
   await saveSites([...new Set([...(await readSites()), site])]);
   return true;
 }
+
+export const forgetSite = async (site: string) =>
+  saveSites((await readSites()).filter((each) => each !== site));
