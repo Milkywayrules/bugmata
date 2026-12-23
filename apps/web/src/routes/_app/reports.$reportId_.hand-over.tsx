@@ -164,8 +164,10 @@ function HandOverForm({ data }: { data: Report }) {
         },
       }).catch(async (error: unknown) => {
         // The answer can get lost after the server took the fix, and a second try is then refused.
+        // One that already runs may have read the report before the fix arrived.
+        await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
         const now = await client
-          .fetchQuery({ ...reportQuery(reportId), staleTime: 0, retry: 2, networkMode: "always" })
+          .fetchQuery({ ...reportQuery(reportId), staleTime: 0 })
           .catch(() => undefined);
         const latest = now?.untrusted.attempts.at(-1);
         const isThisOne =

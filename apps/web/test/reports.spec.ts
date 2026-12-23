@@ -306,6 +306,37 @@ test("a handover whose answer got lost still counts, and a bad address names its
   await expect(link).toHaveAttribute("href", "https://shop.example/fix?a=1");
 });
 
+test("a lost answer is not judged by what the page asked before", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  await files.setInputFiles(picture);
+  const asked = Promise.withResolvers<void>();
+  const slow = Promise.withResolvers<void>();
+  await page.route(
+    `**/reports/${report.id}`,
+    async (route) => {
+      const old = await route.fetch();
+      asked.resolve();
+      await slow.promise;
+      // The page may have stopped waiting for it.
+      await route.fulfill({ response: old }).catch(() => {});
+    },
+    { times: 1 },
+  );
+  await comeBack(page);
+  await asked.promise;
+  await page.route(
+    "**/actions",
+    async (route) => {
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort();
+      setTimeout(slow.resolve, 300);
+    },
+    { times: 1 },
+  );
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+});
+
 test("a handover that nobody could check is sent again as it was", async ({ page }) => {
   const { report, send } = await openHandOver(page);
   await addVideo(page, report.id, "after");
@@ -396,7 +427,7 @@ test("QA hears when some or all files are from an older attempt", async ({ page 
   const act = (action: api.Action) => api.actOnReport(report.id, action, { client });
   for (const [attempt, file_ids, text] of [
     [1, [...first, ...second], "Attempt 1 already showed some of this."],
-    [2, second, "Attempt 1 already showed this."],
+    [2, [...first, ...second], "Attempt 2 already showed this."],
   ] as const) {
     await act({ action: "still_broken", attempt, note: "No" });
     await act({ action: "accept" });
@@ -411,6 +442,15 @@ test("QA hears when some or all files are from an older attempt", async ({ page 
 
 test("a recording that arrives while the form is open can be handed over", async ({ page }) => {
   const { report, send } = await openHandOver(page);
+  // A try that the form itself refuses sends nothing, so it settles nothing either.
+  await page
+    .getByRole("group", { name: "After the fix" })
+    .getByLabel("Files")
+    .evaluate((input) => {
+      input.removeAttribute("required");
+    });
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText("choose a file");
   const added = await addVideo(page, report.id, "after");
   await comeBack(page);
   const side = page.getByRole("group", { name: "After the fix" });

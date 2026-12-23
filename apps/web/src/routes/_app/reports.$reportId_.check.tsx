@@ -84,12 +84,15 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
   const lengths = sides.flatMap((capture) => capture?.assets.find(isPlayable)?.duration_ms ?? []);
   const { after } = attempt.handover;
   /** Old proof says nothing about a new fix. */
-  const usedBefore = untrusted.attempts.find(
+  const shown = idsOf(after);
+  const earlier = untrusted.attempts.filter(
     ({ number, handover }) =>
-      number < attempt.number && idsOf(handover.after).some((id) => idsOf(after).includes(id)),
+      number < attempt.number && idsOf(handover.after).some((id) => shown.includes(id)),
   );
-  const isAllOld =
-    usedBefore && idsOf(after).every((id) => idsOf(usedBefore.handover.after).includes(id));
+  const showedAll = earlier.find(({ handover }) =>
+    shown.every((id) => idsOf(handover.after).includes(id)),
+  );
+  const usedBefore = showedAll ?? earlier[0];
   const recheck = attempt.verdict?.recheck_capture_id;
   const [jump, setJump] = useState<Jump>();
 
@@ -131,7 +134,7 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
           <Side key={side} title={confirmText[side]}>
             {side === "after" && usedBefore && (
               <p className="font-bold">
-                Attempt {usedBefore.number} already showed {isAllOld ? "this" : "some of this"}.
+                Attempt {usedBefore.number} already showed {showedAll ? "this" : "some of this"}.
               </p>
             )}
             <EvidenceView

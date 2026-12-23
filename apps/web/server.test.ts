@@ -52,6 +52,8 @@ test("it does not start without the exact address of the files", async () => {
     "https://files.example/;script-src *",
     "https://files.example,x",
     "https://files.example?x",
+    "https://*",
+    "https://key:secret@files.example",
   ]) {
     // oxlint-disable-next-line no-await-in-loop
     await expect(createHandler(folder, { ...env, S3_ENDPOINT })).rejects.toThrow("S3_ENDPOINT");

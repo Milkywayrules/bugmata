@@ -6,8 +6,9 @@
  */
 export function securityHeaders(env: Record<string, string | undefined>) {
   const { APP_ENV, S3_ENDPOINT = "", S3_BUCKET = "" } = env;
-  // A space, a semicolon or a comma would end our address and could let in others.
-  const address = APP_ENV === "development" ? /^https?:\/\/[^\s;,?#]+$/ : /^https:\/\/[^\s;,?#]+$/;
+  // A space, a semicolon or a star could let in other addresses, and this is public.
+  const address =
+    APP_ENV === "development" ? /^https?:\/\/[^\s;,?#*@]+$/ : /^https:\/\/[^\s;,?#*@]+$/;
   if (!address.test(S3_ENDPOINT) || !URL.canParse(S3_ENDPOINT)) {
     throw new Error("S3_ENDPOINT is missing or is not an https address");
   }

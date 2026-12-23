@@ -15,7 +15,7 @@ const PROGRAMS = {
   extension: {
     title: "Connect your browser?",
     may: "The usetarsee extension will send bug reports to this project. It can't read them.",
-    warning: undefined,
+    warning: "If a page with an error opens next, never send anyone its address.",
   },
   cli: {
     title: "Connect the command line tool?",
@@ -145,7 +145,7 @@ function Connect() {
           <p>
             <strong>Did you just start this yourself?</strong> If not, press “Don't allow”.
           </p>
-          {program.warning && <p>{program.warning}</p>}
+          <p>{program.warning}</p>
         </>
       ) : (
         <p>You are not in any project yet. Ask someone in your team to invite you.</p>
