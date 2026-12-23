@@ -172,6 +172,26 @@ We cannot make someone else's AI agent safe, and the documentation must say so.
 - **It has a long record of flaws**, including one in the email code plugin that was fixed before our version [S32]. That one needed the password reset flow, which we do not use. We pin the version, turn on few parts, block email changes at first and keep it behind our own small interface.
 - NIST does not accept email for this purpose [S30]. The method is common, but an account is only as safe as its mailbox.
 
+### Accounts, workspaces and plans
+
+One person can pay for UseRepro without a company, and can later turn that same workspace into a team. This is a design that we have not built or tested.
+
+| Thing | Rule |
+| --- | --- |
+| Account | One person and one verified email address. It never holds a plan |
+| Workspace | Owns the projects, reports, members and the plan. Every new account gets one, with that person as its only member |
+| Plan | Belongs to the workspace, never to a company. The payer is a person or a company, and a company name or tax number is optional |
+| Limits | Read from the workspace's plan in one place in the API, so the first release can ship with a free plan only |
+
+There is no "personal" type in the database. A personal workspace is a workspace with one member, so there is nothing to convert.
+
+- **One person grows into a team.** The owner invites people and changes the plan. The workspace, projects, links and tokens keep their ids. Before the first invitation, the owner is told which existing projects the new member will see.
+- **One person joins a company that already has a workspace.** They belong to both. They can move a project across if they may manage it in both workspaces. The move is one database transaction, is written to the log, and revokes the project's share links and tokens. File names in storage use the project id, not the workspace id, so no files are copied.
+- **A solo user can be QA and engineer at once.** The same person may fix a bug and confirm it. An AI still may not confirm.
+- **A plan that ends** returns the workspace to the free limits. It does not delete reports at once or lock the owner out.
+
+The payment provider, prices and taxes stay open (topics 8.1 and 8.2). The provider must be able to charge a person who has no company.
+
 ### Human or AI as the fixer
 
 A human engineer and an AI follow the same path: accept, fix, hand over. The [report format](report-format.md#status-flow) defines the states and who may do what.
