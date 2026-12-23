@@ -421,6 +421,8 @@ test("saves screenshots under names of our own, and leaves videos out until aske
   const again = await run(["report", "files", "rep_1", "--to", to]);
   expect(again.code).toBe(2);
   expect(readFileSync(join(to, "ast_1.png"), "utf8")).toBe("mine");
+  const inFile = await run(["report", "files", "rep_1", "--to", join(to, "ast_1.png")]);
+  expect(inFile.err).toContain("Cannot write to");
 });
 
 test.each([
@@ -460,6 +462,17 @@ test("attaches files to a handover", async () => {
   expect(hidden.err).toContain("not what its name says");
   const badCommit = await run([...base, "--commit", "main", "--after-file", picture]);
   expect(badCommit.err).toContain("--commit");
+  for (const mistake of [
+    ["--note", "x".repeat(1001)],
+    ["--note", " "],
+    ["--test-url", "localhost:3000"],
+    ["--after-capture", "../x"],
+  ]) {
+    const place = ["--commit", "abc1234", "--before-file", picture];
+    const after = mistake[0] === "--after-capture" ? [] : ["--without-after", "none"];
+    const start = ["report", "hand-over", "rep_mine", "--note", "x", ...place, ...after];
+    expect((await run([...start, ...mistake])).code).toBe(2);
+  }
   const both = [...base, "--commit", "abc1234", "--after-file", picture, "--without-after", "x"];
   expect((await run(both)).code).toBe(2);
   expect(seen).toHaveLength(before);

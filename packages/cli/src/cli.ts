@@ -135,7 +135,7 @@ program
         ...(ended
           ? []
           : [
-              "The token from before still works, because the server did not answer. Revoke it in the web app.",
+              "The token from before still works, because the server did not confirm its end. Revoke it in the web app.",
             ]),
         ...(process.env["USETARSEE_TOKEN"]?.trim()
           ? ["USETARSEE_TOKEN is set, and wins over this sign-in until you unset it."]
@@ -366,7 +366,7 @@ report
   .requiredOption("--note <text>", "one line on what changed")
   .option("--commit <sha>", "commit with the fix")
   .option("--pull-request <url>", "pull request with the fix")
-  .option("--test-url <url>", "where QA can try the fix")
+  .option("--test-url <url>", "where QA can try the fix, without a key or password in it")
   .option("--before-file <path>", "image or video of the bug before the fix (repeatable)", collect)
   .option("--before-capture <id>", "capture of the bug before the fix")
   .option("--without-before <reason>", "why there is nothing from before the fix")
@@ -394,7 +394,16 @@ files as they are, so make sure that they show nothing private.`,
     if (!given.commit && !given.pullRequest && !given.testUrl) {
       throw new UsageError("Give at least one of --commit, --pull-request and --test-url.");
     }
-    if (given.note.length > 1000) throw new UsageError("The note is longer than 1,000 characters.");
+    for (const text of [given.note, sides.before.reason, sides.after.reason]) {
+      if (text !== undefined && (text.trim() === "" || text.length > 1000)) {
+        throw new UsageError("A note or reason must have 1 to 1,000 characters.");
+      }
+    }
+    for (const place of [given.pullRequest, given.testUrl]) {
+      if (place && !/^https?:$/.test(URL.parse(place)?.protocol ?? "")) {
+        throw new UsageError("--pull-request and --test-url must start with https:// or http://.");
+      }
+    }
     if (given.commit && !/^[0-9a-f]{7,64}$/.test(given.commit)) {
       throw new UsageError("--commit must be 7 to 64 characters from 0-9 and a-f.");
     }

@@ -166,7 +166,7 @@ function evidenceLines(when: string, evidence: Evidence): string[] {
     case "capture":
       return [`  ${when} the fix: capture ${plain(evidence.capture_id)}`];
     case "files":
-      return [`  ${when} the fix: ${evidence.file_ids.length} attached file(s)`];
+      return [`  ${when} the fix: ${plain(evidence.file_ids.length)} attached file(s)`];
     case "none":
       return [`  ${when} the fix: nothing, because`, quoted(evidence.reason)];
   }

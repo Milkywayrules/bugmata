@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { extname, join } from "node:path";
 import {
   type Asset,
@@ -64,7 +64,7 @@ async function storage(
 
 /** The same file from an earlier download, and not a link to somewhere else. */
 const isSame = (path: string, bytes: Uint8Array) =>
-  lstatSync(path).isFile() && readFileSync(path).equals(bytes);
+  lstatSync(path, { throwIfNoEntry: false })?.isFile() && readFileSync(path).equals(bytes);
 
 /** Saves one file. Its name comes from its id, never from what someone called it. */
 export async function download(asset: Asset, folder: string, client: ClientSettings) {
@@ -85,7 +85,8 @@ export async function download(asset: Asset, folder: string, client: ClientSetti
     // Never writes over a file, or through a link that someone put there.
     writeFileSync(path, bytes, { flag: "wx", mode: 0o600 });
   } catch (error) {
-    const there = (error as NodeJS.ErrnoException).code === "EEXIST";
+    // The folder itself can also be a file, and then there is nothing at this path.
+    const there = (error as NodeJS.ErrnoException).code === "EEXIST" && existsSync(path);
     if (there && isSame(path, bytes)) return path;
     throw new UsageError(
       there
