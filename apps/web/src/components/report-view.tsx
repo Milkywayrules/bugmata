@@ -4,7 +4,7 @@ import { ReportStatus } from "@usetarsee/ui/report-status";
 import { reportTour } from "@usetarsee/ui/report-tour";
 import { blockText, closeReasonText, confirmText, fixText } from "@usetarsee/ui/text";
 import { Tour, TourOffer } from "@usetarsee/ui/tour";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { closeTour, openTour, useTourMemory, useTourOpen } from "../lib/tour.ts";
 import { Events, Player, useRecording } from "./recording.tsx";
 import { When } from "./when.tsx";
@@ -38,7 +38,14 @@ export function ReportView({
   const recording = useRecording(data);
   const touring = useTourOpen();
   const tours = useTourMemory();
-  const [answered, setAnswered] = useState(false);
+  // Stays until it is answered here, so that it never goes away under a finger.
+  const [offered, setOffered] = useState(tours.isNew);
+  // Saved at the start, because a person can also leave the page in the middle.
+  const isUnseen = touring && (tours.isNew || tours.hasChanged);
+  const rememberStart = useEffectEvent(() => tours.remember({ outcome: "skipped" }));
+  useEffect(() => {
+    if (isUnseen) void rememberStart();
+  }, [isUnseen]);
   const help = useRef<HTMLElement>(null);
   useEffect(() => {
     help.current = document.querySelector<HTMLElement>("[data-help]");
@@ -54,12 +61,12 @@ export function ReportView({
 
   return (
     <article className="space-y-6">
-      {tours.isNew && !answered && (
+      {offered && (
         <TourOffer
           {...reportTour.offer}
           onStart={openTour}
           onDismiss={() => {
-            setAnswered(true);
+            setOffered(false);
             void tours.remember({ outcome: "skipped" });
             // The offer goes away with its button, and the tour stays in Help.
             help.current?.focus();
@@ -152,7 +159,7 @@ export function ReportView({
         returnFocusTo={help}
         onEnd={(result) => {
           closeTour();
-          setAnswered(result.outcome !== "unavailable");
+          if (result.outcome !== "unavailable") setOffered(false);
           void tours.remember(result);
         }}
       />

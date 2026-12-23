@@ -121,7 +121,7 @@ const MARK_PLACES = 200;
 export function marksOf(moments: readonly Moment[], endMs: number): Moment[] {
   const taken = new Set<string>();
   return moments.filter(({ atMs, failed }) => {
-    const place = `${Math.floor((atMs / endMs) * MARK_PLACES)} ${failed}`;
+    const place = `${Math.floor(Math.min(1, atMs / endMs) * MARK_PLACES)} ${failed}`;
     return !taken.has(place) && taken.add(place);
   });
 }

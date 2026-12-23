@@ -323,6 +323,21 @@ test("a person is offered the tour once, on any device", async ({ page, browser 
   await expectAccessible(page);
 });
 
+test("leaving the page in the middle of the tour counts as an answer", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  await page.getByRole("link", { name: "Open the sample" }).click();
+  await page.getByRole("button", { name: "Show me around" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Open the sample" }).click();
+  await expect(page.locator("#report-status")).toBeVisible();
+  await expect(page.getByRole("region", { name: "New to reports?" })).toBeHidden();
+  const { tours } = await api.getMe({ client: clientOf(page) });
+  expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
+});
+
 test("the timeline and the events show one moment, also past the first page", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
