@@ -234,7 +234,7 @@ flowchart LR
   - 5.1.1 Color, type, spacing, shape and shadow taken from the reference image
   - 5.1.2 Readable contrast, light and dark themes
   - 5.1.3 shadcn/ui with Base UI primitives and Tailwind CSS
-  - 5.1.4 Playground for each component
+  - 5.1.4 Playground for each component `settled`: [Storybook](decisions/2026-12-23-storybook-playground.md)
   - 5.1.5 ➕ The same look inside the extension, isolated from the page's own styles
 - **5.2 Interaction** `design`
   - 5.2.1 Keyboard first: shortcuts, command palette and conflicts with the browser
@@ -260,7 +260,7 @@ flowchart LR
   - 6.1.3 Matching names on GitHub, npm, stores and social media
 - **6.2 Identity**
   - 6.2.1 Mascot: [a tarsier](decisions/2026-12-23-tarsier-mascot.md), look still open `mascot`
-  - 6.2.2 Colors and mood `design`
+  - 6.2.2 Colors and mood `settled`: [yellow, indigo and red-orange](decisions/2026-12-23-look-and-colors.md)
   - 6.2.3 Logo, icons, extension icon and social images `open`
 - **6.3 Positioning** `settled`: [QA has the last word](decisions/2026-12-23-position-and-first-release.md)
   - 6.3.1 One sentence that says why someone should choose us
