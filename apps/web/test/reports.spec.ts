@@ -304,6 +304,49 @@ test("a handover whose answer got lost still counts, and a bad address names its
   await expect(link).toHaveAttribute("href", "https://shop.example/fix?a=1");
 });
 
+test("a handover that nobody could check is sent again as it was", async ({ page }) => {
+  const { report, send } = await openHandOver(page);
+  await addVideo(page, report.id, "after");
+  await page.reload();
+  await page.getByLabel("What did you change?").fill("A fix");
+  await page.getByLabel("Commit").fill("abc1234");
+  const before = page.getByRole("group", { name: "Before the fix" });
+  await before.getByLabel("I can't show it").check();
+  await before.getByLabel("Why not?").fill("Gone");
+  // The server takes it, but neither its answer nor the question after it gets through.
+  await page.route(
+    "**/actions",
+    async (route) => {
+      await route.fetch();
+      await page.route(`**/reports/${report.id}`, (each) => each.abort(), { times: 1 });
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText("It was not handed over");
+  const after = page.getByRole("group", { name: "After the fix" });
+  await expect(after.getByLabel("Recording", { exact: true })).toContainText("attempt 1");
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+});
+
+test("a person who leaves during an upload stays where they went", async ({ page }) => {
+  const { files, send } = await openHandOver(page);
+  const slow = Promise.withResolvers<void>();
+  await watchStorage(page, async () => {
+    await slow.promise;
+    return true;
+  });
+  await files.setInputFiles(picture);
+  await send.click();
+  await page.getByRole("link", { name: "My first project" }).click();
+  await expect(page).toHaveURL(/\/projects\//);
+  slow.resolve();
+  await expect(page.getByText("Handed over. QA compares before and after next")).toBeVisible();
+  await expect(page).toHaveURL(/\/projects\//);
+});
+
 test("a new attempt does not offer the recording of the one before", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
@@ -332,7 +375,7 @@ test("a new attempt does not offer the recording of the one before", async ({ pa
     handover: { note: "Second", commit: "abc1234", before: none, after },
   });
   await page.goto(`/reports/${report.id}/check`);
-  await expect(page.getByText("Attempt 1 showed this same recording.")).toBeVisible();
+  await expect(page.getByText("Attempt 1 already showed this.")).toBeVisible();
 });
 
 test("a recording that arrives while the form is open can be handed over", async ({ page }) => {
