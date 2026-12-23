@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
+import journal from "../../migrations/meta/_journal.json" with { type: "json" };
+import { log } from "../log.ts";
 import * as schema from "./schema.ts";
 
 export function connect(url: string, max = 10) {
@@ -12,9 +14,7 @@ export function connect(url: string, max = 10) {
     idle_in_transaction_session_timeout: 15_000,
   });
   // Without a listener, a dropped idle connection would stop the process.
-  pool.on("error", (error) =>
-    console.error(JSON.stringify({ level: "error", what: "database", message: error.message })),
-  );
+  pool.on("error", (error) => log({ level: "error", what: "database", message: error.message }));
   return { pool, db: drizzle(pool, { schema }) };
 }
 
@@ -38,6 +38,15 @@ export function asPerson<T>(
 /** Holds back other changes to who is in this workspace. Read the memberships after it. */
 export const lockWorkspace = (tx: Transaction, workspaceId: string) =>
   tx.execute(sql`select app.lock_workspace(${workspaceId})`);
+
+/** Fails while the database is older than this code. A newer one is fine. */
+export async function assertMigrated(db: Database): Promise<void> {
+  const newest = Math.max(...journal.entries.map(({ when }) => when));
+  const { rows } = await db.execute<{ last: string | null }>(
+    sql`select max(created_at) as last from drizzle.__drizzle_migrations`,
+  );
+  if (Number(rows[0]?.last ?? 0) < newest) throw new Error("The database is not up to date yet.");
+}
 
 /** Row security does not apply to superusers and owners, so refuse to run as one. */
 export async function assertLimitedRole(db: Database): Promise<void> {

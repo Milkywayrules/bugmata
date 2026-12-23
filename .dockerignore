@@ -1,0 +1,20 @@
+# Only what the images need. Everything else stays out, above all secrets.
+*
+!package.json
+!bun.lock
+!bunfig.toml
+!tsconfig.base.json
+!LICENSE
+!apps/*/package.json
+!apps/api
+!apps/web
+!packages
+!scripts/dev-env.ts
+**/node_modules
+**/dist
+**/test
+**/*.test.ts
+**/test-results
+**/.env*
+**/*.log
+**/storybook-static

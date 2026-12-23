@@ -53,7 +53,7 @@ export async function startApi(change: Record<string, string> = {}) {
   const logs: Record<string, unknown>[] = [];
   const storage = createStorage(config);
   const sendMail = async (mail: Mail) => {
-    if (!mailServer.works) throw new Error("The mail server refused: 550");
+    if (!mailServer.works) throw new Error("The mail server refused: 421");
     mails.push(mail);
   };
   const auth = createAuth(config, db, sendMail);

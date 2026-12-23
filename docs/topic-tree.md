@@ -188,11 +188,11 @@ flowchart LR
   - 3.2.3 Limits, prices and how to leave each service `stack`
   - 3.2.4 ➕ Domain records, certificates and email reputation (SPF, DKIM, DMARC) `open`
 - **3.3 Observability** ➕ `open`
-  - 3.3.1 Logs, errors and uptime
-  - 3.3.2 Alerts that reach someone
+  - 3.3.1 Logs, errors and uptime `settled`
+  - 3.3.2 Alerts that reach someone `settled`
   - 3.3.3 A public status page
 - **3.4 Continuity** ➕ `open`
-  - 3.4.1 Backups, and restore drills that prove they work
+  - 3.4.1 Backups, and restore drills that prove they work `settled`
   - 3.4.2 What we do when the server is lost
 - **3.5 Abuse and cost** ➕ `open`
   - 3.5.1 Rate limits and limits on free accounts
