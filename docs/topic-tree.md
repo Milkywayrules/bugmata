@@ -66,6 +66,7 @@ flowchart LR
     D[design]
     C[crew]
     M[mascot]
+    G[growth]
   end
   Now --> P[Proposals to the owner]
   P --> B[Build the first release]
@@ -82,6 +83,7 @@ flowchart LR
 | `design` | Research track: design system, onboarding and accessibility |
 | `crew` | Research track: crew, workflow and tooling |
 | `mascot` | Mascot concepts |
+| `growth` | Research track: marketing, social content and first customers |
 | `settled` | Decided in the [founding decisions](decisions/2026-12-23-founding-decisions.md) or set up in this repository |
 | `open` | Nobody covers it yet; see [the open topics](#open-topics-and-when-they-matter) |
 | `later` | Deliberately not in the first release |
@@ -246,7 +248,7 @@ flowchart LR
   - 5.3.2 Screen readers and keyboard, including the video player and timeline
   - 5.3.3 ➕ Captions or transcripts for recordings `open`
 - **5.4 Writing** ➕ `open`
-  - 5.4.1 Voice, terms and error messages
+  - 5.4.1 Voice, terms and error messages ([writing skill](../.claude/skills/usetarsee-write-like-a-human/SKILL.md))
   - 5.4.2 One glossary for the interface, the CLI and the documentation
 - **5.5 Testing with people** ➕ `open`
   - 5.5.1 Watching real QA users try it
@@ -268,7 +270,7 @@ flowchart LR
 - **6.4 Launch** ➕ `open`
   - 6.4.1 Landing page and demo
   - 6.4.2 Search, and being found and recommended by AI assistants
-  - 6.4.3 Where to launch: GitHub, Hacker News, Product Hunt and Indonesian communities
+  - 6.4.3 Where to launch: GitHub, Hacker News, Product Hunt and Indonesian communities `growth`
   - 6.4.4 Store listings
 - **6.5 Community** ➕ `open`
   - 6.5.1 Public roadmap and changelog
@@ -276,6 +278,11 @@ flowchart LR
 - **6.6 User documentation** ➕ `open`
   - 6.6.1 Getting started, self-hosting and CLI reference
   - 6.6.2 Documentation that an AI agent can read
+- **6.7 Social content and first customers** ➕ `growth` ([report](research/marketing-and-social/deep-research-brief.md))
+  - 6.7.1 Channels, formats and a content calendar
+  - 6.7.2 Honesty rules for content that we make ourselves
+  - 6.7.3 From free user to paying team
+  - 6.7.4 Measuring what brings teams, not views
 
 ## 7. Legal and trust
 
