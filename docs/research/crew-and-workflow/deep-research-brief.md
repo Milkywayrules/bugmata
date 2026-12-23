@@ -73,7 +73,7 @@ Issues have planning statuses in the REST API [S19]. They are a preview, so labe
 | Effort | Reinstall and index in each container | Rebuild and commit; conflicts between branches are likely | Discipline to write and prune |
 | Evidence | Its own paper: 83% answer quality against 92% for plain exploration, with ten times fewer tokens [S23] | Independent reports are few and mostly negative | See below |
 
-Sources: [S22], [S23], [S24]. Other tools were checked briefly. claude-mem stores sessions outside the repository [S32]. beads and Backlog.md would be a second task tracker beside GitHub. basic-memory adds little to plain Markdown. mem0 needs a service of its own. Serena is the best later candidate if finding code becomes slow.
+Sources: [S22], [S23], [S24]. Other tools were checked briefly. claude-mem stores sessions outside the repository, collects usage data by default, and its page promotes a crypto token [S32]. beads and Backlog.md would be a second task tracker beside GitHub. basic-memory adds little to plain Markdown. mem0 needs a service of its own. Serena is the best later candidate if finding code becomes slow.
 
 Files are not magic either. A study of instruction files found no general gain in success and more than 20% extra cost [S25]. They help with practices that an agent could not guess, so ours stay short.
 
@@ -81,11 +81,11 @@ Files are not magic either. A study of instruction files found no general gain i
 
 ### Learning loop
 
-Repeated misses belong in enforcement, not in louder text [S27]. Skills that agents wrote for themselves scored below having no skills in one benchmark, while curated ones helped [S26]. So someone other than the author tries each new skill. Planted text in instruction files can steer later sessions [S28], which matters in a public repository, so lessons enter only through review.
+Repeated misses belong in enforcement, not in louder text [S27]. Skills that agents wrote for themselves scored 8 to 12 points below having no skills in one benchmark, while curated ones added 18 to 25 [S26]. So someone other than the author tries each new skill. Planted text in instruction files can steer later sessions [S28], which matters in a public repository, so lessons enter only through review.
 
 ### Versioning
 
-release-please supports several parts in one repository [S29]. Pull requests that it opens with the default token do not start CI [S30], which would block a protected branch. That is why it is a trial. Coolify's rollback does not undo database migrations [S31], so each migration must work with the previous version.
+release-please supports several parts in one repository [S29]. It can update a version field in a JSON file, which covers the extension's manifest. Pull requests that it opens with the default token do not start CI, and its remedy is a personal access token [S30]. That is a long-lived secret, and without it a protected branch would block every release. That is why it is a trial. Coolify's rollback does not undo database migrations [S31], so each migration must work with the previous version.
 
 ## Confidence
 
@@ -114,10 +114,10 @@ release-please supports several parts in one repository [S29]. Pull requests tha
 | C11. No memory tool now: the two named candidates index code rather than remember lessons. | 70 | 55 | 75 | 65 | 65 | **66** | EC |
 | C12. Instruction files should stay short and hold only what is not obvious. | 80 | 60 | 75 | 60 | 75 | **71** | EC |
 | C13. Lessons need review and should move into enforced checks. | 75 | 55 | 70 | 55 | 65 | **65** | EC |
-| C14. release-please fits our versioning if three trial checks pass. | 85 | 45 | 65 | 60 | 65 | **65** | EC |
+| C14. release-please fits our versioning if its trial succeeds. | 85 | 45 | 65 | 60 | 65 | **65** | EC |
 | C15. Migrations must work with the previous version of the app. | 85 | 45 | 75 | 70 | 70 | **70** | EC |
 
-The lead checked 7 of 32 sources directly. The others were read by research helpers, and the references mark them.
+Every one of the 32 sources was opened twice, by a research helper and by the lead. Many were served as stored copies, some from September or October 2026, so details such as version numbers may have moved.
 
 ## Conflicts
 
@@ -131,7 +131,8 @@ The lead checked 7 of 32 sources directly. The others were read by research help
 - Whether agent definitions from this repository load in new project threads. The documentation says so.
 - Whether hooks inside an account-level plugin run in project threads.
 - Whether our threads can set planning statuses, types and commit statuses.
-- Whether release-please can update the extension's manifest and use our tag format.
+- Whether release-please can write tags as `app@X.Y.Z`. Its documented default is `app-vX.Y.Z`.
+- The latest version numbers and the vulnerability histories of the memory tools. A helper read them on package and advisory pages, and the lead did not open those pages.
 - Any result for an owner who does not code with an all-Claude crew. We found no study.
 - Community views on Kaskus, Threads, Instagram, TikTok, Facebook, X and Zhihu. Searches found nothing usable, and we skip posts that need a login. The Indonesian and Chinese pages we did find added opinion, not measurements.
 
@@ -139,36 +140,36 @@ The lead checked 7 of 32 sources directly. The others were read by research help
 
 - [S1] [Let Claude coordinate ongoing work with Projects](https://code.claude.com/docs/en/claude-projects.md), T0, accessed 2026-12-23
 - [S2] [Orchestrate teams of Claude Code sessions](https://code.claude.com/docs/en/agent-teams.md), T0, accessed 2026-12-23
-- [S3] [Create custom subagents](https://code.claude.com/docs/en/sub-agents.md), T0, accessed 2026-12-23 (checked by a helper only)
-- [S4] [Building multi-agent systems: when and how to use them](https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them), T1, accessed 2026-12-23 (checked by a helper only)
-- [S5] [Multi-agents: what's actually working](https://cognition.com/blog/multi-agents-working), T1, accessed 2026-12-23 (checked by a helper only)
+- [S3] [Create custom subagents](https://code.claude.com/docs/en/sub-agents.md), T0, accessed 2026-12-23
+- [S4] [Building multi-agent systems: when and how to use them](https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them), T1, accessed 2026-12-23
+- [S5] [Multi-agents: what's actually working](https://cognition.com/blog/multi-agents-working), T1, accessed 2026-12-23
 - [S6] [Towards a science of scaling agent systems](https://arxiv.org/abs/2512.08296), T0, accessed 2026-12-23
-- [S7] [Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents), T1, accessed 2026-12-23 (checked by a helper only)
-- [S8] [CooperBench](https://arxiv.org/html/2601.13295), T0, accessed 2026-12-23 (checked by a helper only)
-- [S9] [Building a C compiler with parallel agents](https://www.anthropic.com/engineering/building-c-compiler), T1, accessed 2026-12-23 (checked by a helper only)
+- [S7] [Scaling long-running autonomous coding](https://cursor.com/blog/scaling-agents), T1, accessed 2026-12-23
+- [S8] [CooperBench](https://arxiv.org/html/2601.13295), T0, accessed 2026-12-23
+- [S9] [Building a C compiler with parallel agents](https://www.anthropic.com/engineering/building-c-compiler), T1, accessed 2026-12-23
 - [S10] [Personas in system prompts do not improve performance](https://arxiv.org/abs/2311.10054), T0, accessed 2026-12-23
-- [S11] [PRISM: expert personas](https://arxiv.org/html/2603.18507), T0, accessed 2026-12-23 (checked by a helper only)
-- [S12] [Personality-guided code generation](https://arxiv.org/html/2411.00006v2), T0, accessed 2026-12-23 (checked by a helper only)
+- [S11] [PRISM: expert personas](https://arxiv.org/html/2603.18507), T0, accessed 2026-12-23
+- [S12] [Personality-guided code generation](https://arxiv.org/html/2411.00006v2), T0, accessed 2026-12-23
 - [S13] [Cross-context review](https://arxiv.org/abs/2603.12123), T0, accessed 2026-12-23
-- [S14] [Multi-turn review and its limits](https://arxiv.org/html/2603.16244v1), T0, accessed 2026-12-23 (checked by a helper only)
-- [S15] [Do WIP limits still make sense when agents write code?](https://www.scrum.org/resources/blog/do-wip-limits-still-make-sense-when-agents-write-code), T2, accessed 2026-12-23 (checked by a helper only)
-- [S16] [The Kanban Guide](https://kanbanguides.org/english/), T0, accessed 2026-12-23 (checked by a helper only)
-- [S17] [DORA: working in small batches](https://dora.dev/capabilities/working-in-small-batches/), T1, accessed 2026-12-23 (checked by a helper only)
-- [S18] [Spec-driven development: three tools](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html), T1, accessed 2026-12-23 (checked by a helper only)
-- [S19] [REST API: issues](https://docs.github.com/en/rest/issues/issues), T0, accessed 2026-12-23 (checked by a helper only)
+- [S14] [Multi-turn review and its limits](https://arxiv.org/html/2603.16244v1), T0, accessed 2026-12-23
+- [S15] [Do WIP limits still make sense when agents write code?](https://www.scrum.org/resources/blog/do-wip-limits-still-make-sense-when-agents-write-code), T2, accessed 2026-12-23
+- [S16] [The Kanban Guide](https://kanbanguides.org/english/), T0, accessed 2026-12-23
+- [S17] [DORA: working in small batches](https://dora.dev/capabilities/working-in-small-batches/), T1, accessed 2026-12-23
+- [S18] [Spec-driven development: three tools](https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html), T1, accessed 2026-12-23
+- [S19] [REST API: issues](https://docs.github.com/en/rest/issues/issues), T0, accessed 2026-12-23
 - [S20] [Available rules for rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets), T0, accessed 2026-12-23
-- [S21] [REST API: commit statuses](https://docs.github.com/en/rest/commits/statuses), T0, accessed 2026-12-23 (checked by a helper only)
-- [S22] [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp), T1, accessed 2026-12-23 (checked by a helper only)
-- [S23] [codebase-memory-mcp preprint](https://arxiv.org/html/2603.27277v1), T1, accessed 2026-12-23 (checked by a helper only)
-- [S24] [Graphify](https://github.com/Graphify-Labs/graphify), T1, accessed 2026-12-23 (checked by a helper only)
+- [S21] [REST API: commit statuses](https://docs.github.com/en/rest/commits/statuses), T0, accessed 2026-12-23
+- [S22] [codebase-memory-mcp](https://github.com/DeusData/codebase-memory-mcp), T1, accessed 2026-12-23
+- [S23] [codebase-memory-mcp preprint](https://arxiv.org/html/2603.27277v1), T1, accessed 2026-12-23
+- [S24] [Graphify](https://github.com/Graphify-Labs/graphify), T1, accessed 2026-12-23
 - [S25] [Evaluating AGENTS.md](https://arxiv.org/abs/2602.11988), T1, accessed 2026-12-23
-- [S26] [SkillsBench](https://arxiv.org/abs/2602.12670), T1, accessed 2026-12-23 (checked by a helper only)
-- [S27] [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices), T0, accessed 2026-12-23 (checked by a helper only)
-- [S28] [Agent memory poisoning](https://arxiv.org/abs/2607.14611), T1, accessed 2026-12-23 (checked by a helper only)
-- [S29] [release-please](https://github.com/googleapis/release-please), T0, accessed 2026-12-23 (checked by a helper only)
-- [S30] [release-please-action](https://github.com/googleapis/release-please-action), T0, accessed 2026-12-23 (checked by a helper only)
-- [S31] [Coolify rollbacks](https://coolify.io/docs/applications/deployments/rollbacks), T0, accessed 2026-12-23 (checked by a helper only)
-- [S32] [claude-mem](https://github.com/thedotmack/claude-mem), T1, accessed 2026-12-23 (checked by a helper only)
+- [S26] [SkillsBench](https://arxiv.org/pdf/2602.12670), T1, accessed 2026-12-23
+- [S27] [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices), T0, accessed 2026-12-23
+- [S28] [Agent memory poisoning](https://arxiv.org/abs/2607.14611), T1, accessed 2026-12-23
+- [S29] [release-please](https://github.com/googleapis/release-please), T0, accessed 2026-12-23
+- [S30] [release-please-action](https://github.com/googleapis/release-please-action), T0, accessed 2026-12-23
+- [S31] [Coolify rollbacks](https://coolify.io/docs/applications/deployments/rollbacks), T0, accessed 2026-12-23
+- [S32] [claude-mem](https://github.com/thedotmack/claude-mem), T1, accessed 2026-12-23
 
 ## Recommendation
 

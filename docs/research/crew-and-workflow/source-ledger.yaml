@@ -6,7 +6,7 @@ languages: [en, id, zh]
 domain_primary: technical
 
 # checked_by lead: the lead fetched the page and confirmed the support itself.
-# checked_by helper: a research helper fetched it, and the lead's own check has not succeeded.
+# Pages were often served as stored copies, some from September or October 2026.
 sources:
   - id: S1
     url: https://code.claude.com/docs/en/claude-projects.md
@@ -31,16 +31,16 @@ sources:
     title: "Create custom subagents"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "The full skill content is injected, not only the description."
+    excerpt: "The full content of each listed skill is injected into the subagent's context at startup"
     claim_ids: [C2]
   - id: S4
     url: https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them
     title: "Building multi-agent systems: when and how to use them"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "the subagents spent more tokens on coordination than on actual work"
     claim_ids: [C3]
@@ -49,7 +49,7 @@ sources:
     title: "Multi-agents: what's actually working"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "writes stay single-threaded and the additional agents contribute intelligence rather than actions"
     claim_ids: [C3]
@@ -67,7 +67,7 @@ sources:
     title: "Scaling long-running autonomous coding"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "With no hierarchy, agents became risk-averse."
     claim_ids: [C3]
@@ -76,7 +76,7 @@ sources:
     title: "CooperBench"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "none of the models effectively leverage communication tool to achieve higher cooperation success"
     claim_ids: [C4]
@@ -85,7 +85,7 @@ sources:
     title: "Building a C compiler with parallel agents"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "I don't use an orchestration agent."
     claim_ids: [C3]
@@ -103,7 +103,7 @@ sources:
     title: "PRISM: expert personas"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "overall accuracy: 68.0% vs. 71.6% base model"
     claim_ids: [C5]
@@ -112,9 +112,9 @@ sources:
     title: "Personality-guided code generation"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "improved pass rates in 23 out of 28 LLM-dataset combinations"
+    excerpt: "in 23 out of 28 combinations of LLMs and datasets"
     claim_ids: [C5]
   - id: S13
     url: https://arxiv.org/abs/2603.12123
@@ -130,16 +130,16 @@ sources:
     title: "Multi-turn review and its limits"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "The optimal number of review rounds is one."
+    excerpt: "the optimal number of CCR review rounds is one"
     claim_ids: [C6]
   - id: S15
     url: https://www.scrum.org/resources/blog/do-wip-limits-still-make-sense-when-agents-write-code
     title: "Do WIP limits still make sense when agents write code?"
     tier: T2
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "That is why WIP limits should still mainly reflect human capacity and attention."
     claim_ids: [C7]
@@ -148,7 +148,7 @@ sources:
     title: "The Kanban Guide"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "Kanban system members must explicitly control the number of work items in a workflow from started to finished."
     claim_ids: [C7]
@@ -157,7 +157,7 @@ sources:
     title: "DORA: working in small batches"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "working in small batches amplifies the positive impact of AI adoption on product performance"
     claim_ids: [C7]
@@ -166,7 +166,7 @@ sources:
     title: "Spec-driven development: three tools"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "To be honest, I'd rather review code than all these markdown files."
     claim_ids: [C8]
@@ -175,9 +175,9 @@ sources:
     title: "REST API: issues"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "Can be `Draft`, `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`."
+    excerpt: "Issue statuses are in public preview and subject to change."
     claim_ids: [C9]
   - id: S20
     url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
@@ -193,7 +193,7 @@ sources:
     title: "REST API: commit statuses"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "Users with push access in a repository can create commit statuses for a given SHA."
     claim_ids: [C10]
@@ -202,25 +202,25 @@ sources:
     title: "codebase-memory-mcp"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "paraphrased only"
+    excerpt: "collects no telemetry"
     claim_ids: [C11]
   - id: S23
     url: https://arxiv.org/html/2603.27277v1
     title: "codebase-memory-mcp preprint"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
-    excerpt: "ten times fewer tokens"
+    excerpt: "10 times fewer"
     claim_ids: [C11]
   - id: S24
     url: https://github.com/Graphify-Labs/graphify
     title: "Graphify"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "Commit or share the graph so your whole team queries the same context"
     claim_ids: [C11]
@@ -234,11 +234,11 @@ sources:
     excerpt: "providing context files does not generally improve task success rates"
     claim_ids: [C12]
   - id: S26
-    url: https://arxiv.org/abs/2602.12670
+    url: https://arxiv.org/pdf/2602.12670
     title: "SkillsBench"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "Self-generated Skills land below the no-Skills baseline on all three configurations."
     claim_ids: [C13]
@@ -247,7 +247,7 @@ sources:
     title: "Best practices for Claude Code"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "If you keep adding emphasis to a `CLAUDE.md` line and Claude still misses it, that's a sign the line belongs in a hook."
     claim_ids: [C12, C13]
@@ -256,7 +256,7 @@ sources:
     title: "Agent memory poisoning"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "payloads already planted in those files can successfully attack current and future sessions"
     claim_ids: [C13]
@@ -265,7 +265,7 @@ sources:
     title: "release-please"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "Release Please also supports releasing multiple artifacts from the same repository."
     claim_ids: [C14]
@@ -274,7 +274,7 @@ sources:
     title: "release-please-action"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "events triggered by the `GITHUB_TOKEN` will not create a new workflow run"
     claim_ids: [C14]
@@ -283,7 +283,7 @@ sources:
     title: "Coolify rollbacks"
     tier: T0
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "It does not reverse database migrations, restore persistent storage, or change external services."
     claim_ids: [C15]
@@ -292,7 +292,7 @@ sources:
     title: "claude-mem"
     tier: T1
     fetch_status: verified
-    checked_by: helper
+    checked_by: lead
     accessed_date: "2026-12-23"
     excerpt: "paraphrased only"
     claim_ids: [C11]
@@ -351,7 +351,7 @@ claims:
     source_ids: [S26, S27, S28]
     confidence: {headline: 65, SQ: 75, EC: 55, CG: 70, CO: 55, VR: 65}
   - id: C14
-    text: "release-please fits our versioning if three trial checks pass."
+    text: "release-please fits our versioning if its trial succeeds."
     source_ids: [S29, S30]
     confidence: {headline: 65, SQ: 85, EC: 45, CG: 65, CO: 60, VR: 65}
   - id: C15

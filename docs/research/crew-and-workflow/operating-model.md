@@ -360,7 +360,7 @@ Guards against making things worse:
 
 - **How plans relate to work.** One milestone is one outcome. Its issues are the tasks. It closes with the product release that delivers it. The roadmap is the ordered list of milestones and has no version number.
 - **Specs** carry a status instead of a number: `draft`, `accepted`, `shipped` or `replaced by`. Decisions already do.
-- **Release tool: release-please**, on trial. It keeps a separate version for each part and collects each release in one pull request, which suits an owner who approves releases. Three things must work first: CI runs on its pull requests, it updates the version in the extension's manifest, and its tags match `app@X.Y.Z`. If one fails, we use Changesets.
+- **Release tool: release-please**, on trial. It keeps a separate version for each part and collects each release in one pull request, which suits an owner who approves releases. It documents updating a version inside a JSON file such as the extension's manifest. Two things must still be shown to work: CI runs on its pull requests without a risky long-lived token, and its tags can match `app@X.Y.Z`. If not, we use Changesets.
 
 ## 8. Setup after approval
 
