@@ -199,10 +199,7 @@ test("old invitations, codes, tokens, sessions and counters go, and fresh ones s
     { client: qa.client },
   );
   await server.tokenFor(qa.client, qa.project.id, ["reports:read"]);
-  await server.post("/api/auth/email-otp/send-verification-otp", {
-    email: "never@example.test",
-    type: "sign-in",
-  });
+  await server.browser().ask("never@example.test");
   const count = async () =>
     (
       await server.asOwner(
