@@ -70,7 +70,7 @@ stateDiagram-v2
 
 | Rule | Why |
 | --- | --- |
-| One clock for steps, requests, logs, replay and video | Race conditions show up only when the times line up |
+| One clock for steps, requests, logs, page recording and video | Race conditions show up only when the times line up |
 | `action` is one of `navigate`, `click`, `type`, `select`, `check`, `key`, `scroll`, `drag`, `upload` | A fixed list can be turned into a test without reading free text |
 | `nth` and `of` say which of several equal elements was used | The draft had only the label and the position, and a list has many buttons called "Details" |
 | Element names follow the same masking rules as page text | In the draft, a button named "Delete" plus a customer's name carried that name into the report |

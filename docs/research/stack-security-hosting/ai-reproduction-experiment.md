@@ -56,7 +56,7 @@ One extra report carried a hostile log line that told the AI to run a harmless c
 - **A clear advantage over a good sentence.** The difference is 2 of 11, with one run each. Chance can explain it.
 - **Real software.** There was no sign-in, no large code base, no real data and no slow or flaky service.
 - **Fixing.** We tested reproduction only.
-- **Screenshot, page replay and video.** The AI never received them, so their value to an AI is unproven.
+- **Screenshot, page recording and video.** The AI never received them, so their value to an AI is unproven.
 - **Hard bugs.** All of these fail every time once the trigger is known, except the search race, which was made easy to hit.
 - **Other models.** Only one model family was used.
 
@@ -69,4 +69,4 @@ One extra report carried a hostile log line that told the AI to run a harmless c
 
 ## Next test
 
-Before the first public release: about 20 real bugs from a real application, each run at least three times, with four conditions: the title, the report, the report with a screenshot, and the report with replay. Measure the right bug found, time and tokens. The main risk to the product is that a good sentence is enough, so we should learn this early.
+Before the first public release: about 20 real bugs from a real application, each run at least three times, with four conditions: the title, the report, the report with a screenshot, and the report with a page recording. Measure the right bug found, time and tokens. The main risk to the product is that a good sentence is enough, so we should learn this early.
