@@ -1,0 +1,14 @@
+{
+  "captain": {"team": null, "role": "captain", "personalities": ["calm", "direct"]},
+  "sari": {"team": "Product", "role": "product", "personalities": ["curious", "direct"]},
+  "bima": {"team": "Build", "role": "extension-builder", "personalities": ["playful", "bold"]},
+  "dewi": {"team": "Build", "role": "web-builder", "personalities": ["calm", "precise"]},
+  "kai": {"team": "Build", "role": "cli-builder", "personalities": ["precise", "dry"]},
+  "luna": {"team": "Studio", "role": "designer", "personalities": ["warm", "bold"]},
+  "anya": {"team": "Studio", "role": "writer", "personalities": ["warm", "playful"]},
+  "rio": {"team": "Growth", "role": "social", "personalities": ["playful", "bold"]},
+  "maya": {"team": "Growth", "role": "sales", "personalities": ["warm", "direct"]},
+  "vera": {"team": "Guard", "role": "code-reviewer", "personalities": ["direct", "curious"]},
+  "zed": {"team": "Guard", "role": "security-reviewer", "personalities": ["calm", "skeptical"]},
+  "nara": {"team": "Guard", "role": "tester", "personalities": ["curious", "skeptical"]}
+}
