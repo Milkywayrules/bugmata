@@ -3,6 +3,7 @@ import { sampleCapture } from "@usetarsee/contract/samples";
 
 const QA = "sample_qa";
 const ENGINEER = "sample_engineer";
+const NEVER_COLLECTED = new Set(["request_bodies", "typed_values", "url_parameters"]);
 const { steps, network, logs } = sampleCapture;
 const failed = network.filter((request) => request.status >= 400).length;
 
@@ -48,9 +49,11 @@ export const sampleReport: Report = {
     uncaught_errors: logs.filter((entry) => entry.kind === "exception").length,
   },
   environment: sampleCapture.environment,
-  not_captured: sampleCapture.not_captured,
+  missing: sampleCapture.not_captured.map((what) => ({
+    what,
+    why: NEVER_COLLECTED.has(what) ? ("never_collected" as const) : ("not_recorded" as const),
+  })),
   redactions: sampleCapture.redactions,
-  removed: { steps: 0, requests: 0, logs: 0, screenshots: 0, video: false, sound: false },
   untrusted: {
     people: [
       { id: QA, name: "Sari" },
