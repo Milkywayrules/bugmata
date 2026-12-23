@@ -9,6 +9,7 @@ The parts work together in our own tests, one language covers the web app, API, 
 
 ## What we rejected
 
+- Plans tied to an account or a company, because one person must be able to pay and later grow into a team. The workspace holds the plan.
 - Redis, because PostgreSQL can run the job queue.
 - Next.js, because it adds a second server beside the API.
 - `chrome.debugger`, because of its warning bar and because it cannot be optional.

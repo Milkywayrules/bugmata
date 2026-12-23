@@ -37,7 +37,7 @@ stateDiagram-v2
 - Accepting and handing over are the same actions for a person and for an AI, in the web app and in the CLI.
 - An AI always works **for a named member**. The history says "handed over by the agent of that member", so someone is always responsible.
 - An AI token reads one project by default. Accepting and handing over need a second permission that the member turns on.
-- Only a human QA member confirms. No AI token can do it.
+- Only a person with the QA role confirms. No AI token can do it. Someone who works alone holds both roles and may confirm their own fix.
 - A handover holds the commit or pull request, where to test it, and one line on what changed.
 
 ## Shape
