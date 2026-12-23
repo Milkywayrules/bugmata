@@ -18,7 +18,7 @@ import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { actionText, confirmText, doneText } from "@usetarsee/ui/text";
 import { Textarea } from "@usetarsee/ui/textarea";
 import { toast } from "@usetarsee/ui/toast";
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useId, useRef, useState } from "react";
 import { Claims } from "../../components/recording.tsx";
 import { findStatus } from "../../components/report-view.tsx";
 import { formatWhen } from "../../components/when.tsx";
@@ -109,17 +109,21 @@ function HandOverForm({ data }: { data: Report }) {
     data.untrusted.attempts.find(
       ({ handover: { after } }) => after.kind === "capture" && after.capture_id === captureId,
     )?.number;
-  const start = (side: Side): Proof => {
+  const [changes, setChanges] = useState<Record<Side, Partial<Proof>>>({ before: {}, after: {} });
+  /** What the person chose. Until then the newest recording, which can arrive while this is open. */
+  const proofOf = (side: Side): Proof => {
     const captures = capturesFor(side);
-    const fresh = captures.find(({ id: each }) => shownBy(each) === undefined);
+    const fresh = captures.find((capture) => shownBy(capture.id) === undefined);
     return {
       kind: fresh ? "capture" : "files",
       files: [],
       captureId: (fresh ?? captures[0])?.id ?? "",
       reason: "",
+      ...changes[side],
     };
   };
-  const [proofs, setProofs] = useState(() => ({ before: start("before"), after: start("after") }));
+  const proofs = { before: proofOf("before"), after: proofOf("after") };
+  const form = useRef<HTMLFormElement>(null);
 
   const send = useMutation({
     mutationFn: async () => {
@@ -158,9 +162,14 @@ function HandOverForm({ data }: { data: Report }) {
         // The answer can get lost after the server took the fix, and a second try is then refused.
         const now = await getReport(reportId).catch(() => undefined);
         const latest = now?.untrusted.attempts.at(-1);
-        const isMine =
-          latest?.fixer.member === me.person.id && latest.handover.note === note.trim();
-        if (!latest || !isMine || latest.number <= attemptsAtStart) throw error;
+        const isThisOne =
+          now?.report.status === "fix_ready" &&
+          latest !== undefined &&
+          latest.number > attemptsAtStart &&
+          latest.fixer.member === me.person.id &&
+          latest.handover.note === note.trim() &&
+          (latest.handover.commit ?? "") === commit.trim().toLowerCase();
+        if (!isThisOne) throw error;
       });
     },
     onSettled: () =>
@@ -170,6 +179,8 @@ function HandOverForm({ data }: { data: Report }) {
       ]),
     onSuccess: async () => {
       toast.add({ title: doneText.hand_over });
+      // The person went somewhere else while the files were on their way.
+      if (!form.current) return;
       await router.navigate({ to: "/reports/$reportId", params: { reportId } });
       findStatus()?.focus();
     },
@@ -177,6 +188,7 @@ function HandOverForm({ data }: { data: Report }) {
 
   return (
     <form
+      ref={form}
       className="space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
@@ -254,7 +266,7 @@ function HandOverForm({ data }: { data: Report }) {
           shownBy={shownBy}
           proof={proofs[side]}
           onChange={(change) =>
-            setProofs((now) => ({ ...now, [side]: { ...now[side], ...change } }))
+            setChanges((now) => ({ ...now, [side]: { ...now[side], ...change } }))
           }
         />
       ))}
@@ -348,7 +360,9 @@ function ProofFields({
                 accept={ACCEPTED}
                 required={proof.files.length === 0}
                 aria-describedby={`${id}-files-help`}
-                onChange={(event) => onChange({ files: [...(event.target.files ?? [])] })}
+                onChange={(event) =>
+                  onChange({ kind: "files", files: [...(event.target.files ?? [])] })
+                }
               />
               <FieldDescription id={`${id}-files-help`}>
                 PNG, JPEG, WebP, MP4 or WebM, up to {MAX_FILES}. We don't clean these files, so look

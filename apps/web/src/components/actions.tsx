@@ -26,7 +26,7 @@ import {
   useState,
 } from "react";
 import { membersQuery } from "../lib/queries.ts";
-import { findStatus } from "./report-view.tsx";
+import { findStatus, namesIn } from "./report-view.tsx";
 import { formatWhen } from "./when.tsx";
 
 type Name = Action["action"];
@@ -93,10 +93,10 @@ export function Actions({
       const isCleared = action.action === "assign" && action.member === null;
       toast.add({ title: isCleared ? "Nobody is assigned" : doneText[action.action] });
     },
-    onError: (error, { action }) => {
+    onError: (error, action) => {
       // The card around the buttons can go away when the report loads again, and
-      // a message in it would go too. QA's card stays, and so does its form.
-      if (!asking || action === "hand_back" || action === "assign") {
+      // a message in it would go too. The check page keeps its form.
+      if (!asking || !VERDICTS.includes(action.action)) {
         toast.add({ title: "That did not work", description: error.message, priority: "high" });
       }
     },
@@ -232,6 +232,7 @@ function AssignForm({
     ...membersQuery(workspace?.id ?? ""),
     enabled: workspace !== undefined,
   });
+  const nameOf = namesIn(members.data?.members ?? [], me.person.id);
   const now = report.report.assignee?.member ?? "";
   const [member, setMember] = useState(now);
   return (
@@ -258,7 +259,7 @@ function AssignForm({
             <NativeSelectOption value="">Nobody</NativeSelectOption>
             {members.data?.members.map((each) => (
               <NativeSelectOption key={each.id} value={each.id}>
-                {each.id === me.person.id ? "You" : each.name || "Someone without a name"}
+                {nameOf(each.id, true)}
               </NativeSelectOption>
             ))}
           </NativeSelect>

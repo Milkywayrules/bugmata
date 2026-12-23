@@ -16,7 +16,7 @@ import { Timeline } from "@usetarsee/ui/timeline";
 import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Actions } from "../../components/actions.tsx";
-import { Notice, Visuals } from "../../components/asset.tsx";
+import { FocusKeeper, keepFocus, Notice, Visuals } from "../../components/asset.tsx";
 import { Claims, Unfinished, useRecording } from "../../components/recording.tsx";
 import {
   gapsIn,
@@ -82,6 +82,16 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
     }),
   ];
   const lengths = sides.flatMap((capture) => capture?.assets.find(isPlayable)?.duration_ms ?? []);
+  const { after } = attempt.handover;
+  /** Old proof says nothing about a new fix. */
+  const usedBefore =
+    after.kind === "capture" &&
+    untrusted.attempts.find(
+      ({ number, handover }) =>
+        number < attempt.number &&
+        handover.after.kind === "capture" &&
+        handover.after.capture_id === after.capture_id,
+    );
   const recheck = attempt.verdict?.recheck_capture_id;
   const [jump, setJump] = useState<Jump>();
 
@@ -121,6 +131,9 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
         </Side>
         {(["before", "after"] as const).map((side) => (
           <Side key={side} title={confirmText[side]}>
+            {side === "after" && usedBefore && (
+              <p className="font-bold">Attempt {usedBefore.number} showed this same recording.</p>
+            )}
             <EvidenceView
               data={data}
               evidence={attempt.handover[side]}
@@ -201,7 +214,9 @@ const Side = ({ title, children }: { title: string; children: ReactNode }) => (
     <CardHeader>
       <CardTitle level={2}>{title}</CardTitle>
     </CardHeader>
-    <CardContent className="space-y-4">{children}</CardContent>
+    <CardContent>
+      <FocusKeeper>{children}</FocusKeeper>
+    </CardContent>
   </Card>
 );
 
@@ -288,8 +303,7 @@ function EvidenceView({
           variant="outline"
           size="sm"
           onClick={(event) => {
-            // The button goes away while it loads.
-            event.currentTarget.parentElement?.focus();
+            keepFocus(event.currentTarget);
             void capture.refetch();
           }}
         >

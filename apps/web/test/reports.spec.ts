@@ -203,8 +203,9 @@ test("the video goes on where it was after a look at a picture", async ({ page }
   // The link still works, so a new one would not help.
   await player.dispatchEvent("error");
   await expect(page.getByText("This file could not load.")).toBeVisible();
-  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByRole("button", { name: "Try again" }).press("Enter");
   await expect(player).toBeVisible();
+  await expect(page.locator("[data-keeps-focus]")).toBeFocused();
 });
 
 /** Counts what goes to the storage, and lets a test break some of it. */
@@ -217,6 +218,14 @@ async function watchStorage(page: Page, answer: (count: number) => Promise<boole
   });
   return () => count;
 }
+
+/** The page asks the server again when a person comes back to it after a while. */
+const comeBack = (page: Page) =>
+  page.evaluate(() => {
+    const later = Date.now() + 60_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
 
 async function openHandOver(page: Page) {
   await page.goto("/");
@@ -316,6 +325,45 @@ test("a new attempt does not offer the recording of the one before", async ({ pa
   await expect(side.getByLabel("Attach pictures or video")).toBeChecked();
   await side.getByLabel("Use a recording from the extension").check();
   await expect(side.getByLabel("Recording", { exact: true })).toContainText("shown for attempt 1");
+
+  // The tools of a fixer can still send the old one, so QA hears about it.
+  await act({
+    action: "hand_over",
+    handover: { note: "Second", commit: "abc1234", before: none, after },
+  });
+  await page.goto(`/reports/${report.id}/check`);
+  await expect(page.getByText("Attempt 1 showed this same recording.")).toBeVisible();
+});
+
+test("a recording that arrives while the form is open can be handed over", async ({ page }) => {
+  const { report, send } = await openHandOver(page);
+  const added = await addVideo(page, report.id, "after");
+  await comeBack(page);
+  const side = page.getByRole("group", { name: "After the fix" });
+  await expect(side.getByLabel("Use a recording from the extension")).toBeChecked();
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  const now = await api.getReport(report.id, undefined, { client: clientOf(page) });
+  expect(now.untrusted.attempts[0]!.handover.after).toEqual({ kind: "capture", capture_id: added });
+});
+
+test("a close that comes too late says why and keeps its text", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const { fix } = await newFixer(page, report.id);
+  await page.goto(`/reports/${report.id}`);
+  await page.getByRole("button", { name: "Close report" }).click();
+  const dialog = page.getByRole("dialog", { name: "Close report" });
+  const why = dialog.getByLabel("Why is there nothing to fix?");
+  await why.fill("Works as designed");
+  await fix("Someone was faster");
+  await dialog.getByRole("button", { name: "Close report" }).click();
+  await expect(page.locator("#report-status")).toContainText("Needs a check");
+  await expect(dialog.getByRole("alert")).toContainText("not possible now");
+  await expect(why).toHaveValue("Works as designed");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#report-status")).toBeFocused();
 });
 
 test("the check page says what was taken out of a recording", async ({ page }) => {
@@ -385,13 +433,7 @@ test("the focus stays when someone else is faster", async ({ page }) => {
 
   await page.getByRole("button", { name: "Fix it myself" }).focus();
   await act({ action: "accept" });
-  // The page asks again when the person comes back to it.
-  await page.waitForTimeout(100);
-  await page.evaluate(() => {
-    const later = Date.now() + 60_000;
-    Date.now = () => later;
-    window.dispatchEvent(new Event("visibilitychange"));
-  });
+  await comeBack(page);
   await expect(page.getByRole("button", { name: "Fix it myself" })).toBeHidden();
   await expect(page.locator("#report-status")).toBeFocused();
 });

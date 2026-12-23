@@ -9,7 +9,6 @@ import { formatWhen } from "./when.tsx";
 interface VideoControl {
   ref: RefObject<HTMLVideoElement | null>;
   follow: (element: HTMLVideoElement) => void;
-  keepPlace: (element: HTMLVideoElement) => void;
   restorePlace: (element: HTMLVideoElement) => void;
 }
 
@@ -38,12 +37,14 @@ export function Visuals({
   };
   return (
     <div className="space-y-3">
-      <AssetView
-        key={shown.id}
-        asset={shown}
-        name={`${label}: ${nameOf(shown)}`}
-        {...(video && { video })}
-      />
+      <FocusKeeper>
+        <AssetView
+          key={shown.id}
+          asset={shown}
+          name={`${label}: ${nameOf(shown)}`}
+          {...(video && { video })}
+        />
+      </FocusKeeper>
       {assets.length > 1 && (
         <fieldset aria-label={`${label}: pictures and video`} className="flex flex-wrap gap-2">
           {assets.map((asset) => (
@@ -80,8 +81,7 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
           variant="outline"
           size="sm"
           onClick={(event) => {
-            // The button goes away while it loads.
-            event.currentTarget.parentElement?.focus();
+            keepFocus(event.currentTarget);
             renewed.current = false;
             setBroken(undefined);
             void link.refetch();
@@ -116,8 +116,7 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
       aria-label={name}
       className={className}
       onError={(event) => {
-        if (video) video.keepPlace(event.currentTarget);
-        else resumeAt.current = event.currentTarget.currentTime;
+        resumeAt.current = event.currentTarget.currentTime;
         fail();
       }}
       onLoadedMetadata={(event) => {
@@ -130,11 +129,17 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
   );
 }
 
+/** Stays while its content loads again, and holds the focus of a button that goes away. */
+export const FocusKeeper = ({ children }: { children: React.ReactNode }) => (
+  <div data-keeps-focus tabIndex={-1} className="space-y-4">
+    {children}
+  </div>
+);
+export const keepFocus = (button: HTMLElement) =>
+  button.closest<HTMLElement>("[data-keeps-focus]")?.focus();
+
 export const Notice = ({ children }: { children: React.ReactNode }) => (
-  <div
-    tabIndex={-1}
-    className="bg-sidebar text-sidebar-foreground flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border p-6 text-center"
-  >
+  <div className="bg-sidebar text-sidebar-foreground flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border p-6 text-center">
     {children}
   </div>
 );

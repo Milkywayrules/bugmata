@@ -74,11 +74,7 @@ export function useRecording(report: Report) {
         const atMs = Math.round(videoStart + currentTime * 1000);
         setPosition((now) => (Math.abs(now.atMs - atMs) < 250 ? now : { atMs }));
       },
-      /** A new link starts the video again, so remember where it was. */
-      keepPlace({ currentTime }: HTMLVideoElement) {
-        wanted.current ??= currentTime;
-      },
-      /** Also after a look at a picture, which takes the video off the page. */
+      /** After a new link, and after a look at a picture, which takes the video off the page. */
       restorePlace(element: HTMLVideoElement) {
         wanted.current ??= Math.max(0, position.atMs - videoStart) / 1000;
         element.currentTime = wanted.current;

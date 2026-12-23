@@ -60,7 +60,10 @@ async function send(file: File, sending: Sending) {
     try {
       await completeAsset(upload.asset_id);
     } catch (error) {
-      if (error instanceof ApiError && error.code === "upload_incomplete") known.delete(file);
+      // It did not arrive whole, or the server has given up on it.
+      if (error instanceof ApiError && ["upload_incomplete", "not_found"].includes(error.code)) {
+        known.delete(file);
+      }
       throw error;
     }
     sending.step = "done";
