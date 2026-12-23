@@ -1,33 +1,62 @@
 import type { ClientSettings } from "@usetarsee/contract/client";
+import { readStored } from "./stored.ts";
 
 /** Something that the person can fix. Shown without a stack trace. */
 export class UsageError extends Error {}
+/** The command was right, but it did not work. */
+export class Failed extends Error {}
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-/** The server and token come from the environment, so that they are never typed into a shell history. */
-export function readSettings(env: Record<string, string | undefined>): ClientSettings {
-  const server = env["USETARSEE_SERVER"]?.trim();
-  const token = env["USETARSEE_TOKEN"]?.trim();
-  if (!server) throw new UsageError("Set USETARSEE_SERVER to the address of your server.");
-  if (!token) {
-    throw new UsageError("Set USETARSEE_TOKEN to a project token. You make one in the web app.");
-  }
-  // Never repeat the value here. This message can end up in the log of a build.
-  if (!/^[\x21-\x7e]+$/.test(token)) {
-    throw new UsageError("USETARSEE_TOKEN has a space, a line break or another odd character.");
-  }
-  const url = URL.parse(server);
+/** Whether it is safe to send something private to this address. */
+export const isPrivate = (url: URL) =>
+  url.protocol === "https:" || (url.protocol === "http:" && LOCAL.has(url.hostname));
+
+/** The address of a server, or a reason why it cannot be one. */
+export function checkServer(server: string, name: string): string {
+  const url = URL.parse(server.trim());
   if (!url || !["https:", "http:"].includes(url.protocol)) {
-    throw new UsageError("USETARSEE_SERVER is not a web address.");
+    throw new UsageError(`${name} is not a web address.`);
   }
-  if (url.protocol === "http:" && !LOCAL.has(url.hostname)) {
-    throw new UsageError("USETARSEE_SERVER must use https, because your token goes there.");
+  if (!isPrivate(url)) {
+    throw new UsageError(`${name} must use https, because your token goes there.`);
   }
   if (url.href !== `${url.origin}/`) {
-    throw new UsageError("USETARSEE_SERVER must be only the address, without a path or a login.");
+    throw new UsageError(`${name} must be only the address, without a path or a login.`);
   }
-  return { server: url.origin, token };
+  return url.origin;
+}
+
+/** A token becomes part of a header, so an odd character could break it. */
+export const isToken = (token: string) => /^[\x21-\x7e]+$/.test(token);
+
+/** Settings from the environment win, for CI and cloud sessions. Otherwise the sign-in counts. */
+export function readSettings(env: Record<string, string | undefined>): ClientSettings {
+  const given = env["USETARSEE_SERVER"]?.trim();
+  const token = env["USETARSEE_TOKEN"]?.trim();
+  const server = given ? checkServer(given, "USETARSEE_SERVER") : undefined;
+  if (token) {
+    if (!server) throw new UsageError("Set USETARSEE_SERVER to the address of your server.");
+    // Never repeat the value here. This message can end up in the log of a build.
+    if (!isToken(token)) {
+      throw new UsageError("USETARSEE_TOKEN has a space, a line break or another odd character.");
+    }
+    return { server, token };
+  }
+  const stored = readStored(env);
+  if (!stored) {
+    throw new UsageError(
+      "You are not signed in. Run: usetarsee sign-in --server <address>\n" +
+        "Without a browser on this machine, make a token in the web app and set USETARSEE_SERVER and USETARSEE_TOKEN.",
+    );
+  }
+  // Otherwise a changed setting could send the token to a server that it was not made for.
+  if (server && server !== stored.server) {
+    throw new UsageError(
+      "USETARSEE_SERVER is not the server where you signed in. Unset it, or sign in there.",
+    );
+  }
+  return { server: stored.server, token: stored.token };
 }
 
 /** Ids become part of an address, so `../` in one could send the token somewhere else. */

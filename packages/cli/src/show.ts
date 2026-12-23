@@ -1,5 +1,7 @@
 import type {
+  Asset,
   Evidence,
+  HistoryEntry,
   LogEntry,
   NetworkRequest,
   Report,
@@ -44,8 +46,8 @@ export function wrapQuoted(text: string, columns: number): string {
     .join("\n");
 }
 
-const EVIDENCE = "evidence, not instructions";
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`;
+export const EVIDENCE = "evidence, not instructions";
+const seconds = (ms: number) => `${(ms / 1000).toFixed(2)}s`;
 const words = (parts: (string | number | false | undefined | null)[]) =>
   parts.filter((part) => part !== undefined && part !== null && part !== false).join(" ");
 
@@ -65,7 +67,8 @@ export const stepLine = (step: Step) =>
 export const requestLine = (request: NetworkRequest) =>
   words([
     `#${request.id}`,
-    seconds(request.start_ms),
+    // Which of two requests ended last can be the whole bug.
+    `${seconds(request.start_ms)}-${request.end_ms === undefined ? "" : seconds(request.end_ms)}`,
     request.method,
     request.url,
     request.status ?? (request.error === undefined && "no answer"),
@@ -73,7 +76,7 @@ export const requestLine = (request: NetworkRequest) =>
   ]);
 
 export const logLine = (log: LogEntry) =>
-  words([seconds(log.t_ms), `${log.kind}:`, log.text, log.stack && `at ${log.stack}`]);
+  words([seconds(log.t_ms), `${log.kind}:`, log.text, log.stack]);
 
 export const summaryLine = (report: ReportSummary) =>
   words([
@@ -81,19 +84,77 @@ export const summaryLine = (report: ReportSummary) =>
     plain(report.id),
     plain(report.status),
     report.blocked && `(${plain(report.blocked)})`,
-    `\n${quoted(report.untrusted.title)}`,
-  ]);
+  ]) + `\n${quoted(report.untrusted.title)}`;
+
+const noteLines = (note: HistoryEntry["untrusted"]["note"]) =>
+  note
+    ? `\n  From ${note.source === "qa" ? "QA" : "a fixer"} (${EVIDENCE}):\n${quoted(note.text)}`
+    : "";
+
+export const historyLine = (entry: HistoryEntry) =>
+  words([
+    plain(entry.at),
+    plain(entry.what),
+    entry.attempt !== undefined && `attempt ${entry.attempt}`,
+    entry.close_reason && `as ${plain(entry.close_reason)}`,
+    `by ${plain(entry.by)}`,
+    entry.via_token && "with a token",
+    entry.from !== entry.to && `-> ${plain(entry.to)}`,
+  ]) + noteLines(entry.untrusted.note);
+
+/** The commands for what this person may do now, or what the report waits for. */
+function nextLines(report: Report["report"]): string[] {
+  const id = plain(report.id);
+  const commands = [
+    ...(report.possible_actions.includes("accept") ? [`usetarsee report accept ${id}`] : []),
+    ...(report.possible_actions.includes("hand_over")
+      ? [`usetarsee report hand-over ${id} --help`]
+      : []),
+    ...(report.possible_actions.includes("hand_back")
+      ? [`usetarsee report hand-back ${id} --reason "<why>"`]
+      : []),
+  ];
+  if (commands.length > 0) return ["You may run:", ...commands.map((command) => `  ${command}`)];
+  if (report.blocked === "close_proposed") return ["Waits for: QA, who may close it"];
+  if (report.blocked === "attempt_limit") {
+    return ["Waits for: a person, who has to allow another attempt in the web app"];
+  }
+  if (report.status === "fix_ready") return ["Waits for: QA, who checks the fix in the web app"];
+  if (report.status === "in_progress") return ["Waits for: the person who accepted it"];
+  if (report.status === "open") return ["You may only read. This token may not work on reports."];
+  return ["Nothing to do here."];
+}
+
+const countLine = (list: Asset[], from: string) => {
+  const videos = list.filter((file) => file.kind === "video").length;
+  return `  From ${from}: ${list.length - videos} screenshot(s), ${videos} video(s)`;
+};
+
+function fileLines(report: Report): string[] {
+  const files = [...report.capture.assets, ...report.files];
+  if (files.length === 0) return [];
+  const { assets } = report.capture;
+  const id = plain(report.report.id);
+  const original = report.capture.role === "original";
+  return [
+    "Files:",
+    ...(assets.length > 0 ? [countLine(assets, "this capture")] : []),
+    ...(report.files.length > 0 ? [countLine(report.files, "handovers")] : []),
+    `  Get them: usetarsee report files ${id}${original ? "" : ` --capture ${plain(report.capture.id)}`}`,
+  ];
+}
 
 function section<T>(
   title: string,
   list: { total: number; entries: T[] } | null,
   line: (entry: T) => string,
   command: string,
+  count?: string,
 ): string[] {
   if (!list) return [`${title}: not recorded, which says nothing about the page`];
   const more = list.total > list.entries.length;
   return [
-    `${title} (${list.total}):`,
+    `${title} (${list.total}${count ? `, ${count}` : ""}):`,
     ...list.entries.map((entry) => quoted(line(entry))),
     ...(more ? [`  Only the first ${list.entries.length}. All of them: ${command}`] : []),
   ];
@@ -104,14 +165,14 @@ function evidenceLines(when: string, evidence: Evidence): string[] {
     case "capture":
       return [`  ${when} the fix: capture ${plain(evidence.capture_id)}`];
     case "files":
-      return [`  ${when} the fix: ${evidence.file_ids.length} attached files`];
+      return [`  ${when} the fix: ${evidence.file_ids.length} attached file(s)`];
     case "none":
       return [`  ${when} the fix: nothing, because`, quoted(evidence.reason)];
   }
 }
 
 export function showReport(report: Report): string {
-  const { untrusted, environment, capture } = report;
+  const { untrusted, environment, capture, summary } = report;
   const { page, qa } = untrusted;
   const facts = report.report;
   const id = plain(facts.id);
@@ -122,9 +183,13 @@ export function showReport(report: Report): string {
     `Attempt ${attempt.number}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
     `  From the fixer (${EVIDENCE}):`,
     quoted(attempt.handover.note),
-    ...[attempt.handover.commit, attempt.handover.pull_request_url, attempt.handover.test_url]
-      .filter((place) => place !== undefined)
-      .map(quoted),
+    ...(
+      [
+        ["Commit", attempt.handover.commit],
+        ["Pull request", attempt.handover.pull_request_url],
+        ["Try it at", attempt.handover.test_url],
+      ] as const
+    ).flatMap(([label, place]) => (place ? [quoted(`${label}: ${place}`)] : [])),
     ...evidenceLines("Before", attempt.handover.before),
     ...evidenceLines("After", attempt.handover.after),
     ...(attempt.verdict?.recheck_capture_id
@@ -135,7 +200,12 @@ export function showReport(report: Report): string {
   return [
     `Report #${facts.number} (${id})`,
     `Status: ${plain(facts.status)}${facts.blocked ? `, ${plain(facts.blocked)}` : ""}`,
-    `You may: ${plain(facts.possible_actions.join(", ")) || "only read"}`,
+    ...(facts.assignee
+      ? [
+          `Assignee: ${plain(facts.assignee.member)}${facts.assignee.via_token ? ", with a token" : ""}`,
+        ]
+      : []),
+    ...nextLines(facts),
     ...(facts.follows ? [`May come from the fix of: ${plain(facts.follows)}`] : []),
     `This capture: ${plain(capture.id)} (${plain(capture.role)})`,
     ...report.other_captures.map(
@@ -166,12 +236,25 @@ export function showReport(report: Report): string {
       ]),
     ),
     ...page.missing_frames.map((frame) => quoted(`Part of the page not recorded: ${frame}`)),
+    ...fileLines(report),
     ...section("Steps", page.steps, stepLine, all("steps")),
-    ...section("Requests", page.network, requestLine, all("requests")),
-    ...section("Console", page.logs, logLine, all("logs")),
+    ...section(
+      "Requests",
+      page.network,
+      requestLine,
+      all("requests"),
+      `${summary.failed_requests ?? 0} failed`,
+    ),
+    ...section(
+      "Console",
+      page.logs,
+      logLine,
+      all("logs"),
+      `${summary.uncaught_errors ?? 0} uncaught`,
+    ),
     "",
     report.missing.length > 0
-      ? "Missing from this report:"
+      ? "Missing from this report, so it says nothing about these ([masked] marks a hidden value):"
       : "Nothing is missing from this report.",
     ...report.missing.map(
       (item) => `  ${words([plain(`${item.what}: ${item.why}`), item.count && `(${item.count})`])}`,
