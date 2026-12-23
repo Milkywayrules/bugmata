@@ -105,10 +105,10 @@ flowchart LR
 - **1.3 Capture** `rivals`
   - 1.3.1 Screenshot, with drawing and blur
   - 1.3.2 Recording of a tab, window or screen, with microphone
-  - 1.3.3 Instant replay of the last moments before the bug
+  - 1.3.3 Instant replay: the last moments before the bug, always on
   - 1.3.4 Technical context: console, network, clicks, page address, browser, screen size and storage
   - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions
-  - 1.3.6 ➕ A replayable page (DOM recording) compared with plain video
+  - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video
   - 1.3.7 ➕ Capture in private windows, across tabs and inside frames
   - 1.3.8 ➕ Bad conditions: connection lost, tab closed, very long recording `open`
 - **1.4 Report** `rivals`
@@ -234,7 +234,7 @@ flowchart LR
   - 5.1.1 Color, type, spacing, shape and shadow taken from the reference image
   - 5.1.2 Readable contrast, light and dark themes
   - 5.1.3 shadcn/ui with Base UI primitives and Tailwind CSS
-  - 5.1.4 Playground for each component
+  - 5.1.4 Playground for each component `settled`: [Storybook](decisions/2026-12-23-storybook-playground.md)
   - 5.1.5 ➕ The same look inside the extension, isolated from the page's own styles
 - **5.2 Interaction** `design`
   - 5.2.1 Keyboard first: shortcuts, command palette and conflicts with the browser
@@ -260,7 +260,7 @@ flowchart LR
   - 6.1.3 Matching names on GitHub, npm, stores and social media
 - **6.2 Identity**
   - 6.2.1 Mascot: [a tarsier](decisions/2026-12-23-tarsier-mascot.md), look still open `mascot`
-  - 6.2.2 Colors and mood `design`
+  - 6.2.2 Colors and mood `settled`: [yellow, indigo and red-orange](decisions/2026-12-23-look-and-colors.md)
   - 6.2.3 Logo, icons, extension icon and social images `open`
 - **6.3 Positioning** `settled`: [QA has the last word](decisions/2026-12-23-position-and-first-release.md)
   - 6.3.1 One sentence that says why someone should choose us
@@ -313,19 +313,19 @@ flowchart LR
 
 ## 9. Crew and operations
 
-- **9.1 Teams** `crew`
+- **9.1 [Teams](research/crew-and-workflow/operating-model.md#1-the-crew)** `settled`
   - 9.1.1 Structure that suits an all-AI crew
   - 9.1.2 Modular members: role plus personalities
   - 9.1.3 Working in parallel and talking to each other directly
   - 9.1.4 Form: agent definitions or something else
-- **9.2 Workflow** `crew`
+- **9.2 [Workflow](research/crew-and-workflow/operating-model.md#3-workflow-continuous-flow)** `settled`
   - 9.2.1 Project management, states and complex cases
   - 9.2.2 Proposals and approvals
   - 9.2.3 ➕ Use of the Claude plan, and slowing down near its limits
-- **9.3 Learning loop** `crew`
+- **9.3 [Learning loop](research/crew-and-workflow/operating-model.md#6-learning-loop)** `settled`
   - 9.3.1 Capturing decisions, mistakes and lessons
   - 9.3.2 Retrospectives, and where each lesson belongs
-- **9.4 Tooling** `crew`
+- **9.4 [Tooling](research/crew-and-workflow/operating-model.md#5-memory)** `settled`
   - 9.4.1 Whether we need a memory tool
   - 9.4.2 Whether we need a reverse engineering tool `rivals`
 - **9.5 Repository** `settled`
