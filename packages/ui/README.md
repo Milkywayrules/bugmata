@@ -32,7 +32,7 @@ import { Button } from "@usetarsee/ui/button";
 1. Put `data-tour="timeline"`, `events`, `fix` and `confirm` on the parts of the report.
 2. Show `TourOffer` until the person takes the tour or says "Not now". Never start it by itself.
 3. Open `Tour` from a click, and save what `onEnd` gives you per person, with the id and version of the tour. Do not save `unavailable`.
-4. Keep "Show me around" under Help, so that people can run it again. Pass that button as `returnFocusTo`, because the button in the offer is gone when the tour ends.
+4. Keep "Show me around" under Help, so that people can run it again. The button in the offer is gone when the tour ends, so pass `returnFocusTo` something that stays on the page. If Help is a menu, that is the button that opens it.
 
 The tour skips a part that is not on the screen. "Screens / Sample report" in the playground shows all of this together.
 
