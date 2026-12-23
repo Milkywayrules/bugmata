@@ -85,7 +85,9 @@ export const environmentSchema = z
   .object({
     browser: token(/^[\w .-]+$/).describe("Such as Chrome 149"),
     os: token(/^[\w .-]+$/).optional(),
-    viewport: z.tuple([z.int().min(0), z.int().min(0)]),
+    viewport: z
+      .tuple([z.int().min(0), z.int().min(0)])
+      .describe("Width and height when Start is pressed"),
     device_pixel_ratio: z.number().positive().max(20),
     timezone: token(/^[\w+/-]+$/),
     language: token(/^[A-Za-z0-9-]+$/),

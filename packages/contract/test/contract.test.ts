@@ -133,6 +133,7 @@ describe("handover", () => {
 
   test("refuses links that are not web addresses", () => {
     expect(accepts({ test_url: "javascript:alert(1)" })).toBe(false);
+    expect(accepts({ test_url: "http://staging:3000/orders" })).toBe(true);
   });
 });
 

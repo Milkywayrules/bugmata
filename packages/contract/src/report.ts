@@ -21,6 +21,8 @@ export const TRUST_NOTICE =
 
 const timestamp = z.iso.datetime();
 export const memberIdSchema = z.string().max(64).describe("Id of a person in the workspace");
+// Also takes localhost and one-word names, which teams use inside a company.
+const webAddress = (limit: number) => z.url({ protocol: /^https?$/ }).max(limit);
 const note = capturedText(1000).pipe(z.string().trim().min(1));
 const captureId = z.string().max(64);
 
@@ -104,8 +106,8 @@ export const handoverSchema = z
       .string()
       .regex(/^[0-9a-f]{7,64}$/)
       .optional(),
-    pull_request_url: z.httpUrl().max(500).optional(),
-    test_url: z.httpUrl().max(2000).optional().describe("Where QA can check the fix"),
+    pull_request_url: webAddress(500).optional(),
+    test_url: webAddress(2000).optional().describe("Where QA can check the fix"),
     note: note.describe("One line on what changed"),
     before: evidenceSchema,
     after: evidenceSchema,

@@ -10,6 +10,7 @@
     "catalog": {
       "@base-ui/react": "1.10.0",
       "@hono/zod-openapi": "1.6.4",
+      "@playwright/test": "1.63.0",
       "@tailwindcss/vite": "4.3.5",
       "@types/bun": "1.4.5",
       "@types/react": "19.3.4",
@@ -34,10 +35,12 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "test": "bun run --filter '*' test",
-    "check": "bash scripts/check.sh && bash scripts/check-code.sh"
+    "check": "bash scripts/check.sh && bash scripts/check-code.sh",
+    "storybook": "bun run --filter '@usetarsee/ui' storybook",
+    "test:browser": "bun run --filter '*' test:browser"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "oxfmt": "0.83.0",
     "oxlint": "1.98.0",

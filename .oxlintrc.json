@@ -1,14 +1,26 @@
 {
   "plugins": ["typescript", "unicorn", "react", "jsx-a11y", "import", "oxc"],
-  "categories": { "correctness": "error", "suspicious": "error" },
-  "options": { "typeAware": false },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "options": {
+    "typeAware": false
+  },
   "rules": {
     "typescript/no-explicit-any": "error",
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": "off",
     "no-restricted-imports": [
       "error",
-      { "patterns": [{ "group": ["@radix-ui/*", "radix-ui"], "message": "We use Base UI." }] }
+      {
+        "patterns": [
+          {
+            "group": ["@radix-ui/*", "radix-ui"],
+            "message": "We use Base UI."
+          }
+        ]
+      }
     ]
   },
   "ignorePatterns": [
@@ -18,5 +30,14 @@
     "crew/**",
     "scripts/build-crew*",
     ".claude/**"
+  ],
+  "overrides": [
+    {
+      "files": ["packages/ui/src/components/{label,field,spinner}.tsx"],
+      "rules": {
+        "jsx-a11y/label-has-associated-control": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    }
   ]
 }

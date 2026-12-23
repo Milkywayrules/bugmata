@@ -40,3 +40,7 @@ jobs:
           bun install --frozen-lockfile
       - name: Check code
         run: bash scripts/check-code.sh
+      - name: Check in a browser
+        run: |
+          bunx playwright install --with-deps chromium
+          bash scripts/check-browser.sh

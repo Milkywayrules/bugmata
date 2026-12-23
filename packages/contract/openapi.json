@@ -570,7 +570,8 @@
               }
             ],
             "minItems": 2,
-            "maxItems": 2
+            "maxItems": 2,
+            "description": "Width and height when Start is pressed"
           },
           "device_pixel_ratio": {
             "type": "number",
