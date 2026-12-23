@@ -8,6 +8,7 @@ flowchart LR
   O -->|address of the server| B[Browser asks for permission<br/>for this one address]
   B --> S[Sign-in window, page /connect]
   S -->|code| T[Project token for 90 days<br/>may only create reports]
+  T --> N[Same tab: pin the button,<br/>then record a bug]
 ```
 
 ## Run it
@@ -18,6 +19,8 @@ flowchart LR
 | build both into `.output/` | `bun run build` |
 | make the zip files | `bun run zip` |
 | test in Chromium and Firefox | `bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
+
+Set `VITE_PRACTICE_URL` in a build to link to a practice shop, from [apps/practice](../practice/README.md), in the settings.
 
 To load a build by hand, open `chrome://extensions`, turn on developer mode and load `.output/chrome-mv3`. In Firefox, open `about:debugging` and load `.output/firefox-mv3/manifest.json`.
 

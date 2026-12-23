@@ -177,26 +177,19 @@ export const firstRunText = {
   },
 } as const;
 
-/** The page that opens once, after the extension is installed. */
+/** What the page of the extension says once this browser is connected. */
 export const extensionWelcomeText = {
-  title: "Ready to catch a bug",
-  intro: "This page opens once, right after you add the extension.",
   pin: {
-    title: "Pin usetarsee",
-    chrome: "Open the puzzle menu next to the address bar and press the pin.",
+    title: "Keep usetarsee in reach",
+    chrome: "Open the puzzle menu next to the address bar and press the pin next to usetarsee.",
     firefox: "Open the puzzle menu, press the gear next to usetarsee and choose Pin to Toolbar.",
-    done: "Pinned",
+    done: "usetarsee is on your toolbar.",
   },
-  shortcut: {
-    title: "Try the shortcut",
-    text: "Press it now. If another extension already uses it, choose your own.",
-    none: "No shortcut is set. Choose one, or start from the toolbar.",
-    action: "Change it",
-  },
-  practice: {
-    title: "Record the practice bug",
-    text: "The page has a bug on purpose. You can delete the report afterwards.",
-    action: "Start practice",
+  record: {
+    title: "Record a bug",
+    text: "Go to the page with the bug and press the usetarsee button.",
+    practice: "No bug at hand? Try our practice page, which has bugs on purpose.",
+    action: "Open the practice page",
   },
 };
 
