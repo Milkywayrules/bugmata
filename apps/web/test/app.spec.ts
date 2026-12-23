@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
-import { clientOf, expectAccessible, signIn } from "./person.ts";
+import { clientOf, codeFor, expectAccessible, signIn } from "./person.ts";
 
 const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
 
@@ -59,6 +59,26 @@ test("a wrong code says so and lets the person try again", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("wrong or too old");
   await expect(page.getByLabel("Code")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("when the mail fails, a code that came before still works", async ({ page }) => {
+  const email = `${crypto.randomUUID()}@example.test`;
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByLabel("Code")).toBeVisible();
+  const code = await codeFor(email);
+  await page.getByRole("button", { name: "Use another email or ask for a new code" }).click();
+
+  const sending = "**/api/auth/email-otp/send-verification-otp";
+  await page.route(sending, (route) => route.fulfill({ status: 503, json: {} }));
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByRole("alert")).toContainText("could not be sent");
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "I already have a code" }).click();
+  await page.getByLabel("Code").fill(code);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByText("No reports yet")).toBeVisible();
 });
 
 test("sign-in goes back to the page that was asked for, but never to another site", async ({

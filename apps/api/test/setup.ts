@@ -99,9 +99,6 @@ export async function startApi(change: Record<string, string> = {}) {
     };
     return {
       cookie,
-      forget: (part: string) => {
-        for (const key of cookies.keys()) if (key.includes(part)) cookies.delete(key);
-      },
       ask: (email: string, type = "sign-in") =>
         call("email-otp/send-verification-otp", { email, type }),
       enter: (email: string, otp: string) => call("sign-in/email-otp", { email, otp }),

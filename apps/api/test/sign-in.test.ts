@@ -10,6 +10,8 @@ const { codeFor } = server;
 
 test("a code works once, even when it is used many times at once", async () => {
   const email = "once@example.test";
+  // Someone who is new is also stopped by the unique address.
+  await server.signIn(email);
   const mine = server.browser();
   await mine.ask(email);
   const code = codeFor(email);
@@ -28,6 +30,27 @@ test("three wrong tries use up the code, also when they come at once", async () 
   expect((await mine.enter(email, code)).status).toBe(400);
   await mine.ask(email);
   expect((await mine.enter(email, codeFor(email))).status).toBe(200);
+});
+
+test("a new person may come in with two browsers at once", async () => {
+  const email = "twice@example.test";
+  const browsers = [server.browser(), server.browser(), server.browser()];
+  const codes: string[] = [];
+  for (const one of browsers) {
+    await one.ask(email);
+    codes.push(codeFor(email));
+  }
+  const answers = await Promise.all(browsers.map((one, i) => one.enter(email, codes[i]!)));
+  expect(answers.map(({ status }) => status)).toEqual([200, 200, 200]);
+});
+
+test("an address that is not verified does not get in", async () => {
+  const email = "unverified@example.test";
+  await server.signIn(email);
+  await server.asOwner("update users set email_verified = false where email = $1", [email]);
+  const mine = server.browser();
+  await mine.ask(email);
+  expect((await mine.enter(email, codeFor(email))).status).toBe(400);
 });
 
 test("a stranger can neither replace a code nor use up its tries", async () => {
@@ -88,7 +111,7 @@ test("the cookies are hidden from scripts and other sites", async () => {
   const asked = await mine.ask("cookie@example.test");
   const answer = await mine.enter("cookie@example.test", codeFor("cookie@example.test"));
   const cookies = [...asked.headers.getSetCookie(), ...answer.headers.getSetCookie()];
-  for (const name of ["code_browser", "session_token", "known_browser"]) {
+  for (const name of ["code_browser", "session_token", "known_"]) {
     const cookie = cookies.find((line) => line.includes(name));
     expect(cookie).toMatch(/HttpOnly/i);
     expect(cookie).toMatch(/SameSite=Lax/i);

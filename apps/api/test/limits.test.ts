@@ -1,4 +1,4 @@
-import { expect, spyOn, test } from "bun:test";
+import { expect, setSystemTime, spyOn, test } from "bun:test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 import { LIMITS, take, takeMail } from "../src/limits.ts";
@@ -45,13 +45,52 @@ test("a browser that signed in before gets a code when strangers used up all oth
   expect((await askForCode(email, "10.0.6.1")).status).toBe(429);
   expect((await mine.ask(email)).status).toBe(200);
 
-  // Only at its own address, and not without end.
-  await setCount("codesByCaller:10.0.6.1", 1000);
+  // Only at its own address, and only while the note is real and fresh.
   expect((await mine.ask("someone-else@example.test")).status).toBe(429);
-  for (let i = 1; i < LIMITS.codesByKnownBrowser.most; i++) await mine.ask(email);
-  expect((await mine.ask(email)).status).toBe(429);
-  mine.forget("known_browser");
-  expect((await mine.ask(email)).status).toBe(429);
+  const [name, note] = /[^ ]*known_[^;]*/.exec(mine.cookie())![0].split("=");
+  const [until, proof] = note!.split(".");
+  const send = (value: string) =>
+    server.post(
+      "/api/auth/email-otp/send-verification-otp",
+      { email, type: "sign-in" },
+      { cookie: `${name}=${value}`, "x-real-ip": "10.0.6.1" },
+    );
+  expect((await send(`${until}.${proof}`)).status).toBe(200);
+  expect((await send(`${Number(until) + 1}.${proof}`)).status).toBe(429);
+  setSystemTime(new Date(Number(until) + 1));
+  try {
+    expect((await send(`${until}.${proof}`)).status).toBe(429);
+  } finally {
+    setSystemTime();
+  }
+});
+
+test("many known browsers get no more codes than one", async () => {
+  const email = "collector@example.test";
+  const caller = "10.0.7.1";
+  const full = async (key: string) => setCount(key, 1000);
+  const browsers = [server.browser(caller), server.browser(caller), server.browser(caller)];
+  for (const one of browsers) await server.signIn(email, one);
+  await full(`codesToAddressInAnHour:${email}`);
+  const { most } = LIMITS.codesToAddressWhenKnown;
+  const statuses = [];
+  for (let i = 0; i <= most; i++) statuses.push((await browsers[i % 3]!.ask(email)).status);
+  expect(statuses).toEqual([...Array.from({ length: most }, () => 200), 429]);
+
+  for (const key of [
+    `codesToAddressWhenKnown:${email}`,
+    `codesToAddressWhenKnownInADay:${email}`,
+    `codesByCallerWhenKnown:${caller}`,
+  ]) {
+    await server.asOwner("delete from counters where key like '%WhenKnown%'");
+    expect((await browsers[0]!.ask(email)).status).toBe(200);
+    await full(key);
+    expect((await browsers[0]!.ask(email)).status).toBe(429);
+  }
+  // With its own limits used up, it may still ask like everyone else.
+  await setCount(`codesToAddressInAnHour:${email}`, 0);
+  await setCount(`codesToAddressByCaller:${email} ${caller}`, 0);
+  expect((await browsers[0]!.ask(email)).status).toBe(200);
 });
 
 test("one caller at their limit leaves codes for another", () => {
@@ -100,6 +139,14 @@ test("without a usable address of the caller, no code goes out", async () => {
 });
 
 test("codes end for a caller who tries many addresses, and for a flooded address", async () => {
+  for (const limit of ["codesToAddressByCallerInADay", "codesToAddressInAnHour"] as const) {
+    const who = limit === "codesToAddressInAnHour" ? "" : " 10.0.2.3";
+    await setCount(
+      `${limit}:${limit}@example.test${who}`.replace(/:.*@/, (m) => m.toLowerCase()),
+      LIMITS[limit].most,
+    );
+    expect((await askForCode(`${limit}@example.test`, "10.0.2.3")).status).toBe(429);
+  }
   await setCount("codesByCaller:10.0.2.1", LIMITS.codesByCaller.most);
   expect((await askForCode("one@example.test", "10.0.2.1")).status).toBe(429);
   await setCount("codesToAddressInADay:one@example.test", LIMITS.codesToAddressInADay.most);

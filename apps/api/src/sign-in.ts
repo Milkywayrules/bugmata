@@ -3,7 +3,7 @@ import { isIP } from "node:net";
 import { APIError, createAuthEndpoint, formCsrfMiddleware, getIP } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import type { BetterAuthPlugin } from "better-auth";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
@@ -16,7 +16,7 @@ export const SEND_CODE = "/email-otp/send-verification-otp";
 export const TRY_CODE = "/sign-in/email-otp";
 
 const CODE_MINUTES = 10;
-const YEAR = 365 * 24 * 60 * 60;
+const KNOWN_FOR = 180 * 24 * 60 * 60;
 const address = z.string().toLowerCase().max(254).pipe(z.email());
 
 const wrongCode = () =>
@@ -32,8 +32,8 @@ const isSame = (one: string, other: string) => {
  * it. So a stranger who knows an address can neither replace the code of its
  * person nor use up its tries.
  *
- * A browser that has signed in to an address before has its own limits there,
- * because strangers can use up the limits of the address.
+ * Strangers can still use up the limits of an address. So the browsers that have
+ * signed in to it before share limits that strangers cannot touch.
  */
 export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMail) {
   const sign = (...parts: string[]) =>
@@ -49,20 +49,30 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
     throw new APIError("BAD_REQUEST", { message: "This server is not set up correctly." });
   }
 
-  const mayAsk = async (email: string, caller: string | undefined, knownBrowser?: string) => {
-    if (knownBrowser) {
-      return (
-        (await take(db, "codesByKnownBrowser", knownBrowser)) &&
-        (await take(db, "codesByKnownBrowserInADay", knownBrowser))
-      );
-    }
+  const knownCookie = (email: string) => `known_${sign("known name", email).slice(0, 12)}`;
+  /** Only someone who has read the mail of this address gets this note. */
+  const knownNote = (email: string, until: number) =>
+    `${until}.${sign("known browser", email, String(until))}`;
+  const isKnown = (email: string, note: string) => {
+    const until = Number(note.split(".")[0]);
+    return until > Date.now() && isSame(note, knownNote(email, until));
+  };
+
+  const mayAsk = async (email: string, caller: string | undefined, known: boolean) => {
+    // Counted by address and by network, because one person can collect many notes.
+    const own =
+      known &&
+      (!caller || (await take(db, "codesByCallerWhenKnown", caller))) &&
+      (await take(db, "codesToAddressWhenKnown", email)) &&
+      (await take(db, "codesToAddressWhenKnownInADay", email));
     return (
-      (!caller ||
+      own ||
+      ((!caller ||
         ((await take(db, "codesToAddressByCaller", `${email} ${caller}`)) &&
           (await take(db, "codesToAddressByCallerInADay", `${email} ${caller}`)) &&
           (await take(db, "codesByCaller", caller)))) &&
-      (await take(db, "codesToAddressInAnHour", email)) &&
-      (await take(db, "codesToAddressInADay", email))
+        (await take(db, "codesToAddressInAnHour", email)) &&
+        (await take(db, "codesToAddressInADay", email)))
     );
   };
 
@@ -93,11 +103,8 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
       const caller = callerOf(ctx.headers, ctx.context.options);
       const { createAuthCookie } = ctx.context;
 
-      const [browser = "", proof = ""] = (
-        ctx.getCookie(createAuthCookie("known_browser").name) ?? ""
-      ).split(".");
-      const isKnown = isSame(proof, sign("known browser", browser, email));
-      if (!(await mayAsk(email, caller, isKnown ? browser : undefined))) {
+      const note = ctx.getCookie(createAuthCookie(knownCookie(email)).name) ?? "";
+      if (!(await mayAsk(email, caller, isKnown(email, note)))) {
         throw new APIError("TOO_MANY_REQUESTS", {
           message: "Too many codes. Use the newest one, or try again later.",
         });
@@ -108,16 +115,13 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
       await mailCode(email, code);
 
       const cookie = createAuthCookie("code_browser", { maxAge: CODE_MINUTES * 60 });
-      const secret = ctx.getCookie(cookie.name) || randomBytes(32).toString("base64url");
+      const secret = randomBytes(32).toString("base64url");
       const identifier = sign("sign-in", secret, email);
-      await db.transaction(async (tx) => {
-        await tx.delete(verifications).where(eq(verifications.identifier, identifier));
-        await tx.insert(verifications).values({
-          id: newId("row"),
-          identifier,
-          value: sign("code", identifier, code),
-          expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000),
-        });
+      await db.insert(verifications).values({
+        id: newId("row"),
+        identifier,
+        value: sign("code", identifier, code),
+        expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000),
       });
       ctx.setCookie(cookie.name, secret, cookie.attributes);
       return ctx.json({ success: true });
@@ -142,9 +146,7 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
         .from(verifications)
         .where(
           and(eq(verifications.identifier, identifier), gt(verifications.expiresAt, new Date())),
-        )
-        .orderBy(desc(verifications.createdAt))
-        .limit(1);
+        );
       if (!waiting) throw wrongCode();
       // Counted before the comparison, so that many tries at once are no way around it.
       if (!(await take(db, "triesForACode", waiting.id))) throw wrongCode();
@@ -156,22 +158,25 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
         .returning({ id: verifications.id });
       if (used.length === 0) throw wrongCode();
 
-      const known = await internalAdapter.findUserByEmail(email);
+      const find = async () => (await internalAdapter.findUserByEmail(email))?.user;
       const user =
-        known?.user ??
-        (await internalAdapter.createUser(
-          { email, emailVerified: true, name: "" },
-          { method: "email-otp" },
-        ));
+        (await find()) ??
+        (await internalAdapter
+          .createUser({ email, emailVerified: true, name: "" }, { method: "email-otp" })
+          .catch(async (error: unknown) => {
+            // The same person may have come in with another browser at this moment.
+            const other = await find();
+            if (other) return other;
+            throw error;
+          }));
       // This is the only way in, so nobody can have an address that is not verified.
       if (!user.emailVerified) throw wrongCode();
       const session = await internalAdapter.createSession(user.id);
       await setSessionCookie(ctx, { session, user });
 
-      const cookie = createAuthCookie("known_browser", { maxAge: YEAR });
-      const browser = randomBytes(16).toString("base64url");
-      const proof = sign("known browser", browser, email);
-      ctx.setCookie(cookie.name, `${browser}.${proof}`, cookie.attributes);
+      const cookie = createAuthCookie(knownCookie(email), { maxAge: KNOWN_FOR });
+      const until = Date.now() + KNOWN_FOR * 1000;
+      ctx.setCookie(cookie.name, knownNote(email, until), cookie.attributes);
       return ctx.json({ success: true });
     },
   );

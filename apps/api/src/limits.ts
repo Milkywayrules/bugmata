@@ -13,10 +13,11 @@ export const LIMITS = {
   codesToAddressByCallerInADay: { most: 20, seconds: DAY },
   codesToAddressInAnHour: { most: 25, seconds: 60 * MINUTE },
   codesToAddressInADay: { most: 100, seconds: DAY },
-  // Strangers can use up the limits above, so a browser that has signed in there
-  // before has its own.
-  codesByKnownBrowser: { most: 5, seconds: 15 * MINUTE },
-  codesByKnownBrowserInADay: { most: 20, seconds: DAY },
+  // Strangers can use up the limits above, so browsers that have signed in to the
+  // address before share these first.
+  codesToAddressWhenKnown: { most: 5, seconds: 15 * MINUTE },
+  codesToAddressWhenKnownInADay: { most: 20, seconds: DAY },
+  codesByCallerWhenKnown: { most: 100, seconds: DAY },
   // Longer than a code lives.
   triesForACode: { most: 3, seconds: 60 * MINUTE },
   // A whole office can share one address on the internet.
