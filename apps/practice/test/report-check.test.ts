@@ -123,6 +123,14 @@ describe("lacks", () => {
       /overtaken/,
     ],
     [
+      "an overtaken request without its end",
+      "stale-search",
+      (r) => {
+        r.network = r.network.map((n, i) => ({ ...n, end_ms: i < 2 ? undefined : 250 + i }));
+      },
+      /overtaken/,
+    ],
+    [
       "requests that ended in order",
       "stale-search",
       (r) => {

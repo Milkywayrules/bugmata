@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { get, type Server } from "node:http";
+import { connect } from "node:net";
 import { bugIds, bugs, parseFixed } from "../src/bugs.ts";
 import { inviteCode } from "../src/planted-secrets.ts";
-import { createPracticeServer, listen } from "../src/server.ts";
+import { createPracticeServer, listen, type SeenRequest } from "../src/server.ts";
 import { Shops } from "../src/shop.ts";
 
 const sendPhoto = async (url: string, name: string, bytes: number) => {
@@ -14,8 +15,9 @@ const sendPhoto = async (url: string, name: string, bytes: number) => {
 describe("server", () => {
   let server: Server;
   let url: string;
+  const seen: SeenRequest[] = [];
   before(async () => {
-    server = createPracticeServer();
+    server = createPracticeServer({ onRequest: (request) => seen.push(request) });
     url = await listen(server);
   });
   after(() => {
@@ -23,7 +25,8 @@ describe("server", () => {
     server.close();
   });
 
-  const visit = async () => (await fetch(url)).headers.get("set-cookie")!.split(";")[0]!;
+  const visit = async (address = url) =>
+    (await fetch(address)).headers.get("set-cookie")!.split(";")[0]!;
   const customers = async (cookie: string) =>
     (await (await fetch(`${url}/api/customers`, { headers: { cookie } })).json()) as unknown[];
   const add = (cookie: string, body: string) =>
@@ -81,6 +84,44 @@ describe("server", () => {
     assert.equal(await sendPhoto(url, "a.JPG", 8_000_000), 415);
     assert.equal(await sendPhoto(url, "a.jpg", 8_000_000), 201);
     assert.equal(await sendPhoto(url, "a.jpg", 20_000_001), 413);
+  });
+
+  test("a refused request does not push out a visitor", async () => {
+    const small = createPracticeServer({ maxShops: 1 });
+    const address = await listen(small);
+    const cookie = await visit(address);
+    const settings = (init: RequestInit) =>
+      fetch(`${address}/api/settings`, { ...init, headers: { cookie } });
+    await settings({ method: "PUT", body: JSON.stringify({ shopName: "Changed" }) });
+    for (const path of ["/wp-login.php", "/api/unknown"]) {
+      await fetch(address + path, { method: "POST" });
+    }
+    assert.deepEqual(await (await settings({})).json(), { shopName: "Changed" });
+    small.close();
+    small.closeAllConnections();
+  });
+
+  test("two builds side by side do not share a cookie", async () => {
+    const second = createPracticeServer();
+    const [one, two] = [await visit(), await visit(await listen(second))];
+    second.close();
+    second.closeAllConnections();
+    assert.notEqual(one.split("=")[0], two.split("=")[0]);
+  });
+
+  test("an upload that is cut off is not a server error", async () => {
+    const { hostname, port } = new URL(url);
+    seen.length = 0;
+    await new Promise<void>((resolve) => {
+      const socket = connect(Number(port), hostname, () => {
+        socket.write(
+          "POST /api/products/photo?name=a.jpg HTTP/1.1\r\nHost: x\r\nContent-Length: 9000\r\n\r\nabc",
+          () => setTimeout(() => socket.destroy(), 50),
+        );
+      });
+      socket.on("close", () => setTimeout(resolve, 100));
+    });
+    assert.deepEqual(seen, []);
   });
 
   test("the shop really holds the planted invitation", async () => {

@@ -40,9 +40,10 @@ export function lacks({ report, steps, network, logs }: FullReport, bug: Bug): s
   }
   if (evidence.overtaken) {
     const ends = network
-      .filter((request) => pathOf(request) === evidence.overtaken)
+      // Without an end, a request shows nothing about who came last.
+      .filter((request) => pathOf(request) === evidence.overtaken && request.end_ms !== undefined)
       .toSorted((a, b) => a.start_ms - b.start_ms)
-      .map((request) => request.end_ms ?? Infinity);
+      .map((request) => request.end_ms!);
     if (!ends.some((end, i) => ends.slice(i + 1).some((later) => later < end))) {
       problems.push(`the times do not show that a request to ${evidence.overtaken} was overtaken`);
     }

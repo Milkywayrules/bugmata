@@ -10,6 +10,8 @@ export type SeenRequest = { method: string; path: string; status: number };
 export type PracticeOptions = {
   /** Ids of the bugs that this build no longer has. */
   fixed?: ReadonlySet<string>;
+  /** How many changed shops to remember. */
+  maxShops?: number;
   /** Called after each API answer. The tests use it to know what really happened. */
   onRequest?: (request: SeenRequest) => void;
 };
@@ -118,7 +120,7 @@ ${items.join("\n")}
 
 function parseAddress(address = "/"): URL {
   // Adding the origin in front, and not as a base, keeps "//other" a path.
-  const url = URL.parse(`http://practice.invalid${address}`);
+  const url = URL.parse(address.startsWith("/") ? `http://practice.invalid${address}` : address);
   if (!url) throw new HttpError(400, "Bad address");
   return url;
 }
@@ -281,8 +283,9 @@ const api: Record<string, Handler> = {
 export function createPracticeServer({
   fixed = new Set(),
   onRequest,
+  maxShops,
 }: PracticeOptions = {}): Server {
-  const shops = new Shops();
+  const shops = new Shops(maxShops);
   const build = `export const fixed = new Set(${JSON.stringify([...fixed])});\n`;
   const answers = document("/bugs", answerSheet(fixed), buildName(fixed));
 
@@ -327,7 +330,10 @@ export function createPracticeServer({
       const cookie = new RegExp(`(?:^|; )${cookieName}=([^;]+)`).exec(
         request.headers.cookie ?? "",
       )?.[1];
-      const visitor = shops.get(cookie, method !== "GET");
+      const visitor = shops.get(
+        cookie,
+        method !== "GET" && Object.hasOwn(api, `${method} ${path}`),
+      );
       // Readable by scripts on purpose, so that a capture tool could leak it.
       if (visitor.id !== cookie)
         response.setHeader("set-cookie", `${cookieName}=${visitor.id}; Path=/; SameSite=Lax`);

@@ -37,6 +37,8 @@ function startDrag(event) {
 find("#photo").addEventListener("change", async (event) => {
   const [file] = event.target.files;
   if (!file) return;
+  // The server refuses it too, but Firefox does not wait for that answer.
+  if (file.size > 20_000_000) return say("The photo is larger than 20 MB.");
   const answer = await request(
     "POST",
     `/api/products/photo?name=${encodeURIComponent(file.name)}`,
