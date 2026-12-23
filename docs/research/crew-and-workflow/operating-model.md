@@ -118,7 +118,7 @@ crew/
 .claude/agents/anya.md       built from the three above by scripts/build-crew.mjs
 ```
 
-`scripts/check.sh` would fail when a built file does not match its parts. Swapping a personality is then a one-word change in `roster.json`. It starts with nine personalities: calm, direct, curious, playful, warm, bold, precise, skeptical and dry.
+`scripts/check.sh` fails when a built file does not match its parts. Swapping a personality is then a one-word change in `roster.json`. It starts with nine personalities: calm, direct, curious, playful, warm, bold, precise, skeptical and dry.
 
 ## 2. How they work in parallel and talk
 
@@ -272,7 +272,7 @@ A change is **risky** when it touches sign-in, permissions, captured data, payme
 
 A review is one fresh pair of eyes, not proof. In the study we rely on, one pass missed almost half of the planted errors. Tests and Nara's check on staging are separate gates for that reason.
 
-All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. The check that no thread can talk its way past is CI, once the rule in section 7 is on.
+All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. CI is the only real gate, once the protection in section 8 is on. A pull request can still change the checks themselves, so changes to `scripts/` and `.github/` count as risky.
 
 ### Release
 
