@@ -95,7 +95,7 @@ flowchart LR
   - 1.1.2 Who we serve first: teams where human QA hands bugs to engineers and AI agents
   - 1.1.3 ➕ What makes a report good enough for an AI to reproduce the bug: a test set of real bugs, and how we measure success `open`
   - 1.1.4 ➕ Product measures, such as time from capture to confirmed fix `open`
-- **1.2 Market** `rivals`
+- **1.2 Market** `rivals` ([report](research/rivals-and-positioning/deep-research-brief.md))
   - 1.2.1 Jam: full feature list, and what is useful to us
   - 1.2.2 Clipy
   - 1.2.3 Others: open source, paid tools, session replay and error tracking
@@ -129,7 +129,7 @@ flowchart LR
   - 1.6.1 Private by default, share by link, expiry
   - 1.6.2 Workspaces, roles and invitations
   - 1.6.3 ➕ Notifications by email and in the app `open`
-  - 1.6.4 Integrations with issue trackers and chat `later`
+  - 1.6.4 Integrations with chat, Telegram first, and with issue trackers `later`
   - 1.6.5 A widget that customers use on a website `later`
 - **1.7 Onboarding** `design`
   - 1.7.1 First run in the web app
@@ -254,7 +254,7 @@ flowchart LR
 
 ## 6. Brand and marketing
 
-- **6.1 Name** ➕ `open`
+- **6.1 Name** ➕ `rivals`
   - 6.1.1 Domain
   - 6.1.2 Trademarks, and similar names such as ReproJs
   - 6.1.3 Matching names on GitHub, npm, stores and social media
@@ -327,7 +327,7 @@ flowchart LR
   - 9.3.2 Retrospectives, and where each lesson belongs
 - **9.4 Tooling** `crew`
   - 9.4.1 Whether we need a memory tool
-  - 9.4.2 Whether we need a reverse engineering tool
+  - 9.4.2 Whether we need a reverse engineering tool `rivals`
 - **9.5 Repository** `settled`
   - 9.5.1 [Skills](skills.md) and rules
   - 9.5.2 [Contribution rules](../CONTRIBUTING.md), templates, hooks and checks
@@ -343,7 +343,7 @@ Nobody covers these yet. The order follows what each one would block.
 
 | When | Topics | Why then |
 | --- | --- | --- |
-| **Before the proposals are final** | Name (6.1), report format (1.5.3), proof that AI can reproduce from a report (1.1.3), shared code license (7.1.3) | They shape the architecture and the brand, and are expensive to change later. |
+| **Before the proposals are final** | Report format (1.5.3), proof that AI can reproduce from a report (1.1.3), shared code license (7.1.3) | They shape the architecture and the brand, and are expensive to change later. |
 | **While building** | Prompt injection (1.5.5), confirm step (1.4.5), reporting back (1.5.6), the engineer's side (1.5.7), secrets in video (4.3.3), bad conditions (1.3.8), test pages (2.6.4), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8), protection of `main` (9.5.4) | They are part of the first release's quality. |
 | **Before the QA team uses it** | Backups (3.4), logs and alerts (3.3), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
 | **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), launch (6.4), community (6.5), logo (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
