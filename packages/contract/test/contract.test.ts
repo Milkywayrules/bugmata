@@ -113,6 +113,9 @@ describe("text", () => {
   });
 });
 
+const acceptsCapture = (capture: object) => captureSchema.safeParse(capture).success;
+const typeOf = (text: string) => mediaTypeOf(Uint8Array.from(text, (c) => c.charCodeAt(0)));
+
 describe("capture", () => {
   test("accepts the sample", () => {
     expect(captureSchema.parse(sampleCapture).steps).toHaveLength(4);
@@ -124,21 +127,19 @@ describe("capture", () => {
   });
 
   test("a list is empty or not recorded, never in doubt", () => {
-    const accepts = (capture: object) => captureSchema.safeParse(capture).success;
-    expect(accepts(sampleScreenshot)).toBe(true);
-    expect(accepts({ ...sampleScreenshot, steps: [] })).toBe(false);
-    expect(accepts({ ...sampleScreenshot, assets: [] })).toBe(false);
-    expect(accepts({ ...sampleCapture, network: null })).toBe(false);
-    expect(accepts({ ...sampleCapture, network: [] })).toBe(true);
+    expect(acceptsCapture(sampleScreenshot)).toBe(true);
+    expect(acceptsCapture({ ...sampleScreenshot, steps: [] })).toBe(false);
+    expect(acceptsCapture({ ...sampleScreenshot, assets: [] })).toBe(false);
+    expect(acceptsCapture({ ...sampleCapture, network: null })).toBe(false);
+    expect(acceptsCapture({ ...sampleCapture, network: [] })).toBe(true);
   });
 
   test("knows a file by its content", () => {
-    const type = (text: string) => mediaTypeOf(Uint8Array.from(text, (c) => c.charCodeAt(0)));
-    expect(type("\x89PNG\r\n\x1a\n....")).toBe("image/png");
-    expect(type("RIFF....WEBPVP8 ")).toBe("image/webp");
-    expect(type("\x00\x00\x00\x20ftypisom")).toBe("video/mp4");
-    expect(type("<svg onload=alert(1)>")).toBeUndefined();
-    expect(type("")).toBeUndefined();
+    expect(typeOf("\x89PNG\r\n\x1a\n....")).toBe("image/png");
+    expect(typeOf("RIFF....WEBPVP8 ")).toBe("image/webp");
+    expect(typeOf("\x00\x00\x00\x20ftypisom")).toBe("video/mp4");
+    expect(typeOf("<svg onload=alert(1)>")).toBeUndefined();
+    expect(typeOf("")).toBeUndefined();
   });
 
   test("needs a screenshot or steps", () => {
