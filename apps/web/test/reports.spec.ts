@@ -80,6 +80,8 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await expect(page.getByText("1 failed request and 1 uncaught error")).toBeVisible();
   await expect(page.getByText("abc1234")).toBeVisible();
   await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
 
   await page.getByRole("button", { name: "It's fixed" }).click();
   await expect(page.locator("#report-status")).toBeFocused();
@@ -152,6 +154,42 @@ test("one slider moves both videos, and a new recording goes with the answer", a
   expect(attempt!.verdict!.recheck_capture_id).toBe(recheck);
 });
 
+test("the video goes on where it was after a look at a picture", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const file = await readFile(VIDEO);
+  const video = { kind: "video", media_type: "video/webm", bytes: file.length, surface: "tab" };
+  const { report, uploads } = await newReport(page, "Video and picture", {
+    duration_ms: 2000,
+    not_captured: [],
+    steps: [],
+    network: [],
+    logs: [],
+    assets: [
+      { ...video, started_ms: 0, duration_ms: 2000, microphone: false, page_sound: false },
+      { kind: "screenshot", media_type: "image/png", bytes: PIXEL.length, taken_ms: 1000 },
+    ],
+  });
+  for (const [at, body] of [file, PIXEL].entries()) {
+    const { url, method, headers, asset_id } = uploads[at]!;
+    expect((await fetch(url, { method, headers, body })).status).toBe(200);
+    await api.completeAsset(asset_id, { client: clientOf(page) });
+  }
+  await page.goto(`/reports/${report.id}`);
+  const player = page.locator("video");
+  const slider = page.locator("[data-tour=timeline] input");
+  const seconds = () => player.evaluate((element: HTMLVideoElement) => element.currentTime);
+  await expect.poll(() => player.evaluate((each: HTMLVideoElement) => each.readyState)).not.toBe(0);
+  await player.evaluate((element: HTMLVideoElement) => (element.currentTime = 1.5));
+  await expect(slider).toHaveValue("1500");
+
+  await page.getByRole("button", { name: "Screenshot" }).click();
+  await expect(page.getByRole("img", { name: "The bug: Screenshot" })).toBeVisible();
+  await page.getByRole("button", { name: "Video" }).click();
+  await expect.poll(seconds).toBeCloseTo(1.5, 1);
+  await expect(slider).toHaveValue("1500");
+});
+
 test("only QA is asked for an answer", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
@@ -195,7 +233,7 @@ test("a person assigns a teammate, gives a report back, and the history says so"
   await back.getByLabel("Should QA close it?").selectOption("Yes: Duplicate");
   await back.getByLabel("Why do you give it back?").fill("Same as the other one");
   await back.getByRole("button", { name: "Give it back" }).click();
-  await expect(page.getByText("You proposed to close this report as Duplicate")).toBeVisible();
+  await expect(page.getByText("You asked to close this report. Duplicate")).toBeVisible();
   const history = page.getByText("You gave it back and proposed to close it as Duplicate");
   await expect(history).toBeVisible();
 });

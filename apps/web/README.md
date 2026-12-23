@@ -9,6 +9,9 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | `src/lib/queries.ts` | Every question that the app asks the API |
 | `src/lib/auth.ts` | Sign-in and sign-out |
 | `src/components/report-view.tsx` | One report on screen. The real page and the sample both use it |
+| `src/components/recording.tsx` | The player, the timeline and the events of one capture, always at the same moment |
+| `src/components/asset.tsx` | The pictures and videos of a capture |
+| `src/lib/upload.ts` | Sends the files of a handover from the browser straight to storage |
 | `src/lib/tour.ts` | Whether the tour is open. Help starts it, and `data-tour` marks what it points at |
 | `src/components/actions.tsx` | What a person may do with a report. The server decides, and this only shows it |
 
@@ -20,6 +23,8 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Rules
 
+- The storage must accept `PUT` from the address of the app. `compose.dev.yml` sets that for development, and a real bucket needs the same CORS rule.
+- The check page has the attempt in its address, so an answer never lands on an attempt that the person did not see.
 - Whatever serves the built files must send the headers in `security-headers.ts`.
 - Everything under `untrusted` in a report is drawn as plain text. Never as HTML, and never as a link that a person can open without seeing where it leads.
 - The API is on the same address under `/api`. The app holds no token.
@@ -27,4 +32,4 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Not here yet
 
-Comparing before and after, assigning and handing over, a place to set your name, invitations, connecting the extension and the CLI, settings, a list of first steps, and remembering for each person if they took the tour.
+Members and roles, a place to set your name, invitations, connecting the extension and the CLI, settings, a list of first steps, and remembering for each person if they took the tour.
