@@ -17,6 +17,14 @@ export interface Connection {
 /** Something that the person can read and act on. */
 export class ConnectProblem extends Error {}
 
+/** Tells the other open pages of the extension to read the connection again. */
+const CHANGES = "connection";
+export function onConnectionChange(read: () => void): () => void {
+  const channel = new BroadcastChannel(CHANGES);
+  channel.addEventListener("message", read);
+  return () => channel.close();
+}
+
 // Kept in IndexedDB and not in `storage.local`: code that we put into a web page
 // can read `storage.local`, and it must never see the token.
 function open(): Promise<IDBDatabase> {
@@ -45,6 +53,15 @@ async function inStore<T>(
   }
 }
 
+async function save(connection: Connection | undefined): Promise<void> {
+  if (connection) await inStore("readwrite", (store) => store.put(connection, "current"));
+  else await inStore("readwrite", (store) => store.delete("current"));
+  const channel = new BroadcastChannel(CHANGES);
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- only for windows
+  channel.postMessage("changed");
+  channel.close();
+}
+
 export async function readConnection(): Promise<Connection | undefined> {
   const saved = await inStore<Connection | undefined>("readonly", (store) => store.get("current"));
   if (saved && Date.parse(saved.expires_at) <= Date.now()) return undefined;
@@ -61,7 +78,9 @@ const secret = () => base64url(crypto.getRandomValues(new Uint8Array(32)));
 const BROWSER_NAME = import.meta.env.FIREFOX ? "Firefox" : "Chrome";
 
 /** Sign-in through the browser. The steps are in the README of packages/contract. */
-export async function connect(server: string): Promise<Connection> {
+export async function connect(
+  server: string,
+): Promise<{ connection: Connection; earlierStopped: boolean }> {
   const redirect_uri = browser.identity.getRedirectURL();
   const state = secret();
   const code_verifier = secret();
@@ -79,12 +98,18 @@ export async function connect(server: string): Promise<Connection> {
   try {
     answer = await browser.identity.launchWebAuthFlow({ url: page.href, interactive: true });
   } catch {
-    // Both browsers only give a text here, also when the person closed the window.
-    throw new ConnectProblem("The sign-in window closed before it was done. Please try again.");
+    // Both browsers give the same error when the window was closed and when nothing answered.
+    throw new ConnectProblem(
+      "The sign-in did not finish. Check the address, and keep the window open until you are done.",
+    );
   }
   const back = new URL(answer ?? redirect_uri).searchParams;
   if (back.get("state") !== state) {
     throw new ConnectProblem("That answer did not belong to this sign-in. Please try again.");
+  }
+  // A hostile server can pass this sign-in on to a real one, to be sent a code that works there.
+  if (back.get("iss") !== server) {
+    throw new ConnectProblem("The answer came from another server, so nothing was sent to it.");
   }
   const code = back.get("code");
   if (!code) throw new ConnectProblem("You chose not to connect. Nothing has changed.");
@@ -101,28 +126,47 @@ export async function connect(server: string): Promise<Connection> {
     expires_at: token.expires_at,
   };
   const earlier = await readConnection();
-  await inStore("readwrite", (store) => store.put(connection, "current"));
-  if (earlier) await revoke(earlier).catch(() => {});
-  return connection;
+  await save(connection);
+  return { connection, earlierStopped: !earlier || (await revoke(earlier)) };
 }
 
 export const clientFor = ({ server, token }: Connection): ClientSettings => ({ server, token });
 
-async function revoke(connection: Connection): Promise<void> {
+/** Says whether the token no longer works. */
+async function revoke(connection: Connection): Promise<boolean> {
   try {
     await revokeThisToken({ client: clientFor(connection) });
+    return true;
   } catch (error) {
     // The token had already stopped working, which is what we want.
-    if (!(error instanceof ApiError && error.status === 401)) throw error;
+    return error instanceof ApiError && error.status === 401;
   }
 }
 
+const originsOf = (server: string) => {
+  const { protocol, hostname } = new URL(server);
+  return { origins: [`${protocol}//${hostname}/*`] };
+};
+
+/** The browser only asks right after a click, so nothing may wait before this. */
+export const askForAccess = (server: string) => browser.permissions.request(originsOf(server));
+
+/** Gives the permission back, unless the saved connection needs it. */
+export async function dropAccess(server: string): Promise<void> {
+  const current = await readConnection();
+  if (current && new URL(current.server).hostname === new URL(server).hostname) return;
+  // Fails in the test build, where this permission is not optional.
+  await browser.permissions.remove(originsOf(server)).catch(() => {});
+}
+
 /** Forgets the connection here in any case. Says whether the server stopped the token too. */
-export async function disconnect(connection: Connection): Promise<{ stopped: boolean }> {
-  const stopped = await revoke(connection).then(
-    () => true,
-    () => false,
-  );
-  await inStore("readwrite", (store) => store.delete("current"));
+export async function disconnect(): Promise<{ stopped: boolean }> {
+  // Another tab may have connected again, so what counts is the saved one. It is
+  // forgotten first, because the person may close the tab while the server is slow.
+  const current = await readConnection();
+  await save(undefined);
+  if (!current) return { stopped: true };
+  const stopped = await revoke(current);
+  await dropAccess(current.server);
   return { stopped };
 }

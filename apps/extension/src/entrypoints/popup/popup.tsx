@@ -1,7 +1,7 @@
 import { Button } from "@usetarsee/ui/button";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
-import { type Connection, readConnection } from "../../lib/connection.ts";
+import { type Connection, onConnectionChange, readConnection } from "../../lib/connection.ts";
 
 /** Opens in a tab. A popup closes as soon as the browser asks for a permission. */
 async function openConnectPage(): Promise<void> {
@@ -12,7 +12,12 @@ async function openConnectPage(): Promise<void> {
 export function Popup() {
   const [connection, setConnection] = useState<Connection | null>();
   useEffect(() => {
-    void readConnection().then((saved) => setConnection(saved ?? null));
+    const read = () =>
+      void readConnection()
+        .catch(() => undefined)
+        .then((saved) => setConnection(saved ?? null));
+    read();
+    return onConnectionChange(read);
   }, []);
 
   return (

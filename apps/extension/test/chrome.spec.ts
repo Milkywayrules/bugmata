@@ -73,11 +73,31 @@ test("explains a refusal and a wrong address", async ({ settings }) => {
   await expectAccessible(settings);
 });
 
-test("web pages and other code cannot reach the token", async ({ settings }) => {
+test("two open tabs never lose track of a token", async ({ context, settings }) => {
+  const other = await context.newPage();
+  await other.goto(at("options.html"));
   await connect(settings, "Allow");
-  await expect(settings.getByRole("button", { name: "Disconnect" })).toBeVisible();
-  // Code in a web page may read `storage.local`, so the extension does not even ask for it.
-  expect(
-    await settings.evaluate(() => "storage" in (globalThis as never as { chrome: object }).chrome),
-  ).toBe(false);
+  // The other tab hears of the connection, and can end it.
+  const signOut = other.waitForResponse((answer) => answer.request().method() === "DELETE");
+  await other.getByRole("button", { name: "Disconnect" }).click();
+  expect((await signOut).status()).toBe(200);
+  await expect(settings.getByRole("button", { name: "Connect" })).toBeVisible();
+});
+
+test("sends no code when another server answered", async ({ context, settings }) => {
+  const sent: string[] = [];
+  context.on("request", (request) => sent.push(request.url()));
+  await settings.getByLabel("Address").fill(`http://${server}`);
+  const opened = context.waitForEvent("page");
+  await settings.getByRole("button", { name: "Connect" }).click();
+  const page = await opened;
+  await page.waitForURL(/connect/);
+  const asked = new URL(page.url()).searchParams;
+  const answer = new URLSearchParams({ state: asked.get("state")!, code: "c".repeat(43) });
+  answer.set("iss", "https://real.example");
+  await page
+    .evaluate((url) => location.assign(url), `${asked.get("redirect_uri")}?${answer}`)
+    .catch(() => {});
+  await expect(settings.getByText("came from another server")).toBeVisible();
+  expect(sent.filter((url) => url.includes("/connections/token"))).toEqual([]);
 });

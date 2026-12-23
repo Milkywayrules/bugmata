@@ -12,7 +12,7 @@ export default defineConfig({
   outDirTemplate: "{{browser}}-mv{{manifestVersion}}{{modeSuffix}}",
   zip: { artifactTemplate: "{{browser}}{{modeSuffix}}.zip" },
   vite: () => ({ plugins: [react(), tailwind()] }),
-  manifest: ({ browser, mode }) => ({
+  manifest: ({ browser, command, mode }) => ({
     name: "usetarsee",
     permissions: ["identity"],
     // Asked for one address at a time: the server that this person connects to.
@@ -21,8 +21,7 @@ export default defineConfig({
     ...(mode === "test" && { host_permissions: ["http://localhost/*"] }),
     icons: { 16: "icon-16.png", 32: "icon-32.png", 48: "icon-48.png", 128: "icon-128.png" },
     content_security_policy: {
-      extension_pages:
-        "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      extension_pages: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*${command === "serve" ? " ws://localhost:*" : ""}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
     ...(browser === "firefox"
       ? {
@@ -34,9 +33,17 @@ export default defineConfig({
             },
           },
         }
-      : { key: CHROME_KEY, minimum_chrome_version: "120" }),
+      : { key: CHROME_KEY, minimum_chrome_version: "126" }),
   }),
   hooks: {
+    // What people install must not get more rights by accident, such as those of a test build.
+    "build:manifestGenerated": ({ config }, manifest) => {
+      if (config.command !== "build" || config.mode === "test") return;
+      const rights = [manifest.permissions, manifest.host_permissions, manifest.content_scripts];
+      if (JSON.stringify(rights.map((list) => list ?? [])) !== '[["identity"],[],[]]') {
+        throw new Error("The rights of the extension changed. Get a review and update this check.");
+      }
+    },
     // One source for the icons: the brand folder, which has its own license.
     "build:publicAssets": (_, files) => {
       for (const size of [16, 32, 48, 128]) {

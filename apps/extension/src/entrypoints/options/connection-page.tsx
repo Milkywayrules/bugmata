@@ -3,13 +3,15 @@ import { Button } from "@usetarsee/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
 import { Input } from "@usetarsee/ui/input";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { browser } from "wxt/browser";
 import { readAddress } from "../../lib/address.ts";
 import {
+  askForAccess,
   type Connection,
   connect,
   ConnectProblem,
   disconnect,
+  dropAccess,
+  onConnectionChange,
   readConnection,
 } from "../../lib/connection.ts";
 
@@ -18,7 +20,12 @@ export function ConnectionPage() {
   const [notice, setNotice] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    void readConnection().then((saved) => setConnection(saved ?? null));
+    const read = () =>
+      void readConnection()
+        .catch(() => undefined)
+        .then((saved) => setConnection(saved ?? null));
+    read();
+    return onConnectionChange(read);
   }, []);
 
   /** The button that had the focus is gone after this, so the heading takes it. */
@@ -37,15 +44,13 @@ export function ConnectionPage() {
         {connection ? "This browser is connected" : "Connect this browser"}
       </h1>
       <output className="empty:hidden">{notice}</output>
-      {connection === null && (
-        <ConnectForm onDone={(next) => change(next, "You can close this tab.")} />
-      )}
+      {connection === null && <ConnectForm onDone={change} />}
       {connection && <Connected connection={connection} onDone={(text) => change(null, text)} />}
     </main>
   );
 }
 
-function ConnectForm({ onDone }: { onDone: (connection: Connection) => void }) {
+function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: string) => void }) {
   const [address, setAddress] = useState("");
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,17 +63,21 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection) => void }) {
     setProblem("");
     setBusy(true);
     try {
-      // The browser only asks right after a click, so nothing may wait before this.
-      const { protocol, hostname, host } = new URL(read.server);
-      const allowed = await browser.permissions.request({
-        origins: [`${protocol}//${hostname}/*`],
-      });
-      if (!allowed) throw new ConnectProblem(`usetarsee may not reach ${host} without this.`);
-      onDone(await connect(read.server));
+      if (!(await askForAccess(read.server))) {
+        throw new ConnectProblem("usetarsee needs this permission to reach your server.");
+      }
+      const { connection, earlierStopped } = await connect(read.server);
+      onDone(
+        connection,
+        earlierStopped
+          ? "You can close this tab."
+          : "The earlier connection could not be stopped. Remove its token in the web app.",
+      );
     } catch (error) {
       const known = error instanceof ConnectProblem || error instanceof ApiError;
       setProblem(known ? error.message : "Something went wrong. Please try again.");
       setBusy(false);
+      await dropAccess(read.server).catch(() => {});
     }
   }
 
@@ -112,7 +121,7 @@ function Connected({
   async function leave() {
     if (busy) return;
     setBusy(true);
-    const { stopped } = await disconnect(connection);
+    const { stopped } = await disconnect().catch(() => ({ stopped: false }));
     onDone(
       stopped
         ? "This browser is no longer connected."

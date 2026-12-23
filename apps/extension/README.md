@@ -1,6 +1,6 @@
 # Browser extension
 
-For Chrome 120 and Firefox 140, and newer versions of both. AGPL-3.0. QA will use it to record a bug and send it to a project. This version can only connect the browser to a project.
+For Chrome 126 and Firefox 140, and newer versions of both. AGPL-3.0. QA will use it to record a bug and send it to a project. This version can only connect the browser to a project.
 
 ```mermaid
 flowchart LR
@@ -23,9 +23,9 @@ To load a build by hand, open `chrome://extensions`, turn on developer mode and 
 
 ## Rules
 
-- **Few permissions.** After the installation it can reach no site at all. It asks for one server when a person connects to it. A new permission needs a security review.
+- **Few permissions.** After the installation it can reach no site at all. It asks for one server when a person connects to it, and gives that permission back when they disconnect. A new permission needs a security review, and the build stops until its check in [wxt.config.ts](wxt.config.ts) is changed too.
 - **The token stays out of web pages.** It lies in IndexedDB of the extension. `storage.local` would be open to code that we run inside a web page.
-- **The ids in [ids.ts](ids.ts) never change.** A sign-in returns to an address that follows from them, and the server accepts only known addresses (`EXTENSION_REDIRECTS`). The Chrome Web Store gives its own id at the first upload, so a server for store users needs that address too.
+- **The ids in [ids.ts](ids.ts) never change.** A sign-in returns to an address that follows from them, and the server accepts only known addresses (`EXTENSION_REDIRECTS`). The Chrome Web Store gives its own id at the first upload, so a server for store users needs that address, and only that one: anyone can build an extension with the key in this folder.
 - **Test builds are separate.** Only they may reach this machine without asking, because a test cannot press a button in the question of the browser.
 
 The icons come from [brand/](../../brand/README.md), which has [its own license](../../brand/LICENSE.md).
