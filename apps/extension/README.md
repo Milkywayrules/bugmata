@@ -16,7 +16,7 @@ flowchart LR
 | --- | --- |
 | work on it in Chrome or Firefox | `bun run dev` or `bun run dev:firefox` |
 | build both into `.output/` | `bun run build` |
-| make the zip files for the stores | `FIREFOX_ID=... bun run zip` |
+| make the zip files for the stores | `STORE_FIREFOX_ID=... bun run zip`. Never zip `.output/` by hand, because it has the ids for development |
 | test in Chromium and Firefox | `bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
 
 To load a build by hand, open `chrome://extensions`, turn on developer mode and load `.output/chrome-mv3`. In Firefox, open `about:debugging` and load `.output/firefox-mv3/manifest.json`.

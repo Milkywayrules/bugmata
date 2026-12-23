@@ -8,11 +8,11 @@ A sign-in returns to an address that follows from the id of the extension, and o
 | Where | Id in Chrome | Id in Firefox |
 | --- | --- | --- |
 | Development and tests | From the key in [ids.ts](../../apps/extension/ids.ts) | The one in [ids.ts](../../apps/extension/ids.ts) |
-| Stores | Given by the Chrome Web Store at the first upload | Chosen by us, and given to the build as `FIREFOX_ID` |
+| Stores | Given by the Chrome Web Store at the first upload | Chosen by us, and given to the build as `STORE_FIREFOX_ID` |
 
-The store id for Firefox stays out of this repository, its issues and its pull requests until our first upload. After that it is ours, and we write it down here.
+The store id for Firefox has a random part, so nobody can guess it. It stays out of this repository, its issues and its pull requests until our first upload. After that it is ours, and we write it down here.
 
-A production server lists only the store addresses in `EXTENSION_REDIRECTS`, never the ones for development.
+A production server lists only the store addresses in `EXTENSION_REDIRECTS`, never the ones for development. The API does not start in production when one of those is in the list.
 
 ## Why
 

@@ -6,6 +6,11 @@ const databaseUrl = (role: string) =>
   });
 
 const DEVELOPMENT_SECRET = "development-only";
+/** Anyone can build or upload an extension with these ids. See docs/decisions/. */
+const DEVELOPMENT_EXTENSIONS = [
+  "ldifklbilnhmibiajkilokacjcgfielk.chromiumapp.org",
+  "62d81f7ff5dd1d6e9170fa133461573aec26ae9b.extensions.allizom.org",
+];
 
 /** Files and links to them travel over the internet, so a real server needs https. */
 function checkStorage(
@@ -75,6 +80,13 @@ const apiSchema = z
     }
     if (env.AUTH_SECRET.includes(DEVELOPMENT_SECRET)) {
       context.addIssue({ code: "custom", message: "AUTH_SECRET is the one for development" });
+    }
+    if (
+      env.APP_ENV === "production" &&
+      env.EXTENSION_REDIRECTS.some((url) => DEVELOPMENT_EXTENSIONS.includes(new URL(url).hostname))
+    ) {
+      const message = "EXTENSION_REDIRECTS has an extension that is for development";
+      context.addIssue({ code: "custom", message });
     }
     // Without it, nothing limits how often a stranger asks for a code or guesses one.
     if (!env.TRUSTED_IP_HEADER) {
