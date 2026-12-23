@@ -21,7 +21,7 @@ Say a checkout button does nothing on the second click. QA captures it, and some
 
 ## Planned for the first release
 
-- **A browser extension** for Chrome and Firefox that captures the bug: the steps QA took, the browser's console messages and the requests the page made (not their contents), with a screenshot. Video will be recorded only when QA presses Record: the tab in Chrome, or a window that QA picks in Firefox. A filter will hide secrets it recognizes, but it can't find the ones visible in a video. So QA will look through everything before it is uploaded, and can remove parts.
+- **A browser extension** for Chrome and Firefox that captures the bug: the steps QA took, the browser's console messages and the requests the page made (not their contents), with a screenshot. Video will be recorded only when QA presses Record: the tab in Chrome, or a window that QA picks in Firefox. A filter will hide secrets it recognizes, but it can't find every one, such as a password visible in a screenshot or video. So QA will look through everything before it is uploaded, and can remove parts.
 - **A web app** where a team reads reports, assigns them and confirms fixes.
 - **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
 
