@@ -1,41 +1,8 @@
 import { readFile } from "node:fs/promises";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
-import { clientOf, codeFor, expectAccessible, signIn } from "./person.ts";
-
-const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
-
-async function newReport(page: Page, title = "Total is wrong", more: object = {}) {
-  return api.createReport(
-    projectOf(page),
-    {
-      title,
-      expected: "The total is zero",
-      actual: "The discount stays",
-      capture: { ...sampleCapture, ...more, client_id: crypto.randomUUID() } as api.Capture,
-    },
-    { client: clientOf(page) },
-  );
-}
-
-/** An AI with a token, that hands over a fix. */
-async function newFixer(page: Page, reportId: string) {
-  const { secret } = await api.createToken(
-    projectOf(page),
-    { name: "AI", scopes: ["reports:read", "reports:work"] },
-    { client: clientOf(page) },
-  );
-  const client = clientOf(page, secret);
-  const none = { kind: "none" as const, reason: "Not possible in this test" };
-  const act = (action: api.Action) => api.actOnReport(reportId, action, { client });
-  const fix = async (note: string) => {
-    await act({ action: "accept" });
-    const handover = { commit: "abc1234", note, before: none, after: none };
-    await act({ action: "hand_over", handover });
-  };
-  return { act, fix };
-}
+import { clientOf, codeFor, expectAccessible, newFixer, newReport, signIn } from "./person.ts";
 
 test("a new person signs in, sees an empty project and signs out", async ({ page }) => {
   await page.goto("/");
@@ -113,6 +80,7 @@ test("QA rejects a fix, then confirms the next one", async ({ page }) => {
 
   await fix("First try");
   await page.reload();
+  await page.getByRole("link", { name: "Compare before and after" }).click();
   await page.getByRole("button", { name: "Still broken" }).click();
   await page.getByLabel("What did you see?").fill("Same total");
   await expectAccessible(page);
@@ -125,6 +93,7 @@ test("QA rejects a fix, then confirms the next one", async ({ page }) => {
 
   await fix("Second try");
   await page.reload();
+  await page.getByRole("link", { name: "Look at attempt 2" }).click();
   await page.getByRole("button", { name: "It's fixed" }).click();
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(page.locator("#report-status")).toBeFocused();
@@ -146,7 +115,7 @@ test("a verdict never lands on an attempt that QA did not see", async ({ page })
   const { report } = await newReport(page);
   const { fix } = await newFixer(page, report.id);
   await fix("First try");
-  await page.goto(`/reports/${report.id}`);
+  await page.goto(`/reports/${report.id}/check`);
   await page.getByRole("button", { name: "Still broken" }).click();
   const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
   await dialog.getByLabel("What did you see?").fill("About the first try");
@@ -404,6 +373,7 @@ test("a refusal says why, and the focus stays on the page", async ({ page }) => 
   await expect(accept).toBeHidden();
   await expect(status).toBeFocused();
 
+  await page.getByRole("link", { name: "Compare before and after" }).press("Enter");
   await page.getByRole("button", { name: "Still broken" }).press("Enter");
   const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
   await dialog.getByLabel("What did you see?").fill("Same total");

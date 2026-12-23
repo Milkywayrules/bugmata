@@ -4,10 +4,12 @@ import {
   getHistory,
   getMe,
   getReport,
+  listMembers,
   listLogs,
   listNetwork,
   listReports,
   listSteps,
+  type ReportStatus,
 } from "@usetarsee/contract/client";
 import {
   infiniteQueryOptions,
@@ -56,11 +58,11 @@ export const meQuery = queryOptions({
   staleTime: 60_000,
 });
 
-export const reportsQuery = (projectId: string) =>
+export const reportsQuery = (projectId: string, status?: ReportStatus) =>
   infiniteQueryOptions({
-    queryKey: ["reports", projectId],
+    queryKey: ["reports", projectId, status ?? "all"],
     queryFn: ({ pageParam, signal }) =>
-      listReports(projectId, { cursor: pageParam, limit: 50 }, { signal }),
+      listReports(projectId, { cursor: pageParam, limit: 50, status }, { signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
@@ -69,6 +71,20 @@ export const reportQuery = (reportId: string) =>
   queryOptions({
     queryKey: ["report", reportId],
     queryFn: ({ signal }) => getReport(reportId, undefined, { signal }),
+  });
+
+/** The same report, with the lists of another capture in it. */
+export const captureQuery = (reportId: string, captureId: string) =>
+  queryOptions({
+    queryKey: ["report", reportId, "capture", captureId],
+    queryFn: ({ signal }) => getReport(reportId, { capture_id: captureId }, { signal }),
+  });
+
+export const membersQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: ["members", workspaceId],
+    queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
+    staleTime: 60_000,
   });
 
 export const historyQuery = (reportId: string) =>

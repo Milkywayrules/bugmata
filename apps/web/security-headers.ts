@@ -6,6 +6,8 @@
 export const securityHeaders = (storageOrigin: string) => ({
   "content-security-policy": [
     "default-src 'self'",
+    // A person who hands over a fix sends files straight to the storage.
+    `connect-src 'self' ${storageOrigin}`,
     `img-src 'self' ${storageOrigin}`,
     `media-src 'self' ${storageOrigin}`,
     // Base UI places popups with inline styles.
