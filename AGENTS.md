@@ -45,6 +45,7 @@ One TypeScript monorepo on Bun. Each folder has a README, so read it before you 
 | --- | --- | --- |
 | `packages/contract` | Report format, status rules and API client. Change it first when two parts must agree | Apache-2.0 |
 | `packages/ui` | Design system and Storybook playground | AGPL-3.0 |
+| `packages/cli` | Command line tool for people and AI coding tools | Apache-2.0 |
 | `apps/api` | API, worker and database | AGPL-3.0 |
 | `apps/web` | Web app | AGPL-3.0 |
 

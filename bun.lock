@@ -70,6 +70,18 @@
         "vite": "catalog:",
       },
     },
+    "packages/cli": {
+      "name": "@usetarsee/cli",
+      "version": "0.0.0",
+      "bin": {
+        "usetarsee": "dist/cli.js",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@usetarsee/contract": "workspace:*",
+        "commander": "15.1.0",
+      },
+    },
     "packages/contract": {
       "name": "@usetarsee/contract",
       "version": "0.0.0",
@@ -709,6 +721,8 @@
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.1.2", "", { "os": "win32", "cpu": "x64" }, "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ=="],
 
     "@usetarsee/api": ["@usetarsee/api@workspace:apps/api"],
+
+    "@usetarsee/cli": ["@usetarsee/cli@workspace:packages/cli"],
 
     "@usetarsee/contract": ["@usetarsee/contract@workspace:packages/contract"],
 

@@ -1,10 +1,10 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { CAPTURE_SCHEMA, REPORT_SCHEMA } from "@usetarsee/contract";
+import { CAPTURE_SCHEMA, REPORT_SCHEMA, type Tour } from "@usetarsee/contract";
 import { routes } from "@usetarsee/contract/routes";
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import packageJson from "../../package.json" with { type: "json" };
 import { type AppEnv, enter } from "../actor.ts";
-import { accessTokens, memberships, projects, users, workspaces } from "../db/schema.ts";
+import { accessTokens, memberships, projects, tours, users, workspaces } from "../db/schema.ts";
 import { Failure, notFound } from "../failure.ts";
 import { newId } from "../id.ts";
 import type { Services } from "../services.ts";
@@ -16,6 +16,16 @@ export const showProject = (project: ProjectRow) => ({
   workspace_id: project.workspaceId,
   name: project.name,
   created_at: project.createdAt.toISOString(),
+});
+
+// Far more than the app has. Without an end, one person could fill the table.
+const MOST_TOURS = 50;
+const showTour = (tour: typeof tours.$inferSelect): Tour => ({
+  id: tour.id,
+  version: tour.version,
+  outcome: tour.outcome,
+  last_step: tour.lastStep,
+  at: tour.at.toISOString(),
 });
 
 const ownTokens = (projectId: string, userId: string) =>
@@ -49,7 +59,8 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
         .orderBy(asc(workspaces.createdAt));
       const open = await tx.select().from(projects).orderBy(asc(projects.createdAt));
       if (!person) throw new Failure("not_signed_in", "Sign in again.");
-      return { person, mine, open };
+      const seen = await tx.select().from(tours).orderBy(asc(tours.id));
+      return { person, mine, open, seen };
     });
     return c.json(
       {
@@ -69,9 +80,36 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
           }))
           // A token knows one project, so it should not list other workspaces.
           .filter((workspace) => !actor.token || workspace.projects.length > 0),
+        tours: answer.seen.map(showTour),
       },
       200,
     );
+  });
+
+  app.openapi(routes.saveTour, async (c) => {
+    const { tourId } = c.req.valid("param");
+    const { version, outcome, last_step } = c.req.valid("json");
+    const { actor, run } = await enter(c, db, "person");
+    const tour = await run(async (tx) => {
+      const before = await tx.select().from(tours);
+      if (before.length >= MOST_TOURS && !before.some(({ id }) => id === tourId)) {
+        throw new Failure("invalid_request", "These are too many tours.");
+      }
+      const seen = { version, outcome, lastStep: last_step, at: new Date() };
+      await tx
+        .insert(tours)
+        .values({ id: tourId, userId: actor.userId, ...seen })
+        .onConflictDoUpdate({
+          target: [tours.userId, tours.id],
+          set: seen,
+          // An old tab must not undo what a newer one saved.
+          setWhere: sql`${tours.version} < excluded.version
+            or (${tours.version} = excluded.version and ${tours.outcome} = 'skipped')`,
+        });
+      const [saved] = await tx.select().from(tours).where(eq(tours.id, tourId));
+      return saved!;
+    });
+    return c.json(showTour(tour), 200);
   });
 
   app.openapi(routes.listMembers, async (c) => {

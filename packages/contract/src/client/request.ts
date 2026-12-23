@@ -74,12 +74,14 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     );
   }
   if (!response.ok) {
-    const error = (answer as Partial<ErrorBody>).error;
+    // Something in front of our server, such as a proxy, may answer in its own way.
+    const error = (answer as Partial<ErrorBody> | null)?.error;
+    const known = typeof error?.code === "string" && typeof error.message === "string";
     throw new ApiError(
       response.status,
-      error?.code ?? "unexpected_answer",
-      error?.message ?? `The server answered with ${response.status}.`,
-      error?.fields,
+      known ? error.code : "unexpected_answer",
+      known ? error.message : `The server answered with ${response.status}.`,
+      known && Array.isArray(error.fields) ? error.fields : [],
     );
   }
   return answer as T;
