@@ -248,7 +248,7 @@ flowchart LR
   - 5.3.2 Screen readers and keyboard, including the video player and timeline
   - 5.3.3 ➕ Captions or transcripts for recordings `open`
 - **5.4 Writing** ➕ `open`
-  - 5.4.1 Voice, terms and error messages
+  - 5.4.1 Voice, terms and error messages ([writing skill](../.claude/skills/userepro-write-like-a-human/SKILL.md))
   - 5.4.2 One glossary for the interface, the CLI and the documentation
 - **5.5 Testing with people** ➕ `open`
   - 5.5.1 Watching real QA users try it
