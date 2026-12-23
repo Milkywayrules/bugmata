@@ -18,7 +18,8 @@ export interface Cleaned {
 const EMAIL =
   /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]{1,64}(?:@|%40)[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63}){1,8}/giu;
 const JWT = /\beyJ[\w-]{8,}(?:\.[\w-]*)*/g;
-const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,40}-----|$)/g;
+const PRIVATE_KEY =
+  /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,40}-----|$)/g;
 /** Keys of common services, which start in a way that nothing else does. */
 const KNOWN_KEY =
   /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{16,}|\bgithub_pat_\w{16,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bnpm_\w{20,}|\bSG\.[\w-]{10,}(?:\.[\w-]+)?|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|\b(?:AKIA|ASIA)[A-Z0-9]{12,}/g;
@@ -51,7 +52,8 @@ function isCard(text: string): boolean {
 export function looksRandom(word: string): boolean {
   if (word.length < 20 || UUID.test(word)) return false;
   const digits = word.replace(/\D/g, "").length;
-  if (/^(?:[\da-f]+|[\dA-F]+)$/.test(word)) return word.length >= 32 && digits > 0 && digits < word.length;
+  if (/^(?:[\da-f]+|[\dA-F]+)$/.test(word))
+    return word.length >= 32 && digits > 0 && digits < word.length;
   if (!/[a-z]/i.test(word) || word.split("/").length > 3) return false;
   // Words joined by dashes, such as a class name or a readable address.
   if (/^[a-z]+(?:[-_][a-z]+)*[-_]?\d{0,3}$/i.test(word)) return false;
@@ -170,7 +172,10 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
     urls += cleaned.urls;
     return `\u0000${addresses.push(cleaned.text) - 1}\u0000`;
   };
-  const without = text.replaceAll("\u0000", "\ufffd").replace(ADDRESS, keep).replace(SHORT_ADDRESS, keep);
+  const without = text
+    .replaceAll("\u0000", "\ufffd")
+    .replace(ADDRESS, keep)
+    .replace(SHORT_ADDRESS, keep);
   const words = cleanWords(without);
   const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };
   return {

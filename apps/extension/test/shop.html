@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Test shop</title>
+  <style>
+    body {
+      font: 16px sans-serif;
+      margin: 24px;
+    }
+    label,
+    button {
+      display: block;
+      margin: 12px 0;
+    }
+    iframe {
+      height: 40px;
+      width: 300px;
+    }
+  </style>
+  <h1>Checkout</h1>
+  <form>
+    <label>Email <input name="email" type="email" /></label>
+    <label>Password <input name="password" type="password" /></label>
+    <label
+      >Country
+      <select>
+        <option>Norway</option>
+        <option>Peru</option>
+      </select></label
+    >
+    <label><input type="checkbox" /> I agree</label>
+    <button>Pay</button>
+  </form>
+  <button id="customer" type="button">Open Priya Raman</button>
+  <a href="/shop?step=2&session=hunter2hunter2">Next step</a>
+  <a id="away">Help on another site</a>
+  <iframe title="Payment" id="payment"></iframe>
+  <script>
+    // The other name of this machine counts as another site.
+    const other = location.origin.replace("localhost", "127.0.0.1");
+    document.querySelector("#away").href = `${other}/shop`;
+    document.querySelector("#payment").src = `${other}/frame`;
+    console.log("shop is ready", { items: 2 });
+    document.querySelector("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.querySelector("[name=email]").value;
+      const password = document.querySelector("[name=password]").value;
+      const answer = await fetch(
+        `/shop/pay?email=${encodeURIComponent(email)}&token=tok_9f8e7d6c5b4a39281706`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ password }),
+        },
+      );
+      console.error(`payment failed for ${email} with ${password}: ${answer.status}`);
+      setTimeout(() => {
+        throw new TypeError("cart.total is not a function");
+      });
+    });
+  </script>
+</html>

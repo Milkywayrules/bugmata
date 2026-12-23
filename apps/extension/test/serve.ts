@@ -1,6 +1,6 @@
 // A real API on a new and empty database, with a simple page at /connect. The
 // person on that page is already signed in. Playwright starts this. It needs
-// `bun scripts/dev-services.ts`.
+// `bun scripts/dev-services.ts`. It also serves the page that the tests record.
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -69,12 +69,25 @@ async function signIn() {
 
 const page = Bun.serve({
   port: PORTS.extensionTest,
-  hostname: "localhost",
+  // Two names for one address, so that the tests have two sites.
+  hostname: "127.0.0.1",
   async fetch(request) {
     const { pathname, search, searchParams } = new URL(request.url);
     if (pathname.startsWith("/api/")) {
       const body = request.body ? await request.text() : undefined;
       return forward(pathname + search, { method: request.method, headers: request.headers, body });
+    }
+    // Lets a test read what has arrived, as a person of the project.
+    if (pathname.startsWith("/as-person/")) {
+      const { client } = await (person ??= signIn());
+      return client.fetch!(origin + pathname.replace("/as-person", "/api"), { headers: {} });
+    }
+    if (pathname === "/shop") return new Response(Bun.file(`${import.meta.dir}/shop.html`));
+    if (pathname === "/shop/pay") return new Response("No", { status: 500 });
+    if (pathname === "/frame") {
+      return new Response("<!doctype html><title>Frame</title>Card form of another site", {
+        headers: { "content-type": "text/html" },
+      });
     }
     if (pathname === "/connect" && request.method === "GET") {
       return new Response(

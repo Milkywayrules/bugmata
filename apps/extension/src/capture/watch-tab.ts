@@ -1,0 +1,458 @@
+import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@usetarsee/contract/text";
+import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
+import { browser } from "wxt/browser";
+import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
+import { cleanAddress, cleanText, TypedValues } from "./clean.ts";
+import { describeElement, type Found, isEditable, isUsable, usedElement } from "./element.ts";
+import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
+
+const SEND_EVERY = 200;
+/** Moving the mouse less than this while pressing is a click. */
+const DRAG_PIXELS = 10;
+const SCROLL_PAUSE = 1000;
+/** A scroll that comes later than this after a person did something is the page's own. */
+const BY_HAND = 1000;
+
+const none = (): Hidden => ({ headers: 0, inputs: 0, urls: 0, secrets: 0 });
+/** Times are absolute until we know when the recording started. */
+type Draft = { kind: Entry["kind"]; data: Record<string, unknown>; hidden: Hidden };
+type StepDraft = Partial<Step> & { action: Step["action"]; t_ms: number };
+
+const place = (event: MouseEvent): [number, number] => [
+  Math.round(event.clientX),
+  Math.round(event.clientY),
+];
+const fieldValue = (element: Element) =>
+  element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+    ? element.value
+    : (element.textContent ?? "");
+
+export function watchTab(onEnd: () => void): void {
+  const typed = new TypedValues();
+  const isTop = window === window.top;
+  const prefix = crypto.randomUUID().slice(0, 8);
+  const waiting = new Map<string, Draft>();
+  const frames = new Set<string>();
+  const toldFrames = new Set<string>();
+  const cleanups: (() => void)[] = [];
+  let session: HelloAnswer | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let entries = 0;
+
+  // ---- Sending -------------------------------------------------------------
+
+  const newKey = () => `${prefix}-${String(++entries).padStart(6, "0")}`;
+
+  function put(key: string, draft: Draft, now = false): void {
+    waiting.set(key, draft);
+    if (now) send();
+    else timer ??= setTimeout(send, SEND_EVERY);
+  }
+
+  function finishEntry([key, { kind, data, hidden }]: [string, Draft]): Entry {
+    const from = session!.startedAt;
+    const time = (at: unknown) => Math.max(0, Math.round(Number(at) - from));
+    const copy = { ...data };
+    for (const name of ["t_ms", "until_ms", "start_ms", "end_ms"]) {
+      if (copy[name] !== undefined) copy[name] = time(copy[name]);
+    }
+    const all = { ...hidden };
+    for (const side of ["request_headers", "response_headers"]) {
+      const headers = copy[side] as [string, string][] | undefined;
+      if (!headers) continue;
+      const kept = headers.filter(([name]) => session!.headers.includes(name.toLowerCase()));
+      all.headers += headers.length - kept.length;
+      copy[side] = Object.fromEntries(
+        kept.map(([name, value]) => {
+          const cleaned = cleanText(value.slice(0, RAW_TEXT), typed);
+          all.urls += cleaned.urls;
+          all.secrets += cleaned.secrets;
+          return [name.toLowerCase(), cutText(visibleText(cleaned.text), TEXT_LIMIT).text];
+        }),
+      );
+    }
+    return { key, kind, data: copy, hidden: all } as unknown as Entry;
+  }
+
+  function send(): void {
+    clearTimeout(timer);
+    timer = undefined;
+    if (!session) return;
+    for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe,frame")) {
+      const address = URL.parse(frame.src, document.baseURI);
+      if (address && /^https?:$/.test(address.protocol)) frames.add(address.origin);
+    }
+    const newFrames = [...frames].filter((frame) => !toldFrames.has(frame));
+    if (waiting.size === 0 && newFrames.length === 0) return;
+    const message: TabMessage = {
+      type: "entries",
+      entries: [...waiting].map(finishEntry),
+      frames: newFrames,
+    };
+    waiting.clear();
+    for (const frame of newFrames) toldFrames.add(frame);
+    try {
+      browser.runtime.sendMessage(message).catch(end);
+    } catch {
+      // The extension was updated or removed, and nobody listens anymore.
+      end();
+    }
+  }
+
+  // ---- Steps ---------------------------------------------------------------
+
+  let last:
+    | { element: Element | undefined; key: string; step: StepDraft; hidden: Hidden }
+    | undefined;
+
+  function named(element: Element | undefined, hidden: Hidden): Partial<Step> {
+    if (!element) return {};
+    let found: Found = {};
+    try {
+      found = describeElement(element);
+    } catch {
+      // A step without a name is still a step.
+    }
+    const { name, ...others } = found;
+    if (!name) return others;
+    const cleaned = cleanText(name.slice(0, RAW_TEXT), typed);
+    hidden.secrets += cleaned.secrets;
+    hidden.urls += cleaned.urls;
+    return { ...others, name: cutText(visibleText(cleaned.text), TEXT_LIMIT).text };
+  }
+
+  function step(element: Element | undefined, fields: StepDraft, hidden = none()): void {
+    const data = { ...named(element, hidden), ...fields };
+    last = { element, key: newKey(), step: data, hidden };
+    put(last.key, { kind: "step", data, hidden }, true);
+  }
+
+  function update(fields: Partial<Step>, now = false): void {
+    if (!last) return;
+    Object.assign(last.step, fields);
+    put(last.key, { kind: "step", data: last.step, hidden: last.hidden }, now);
+  }
+
+  let byHand = 0;
+  let enterAt = 0;
+  let enterIn: Element | undefined;
+  let dragEnd = 0;
+
+  function onClick(event: MouseEvent): void {
+    const element = usedElement(event);
+    if (!element || event.timeStamp - dragEnd < 50) return;
+    // The control of a label gets a click of its own.
+    if (element instanceof HTMLLabelElement && element.control) return;
+    if (element instanceof HTMLOptionElement) return;
+    // Enter in a field also presses the button of its form.
+    if (event.detail === 0 && event.timeStamp - enterAt < 50 && element !== enterIn) return;
+    // Choosing from a list ends with one more click on it.
+    if (
+      last?.element === element &&
+      last.step.action === "select" &&
+      Date.now() - last.step.t_ms < 300
+    )
+      return;
+    step(element, {
+      action: "click",
+      t_ms: Date.now(),
+      ...((event.clientX || event.clientY) && { at: place(event) }),
+    });
+  }
+
+  function onInput(event: Event): void {
+    const element = usedElement(event);
+    if (!element || !isEditable(element)) {
+      if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
+      return;
+    }
+    const secret = element instanceof HTMLInputElement && element.type === "password";
+    typed.set(element, fieldValue(element), secret);
+    onTyping(element);
+  }
+
+  function onTyping(element: Element): void {
+    const now = Date.now();
+    if (last?.element === element && last.step.action === "type") {
+      update({ until_ms: now, keystrokes: (last.step.keystrokes ?? 0) + 1 });
+      return;
+    }
+    const hidden = { ...none(), inputs: 1 };
+    step(
+      element,
+      { action: "type", t_ms: now, until_ms: now, value: MASKED, keystrokes: 1 },
+      hidden,
+    );
+  }
+
+  function onChange(event: Event): void {
+    const element = event.composedPath()[0];
+    const fields: Partial<StepDraft> | undefined =
+      element instanceof HTMLSelectElement
+        ? { action: "select", value: MASKED }
+        : element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)
+          ? { action: "check", checked: element.checked }
+          : element instanceof HTMLInputElement && element.type === "file"
+            ? { action: "upload" }
+            : undefined;
+    if (!fields) return;
+    // The click that did it says the same, so this takes its place.
+    if (last?.element === element && last?.step.action === "click") {
+      if (fields.value) last.hidden.inputs += 1;
+      return update(fields, true);
+    }
+    const hidden = { ...none(), inputs: fields.value ? 1 : 0 };
+    step(element as Element, { t_ms: Date.now(), ...fields } as StepDraft, hidden);
+  }
+
+  function onKey(event: KeyboardEvent): void {
+    byHand = event.timeStamp;
+    if (event.repeat || event.isComposing) return;
+    if (
+      /^(?:Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
+        event.key,
+      )
+    )
+      return;
+    const element = usedElement(event);
+    if (!element) return;
+    if (isEditable(element)) {
+      if (event.key !== "Enter" && event.key !== "Escape") return;
+      if (event.key === "Enter") {
+        enterAt = event.timeStamp;
+        enterIn = element;
+      }
+    } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
+      // A click follows.
+      return;
+    }
+    const known = element === document.body || element === document.documentElement;
+    step(known ? undefined : element, { action: "key", t_ms: Date.now() });
+  }
+
+  let scrolled: { target: EventTarget | null; at: number } | undefined;
+  function onScroll(event: Event): void {
+    if (event.timeStamp - byHand > BY_HAND) return;
+    const now = Date.now();
+    const goesOn =
+      last?.step.action === "scroll" &&
+      scrolled?.target === event.target &&
+      now - scrolled.at < SCROLL_PAUSE;
+    scrolled = { target: event.target, at: now };
+    byHand = event.timeStamp;
+    if (goesOn) return update({ until_ms: now });
+    const element = event.target instanceof Element ? event.target : undefined;
+    step(element, { action: "scroll", t_ms: now, until_ms: now });
+  }
+
+  let pressed:
+    | { element: Element; at: [number, number]; time: number; selection: string }
+    | undefined;
+  function onPress(event: PointerEvent): void {
+    byHand = event.timeStamp;
+    const element = usedElement(event);
+    pressed =
+      element && event.isPrimary && event.button === 0
+        ? { element, at: place(event), time: Date.now(), selection: String(getSelection()) }
+        : undefined;
+  }
+
+  function onDragEnd(event: MouseEvent): void {
+    byHand = event.timeStamp;
+    const from = pressed;
+    pressed = undefined;
+    if (!from) return;
+    const moved = Math.hypot(event.clientX - from.at[0], event.clientY - from.at[1]);
+    if (event.type === "pointerup") {
+      if (moved < DRAG_PIXELS) return;
+      if (isEditable(from.element) || from.element.matches("input[type=range]")) return;
+      const selection = String(getSelection());
+      if (selection && selection !== from.selection) return;
+      // The hand slipped a little on a button, which is still a click.
+      const box = from.element.getBoundingClientRect();
+      const inside =
+        event.clientX >= box.left &&
+        event.clientX <= box.right &&
+        event.clientY >= box.top &&
+        event.clientY <= box.bottom;
+      if (inside && isUsable(from.element)) return;
+    }
+    dragEnd = event.timeStamp;
+    step(from.element, { action: "drag", t_ms: from.time, until_ms: Date.now(), at: from.at });
+  }
+
+  function onDrop(event: DragEvent): void {
+    if (!event.dataTransfer?.files.length) return;
+    step(usedElement(event), { action: "upload", t_ms: Date.now(), at: place(event) });
+  }
+
+  let shown = "";
+  /** Every time is the start of the load, so that the click before it comes first. */
+  function onMoved(time: number, replaced = false): void {
+    if (!isTop) return;
+    const { text, urls } = cleanAddress(location.href, typed);
+    // Some pages rewrite their address with every key that someone presses.
+    if (replaced && text === shown) return;
+    shown = text;
+    step(undefined, { action: "navigate", t_ms: time, url: text }, { ...none(), urls });
+  }
+
+  // ---- What the page did ---------------------------------------------------
+
+  const open = new Map<number, { key: string; data: Partial<NetworkRequest>; hidden: Hidden }>();
+
+  function onPageMessage(event: Event): void {
+    const now = Date.now();
+    let message: PageMessage;
+    try {
+      message = JSON.parse(String((event as CustomEvent).detail)) as PageMessage;
+    } catch {
+      return;
+    }
+    if (message.type === "moved") return onMoved(now, message.replaced);
+    if (message.type === "log") return onLog(message, now);
+    if (message.type === "request") {
+      const { text, urls } = cleanAddress(message.url, typed);
+      const request = {
+        key: newKey(),
+        data: {
+          start_ms: now,
+          method: message.method,
+          url: cutText(visibleText(text), 2000).text,
+          request_headers: message.headers as never,
+        },
+        hidden: { ...none(), urls },
+      };
+      open.set(message.id, request);
+      return put(request.key, { kind: "request", data: request.data, hidden: request.hidden });
+    }
+    const request = open.get(message.id);
+    if (message.type !== "answer" || !request) return;
+    open.delete(message.id);
+    const error = message.error === undefined ? undefined : cleanText(message.error, typed);
+    request.hidden.secrets += error?.secrets ?? 0;
+    Object.assign(request.data, {
+      end_ms: now,
+      ...(message.status && { status: message.status }),
+      ...(error && { error: cutText(visibleText(error.text), TEXT_LIMIT).text }),
+      ...(message.headers && { response_headers: message.headers }),
+    });
+    put(request.key, { kind: "request", data: request.data, hidden: request.hidden });
+  }
+
+  function onLog(message: Extract<PageMessage, { type: "log" }>, now: number): void {
+    const text = cleanText(message.text, typed);
+    // Lines of an extension say nothing about the page.
+    const lines = message.stack
+      ?.split("\n")
+      .filter((line) => !/(?:chrome|moz)-extension:\/\//.test(line))
+      .join("\n");
+    const stack = lines ? cleanText(lines, typed) : undefined;
+    const shortText = cutText(visibleText(text.text), TEXT_LIMIT);
+    const shortStack = stack && cutText(visibleText(stack.text), STACK_LIMIT);
+    const data: LogEntry = {
+      t_ms: now,
+      kind: message.kind,
+      text: shortText.text,
+      ...(shortStack && { stack: shortStack.text }),
+      truncated:
+        shortText.truncated ||
+        shortStack?.truncated === true ||
+        message.text.length >= RAW_TEXT ||
+        (message.stack?.length ?? 0) >= RAW_STACK,
+    };
+    put(newKey(), {
+      kind: "log",
+      data: data as never,
+      hidden: {
+        ...none(),
+        urls: text.urls + (stack?.urls ?? 0),
+        secrets: text.secrets + (stack?.secrets ?? 0),
+      },
+    });
+  }
+
+  // ---- Start and end -------------------------------------------------------
+
+  function listen(target: EventTarget, name: string, listener: (event: never) => void): void {
+    const guarded = (event: Event) => {
+      // What the page does by itself is not a step of a person.
+      if (!event.isTrusted && name !== FROM_PAGE) return;
+      try {
+        listener(event as never);
+      } catch (error) {
+        console.debug("usetarsee missed something:", error);
+      }
+    };
+    const options = { capture: true, passive: true };
+    target.addEventListener(name, guarded, options);
+    cleanups.push(() => target.removeEventListener(name, guarded, options));
+  }
+
+  async function hello(): Promise<void> {
+    const answer = (await browser.runtime
+      .sendMessage({ type: "hello" } satisfies TabMessage)
+      .catch(() => null)) as HelloAnswer | null | undefined;
+    // This tab is not the one that QA records, or the recording is over.
+    if (!answer) return end();
+    const isNew = !session;
+    session = answer;
+    if (isNew && performance.timeOrigin > answer.startedAt) {
+      const steps = [...waiting];
+      waiting.clear();
+      onMoved(performance.timeOrigin);
+      for (const [key, draft] of steps) waiting.set(key, draft);
+    }
+    send();
+  }
+
+  const onMessage = (message: Broadcast, _: unknown, reply: (answer: unknown) => void) => {
+    if (message.type === "are_you_there" && isTop) reply(true);
+    if (message.type === "finish_tab") {
+      send();
+      end();
+      if (isTop) reply(true);
+    }
+    return undefined;
+  };
+
+  let ended = false;
+  function end(): void {
+    if (ended) return;
+    ended = true;
+    clearTimeout(timer);
+    for (const cleanup of cleanups) cleanup();
+    window.dispatchEvent(new CustomEvent(TO_PAGE));
+    onEnd();
+  }
+
+  listen(window, FROM_PAGE, onPageMessage);
+  listen(window, "click", onClick);
+  listen(window, "input", onInput);
+  listen(window, "change", onChange);
+  listen(window, "keydown", onKey);
+  listen(window, "scroll", onScroll);
+  listen(window, "wheel", (event: Event) => void (byHand = event.timeStamp));
+  listen(window, "touchmove", (event: Event) => void (byHand = event.timeStamp));
+  listen(window, "pointerdown", onPress);
+  listen(window, "pointermove", (event: PointerEvent) => {
+    if (event.buttons) byHand = event.timeStamp;
+  });
+  listen(window, "pointerup", onDragEnd);
+  // The browser drags the element itself and sends no more pointer events.
+  listen(window, "dragend", onDragEnd);
+  listen(window, "drop", onDrop);
+  listen(window, "popstate", () => onMoved(Date.now()));
+  listen(window, "hashchange", () => onMoved(Date.now(), true));
+  listen(window, "load", () => send());
+  listen(window, "pagehide", () => send());
+  listen(window, "pageshow", (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    // The page was only asleep. The recording may be over since then.
+    onMoved(Date.now());
+    void hello();
+  });
+  browser.runtime.onMessage.addListener(onMessage as never);
+  cleanups.push(() => browser.runtime.onMessage.removeListener(onMessage as never));
+  void hello();
+}

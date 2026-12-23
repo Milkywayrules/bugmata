@@ -19,7 +19,10 @@ test.each([
   ["Card 4000 0000 0000 7319 again", "Card 4000 0000 0000 7319 again"],
   ["Card 4111 1111 1111 1111 again", "Card [masked] again"],
   [`id ${"0f9a".repeat(8)}`, "id [masked]"],
-  ["GET /api/users?email=x@y.id&page=2 failed", "GET /api/users?email=[masked]&page=[masked] failed"],
+  [
+    "GET /api/users?email=x@y.id&page=2 failed",
+    "GET /api/users?email=[masked]&page=[masked] failed",
+  ],
   [
     "at pay (http://localhost:4700/checkout.js?v=3f:12:5)",
     "at pay (http://localhost:4700/checkout.js?v=[masked])",
@@ -44,7 +47,10 @@ test.each([
 });
 
 test.each([
-  ["https://x.example/orders/1003?tab=notes#top", "https://x.example/orders/1003?tab=[masked]#[masked]"],
+  [
+    "https://x.example/orders/1003?tab=notes#top",
+    "https://x.example/orders/1003?tab=[masked]#[masked]",
+  ],
   ["https://x.example/reset/k3J9-a", "https://x.example/reset/[masked]"],
   ["https://x.example/password/new", "https://x.example/password/new"],
   ["https://x.example/users/siti%40example.id/edit", "https://x.example/users/[masked]/edit"],

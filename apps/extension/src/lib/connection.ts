@@ -5,6 +5,7 @@ import {
   revokeThisToken,
 } from "@usetarsee/contract/client";
 import { browser } from "wxt/browser";
+import { readSites } from "../capture/store.ts";
 
 /** The project that this browser sends its reports to. */
 export interface Connection {
@@ -151,10 +152,10 @@ const originsOf = (server: string) => {
 /** The browser only asks right after a click, so nothing may wait before this. */
 export const askForAccess = (server: string) => browser.permissions.request(originsOf(server));
 
-/** Gives back the permission for every server except the saved one. */
+/** Gives back every permission except those for the saved server and the sites that QA records. */
 export async function dropAccess(): Promise<void> {
   const current = await readConnection();
-  const needed = current ? originsOf(current.server).origins : [];
+  const needed = [...(await readSites()), ...(current ? originsOf(current.server).origins : [])];
   const { origins = [] } = await browser.permissions.getAll();
   for (const origin of origins.filter((each) => !needed.includes(each))) {
     // Fails in the test build, where this permission is not optional.
