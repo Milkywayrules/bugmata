@@ -64,7 +64,7 @@ Staging and production each get their own domain, database, buckets, keys and se
 | `SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `usetarsee <hello@<domain>>` |
 | `MAIL_PER_DAY` | | ✓ | | | What the mail provider allows in a day |
 | `TRUSTED_IP_HEADER` | | ✓ | | | `x-real-ip`. Coolify's proxy overwrites it, whatever the caller sends |
-| `EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions |
+| `EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions. Leave it out in production until the first upload to a store, which gives the address. Until then only the CLI can connect |
 | `BACKUP_KEY` | | | | ✓ | From step 3 |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | | | | ✓ | Bucket for backups and its key |
 | `BACKUP_COPY_S3_…`, the same four | | | | ✓ | The second provider. Leave all four out until you have one |

@@ -82,9 +82,10 @@ try {
   step("the worker forgets the password of the owner once the database is up to date");
 
   // The day after a disaster: a new database, the newest backup, the migration.
-  const [file] = (await compose("exec", "-T", "files", "ls", "/data/backups/hourly").text()).split(
-    "\n",
-  );
+  // The first backup may be older than the report, so make one more.
+  await compose("exec", "-T", "ops", "bun", "src/ops/main.ts", "backup").quiet();
+  const files = await compose("exec", "-T", "files", "ls", "/data/backups/hourly").text();
+  const file = files.trim().split("\n").toSorted().at(-1);
   await sql("postgres", "create database restored");
   await compose("run", "--rm", "-T", "restore", "restore", `hourly/${file}`).quiet();
   await compose("run", "--rm", "-T", "migrate-restored").quiet();
