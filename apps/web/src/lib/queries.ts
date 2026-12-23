@@ -4,7 +4,10 @@ import {
   getHistory,
   getMe,
   getReport,
+  listLogs,
+  listNetwork,
   listReports,
+  listSteps,
 } from "@usetarsee/contract/client";
 import { infiniteQueryOptions, QueryClient, queryOptions } from "@tanstack/react-query";
 
@@ -52,6 +55,40 @@ export const historyQuery = (reportId: string) =>
   queryOptions({
     queryKey: ["report", reportId, "history"],
     queryFn: ({ signal }) => getHistory(reportId, { signal }),
+  });
+
+interface Part<T> {
+  next_cursor: string | null;
+  untrusted: { entries: T[] };
+}
+
+async function allOf<T>(load: (cursor: string | undefined) => Promise<Part<T>>): Promise<T[]> {
+  const entries: T[] = [];
+  let cursor: string | undefined;
+  do {
+    // Each answer says where the next one starts.
+    // oxlint-disable-next-line no-await-in-loop
+    const part = await load(cursor);
+    entries.push(...part.untrusted.entries);
+    cursor = part.next_cursor ?? undefined;
+  } while (cursor);
+  return entries;
+}
+
+/** Every step, request and message. A report holds only the first ones of each. */
+export const entriesQuery = (captureId: string) =>
+  queryOptions({
+    queryKey: ["entries", captureId],
+    queryFn: async ({ signal }) => {
+      const [steps, network, logs] = await Promise.all([
+        allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal })),
+        allOf((cursor) => listNetwork(captureId, { cursor, limit: 100 }, { signal })),
+        allOf((cursor) => listLogs(captureId, { cursor, limit: 100 }, { signal })),
+      ]);
+      return { steps, network, logs };
+    },
+    // A capture never changes.
+    staleTime: Number.POSITIVE_INFINITY,
   });
 
 /** A link works for five minutes, so ask for a new one a little earlier. */

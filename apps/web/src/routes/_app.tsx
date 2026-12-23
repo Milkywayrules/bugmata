@@ -1,4 +1,11 @@
-import { createFileRoute, Link, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useMatches,
+  useRouter,
+} from "@tanstack/react-router";
 import { Button } from "@usetarsee/ui/button";
 import {
   DropdownMenu,
@@ -6,10 +13,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
+import { emptyText } from "@usetarsee/ui/text";
 import { ChevronDown, LogOut } from "lucide-react";
+import { useEffect } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
+import { closeTour, openTour } from "../lib/tour.ts";
 
 /** Everything below this needs a person who is signed in. */
 export const Route = createFileRoute("/_app")({
@@ -25,6 +35,11 @@ export const Route = createFileRoute("/_app")({
 function Shell() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
+  // A tour that is open must not wait on the next page.
+  useEffect(
+    () => router.subscribe("onBeforeNavigate", ({ pathChanged }) => pathChanged && closeTour()),
+    [router],
+  );
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -51,6 +66,7 @@ function Shell() {
             )),
           )}
         </nav>
+        <Help />
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>
             {me.person.name || me.person.email}
@@ -69,9 +85,40 @@ function Shell() {
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
         <Outlet />
       </main>
     </div>
+  );
+}
+
+function Help() {
+  const router = useRouter();
+  const onReport = useMatches({
+    select: (matches) =>
+      matches.some(
+        ({ routeId }) => routeId === "/_app/reports/$reportId" || routeId === "/_app/sample",
+      ),
+  });
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger data-help render={<Button variant="ghost" />}>
+        Help
+        <ChevronDown aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem
+          onClick={async () => {
+            if (!onReport) await router.navigate({ to: "/sample" });
+            openTour();
+          }}
+        >
+          Show me around
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.navigate({ to: "/sample" })}>
+          {emptyText.noReports.action}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -68,7 +68,7 @@ export function describeRequest(request: NetworkRequest): string {
 interface Lists {
   steps: readonly Step[] | null;
   network: readonly NetworkRequest[] | null;
-  logs: readonly LogEntry[] | null;
+  logs: readonly Pick<LogEntry, "t_ms" | "kind" | "text">[] | null;
 }
 
 /** Puts clicks, requests and console messages on one clock. */

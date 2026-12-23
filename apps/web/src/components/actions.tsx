@@ -11,12 +11,13 @@ import {
 } from "@usetarsee/ui/dialog";
 import { Field, FieldLabel } from "@usetarsee/ui/field";
 import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
+import { actionText, closeReasonText, confirmText, doneText } from "@usetarsee/ui/text";
 import { Textarea } from "@usetarsee/ui/textarea";
+import { toast } from "@usetarsee/ui/toast";
 import { type FormEvent, useId, useState } from "react";
 
 type Name = Action["action"];
 interface Look {
-  label: string;
   /** The question for actions that need a line of text. */
   ask?: string;
   /** Whether the person also picks a reason to close. */
@@ -25,26 +26,31 @@ interface Look {
 
 // Assigning and handing over need forms of their own, which are not built yet.
 const LOOK: Partial<Record<Name, Look>> = {
-  accept: { label: "Accept" },
-  allow_attempt: { label: "Allow one more attempt" },
-  hand_back: { label: "Hand back", ask: "Why do you hand it back?" },
-  confirm: { label: "Fixed" },
-  still_broken: { label: "Still broken", ask: "What did you see?" },
-  cannot_check: { label: "Cannot check", ask: "What stopped you?" },
-  close: { label: "Close", ask: "Why is there nothing to fix?", reason: true },
-  decline_close: { label: "Keep it open", ask: "Why is this a bug?" },
-  reopen: { label: "Reopen", ask: "Why do you open it again?" },
+  accept: {},
+  allow_attempt: {},
+  hand_back: { ask: "Why do you give it back?" },
+  confirm: {},
+  still_broken: { ask: confirmText.stillBrokenNote },
+  cannot_check: { ask: confirmText.cannotCheckNote },
+  close: { ask: "Why is there nothing to fix?", reason: true },
+  decline_close: { ask: "Why is this a bug?" },
+  reopen: { ask: "Why do you open it again?" },
 };
+/** The next thing that somebody has to do. Everything else is quieter. */
+const MAIN: readonly Name[] = ["accept", "allow_attempt", "confirm"];
 
-/** What this person may do now. The server decides, and this only shows it. */
-export function Actions({ report }: { report: Report }) {
+/** Which of these a person may do now. The server decides, and this only shows it. */
+export function Actions({ report, only }: { report: Report; only: readonly Name[] }) {
   const client = useQueryClient();
   const [asking, setAsking] = useState<Name>();
   // Names the attempt on screen, so a verdict cannot land on a newer one.
   const attempt = report.untrusted.attempts.at(-1)?.number;
   const act = useMutation({
     mutationFn: (action: Action) => actOnReport(report.report.id, action),
-    onSuccess: () => setAsking(undefined),
+    onSuccess: (_, { action }) => {
+      setAsking(undefined);
+      toast.add({ title: doneText[action] });
+    },
     // Also after a refusal, because it often means that someone was faster.
     onSettled: () =>
       Promise.all([
@@ -56,24 +62,27 @@ export function Actions({ report }: { report: Report }) {
     const verdict = name === "confirm" || name === "still_broken" || name === "cannot_check";
     act.mutate({ action: name, ...(verdict && { attempt }), ...more } as Action);
   };
-  const names = report.report.possible_actions.filter((name) => LOOK[name]);
+  const names = report.report.possible_actions.filter((name) => LOOK[name] && only.includes(name));
   const look = asking && LOOK[asking];
 
+  if (names.length === 0) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
-        {names.map((name, index) => (
+        {names.map((name) => (
           <Button
             key={name}
-            variant={index === 0 ? "default" : "outline"}
+            variant={MAIN.includes(name) ? "default" : "outline"}
             disabled={act.isPending}
+            // Keeps the focus here when the server refuses.
+            focusableWhenDisabled
             onClick={() => {
               act.reset();
               if (LOOK[name]?.ask) setAsking(name);
               else run(name);
             }}
           >
-            {LOOK[name]?.label}
+            {actionText[name]}
           </Button>
         ))}
       </div>
@@ -85,6 +94,7 @@ export function Actions({ report }: { report: Report }) {
       <Dialog open={asking !== undefined} onOpenChange={(open) => !open && setAsking(undefined)}>
         {asking && look && (
           <ReasonForm
+            label={actionText[asking]}
             look={look}
             pending={act.isPending}
             error={act.error?.message}
@@ -102,11 +112,13 @@ export function Actions({ report }: { report: Report }) {
 }
 
 function ReasonForm({
+  label,
   look,
   pending,
   error,
   onSubmit,
 }: {
+  label: string;
   look: Look;
   pending: boolean;
   error: string | undefined;
@@ -123,7 +135,7 @@ function ReasonForm({
     <DialogContent>
       <form onSubmit={submit} className="space-y-4">
         <DialogHeader>
-          <DialogTitle>{look.label}</DialogTitle>
+          <DialogTitle>{label}</DialogTitle>
         </DialogHeader>
         {look.reason && (
           <Field>
@@ -133,9 +145,11 @@ function ReasonForm({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             >
-              <NativeSelectOption value="not_a_bug">Not a bug</NativeSelectOption>
-              <NativeSelectOption value="duplicate">Duplicate</NativeSelectOption>
-              <NativeSelectOption value="wont_fix">Won&apos;t fix</NativeSelectOption>
+              {Object.entries(closeReasonText).map(([value, text]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {text}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </Field>
         )}
@@ -156,7 +170,7 @@ function ReasonForm({
         )}
         <DialogFooter>
           <Button type="submit" disabled={pending}>
-            {look.label}
+            {label}
           </Button>
         </DialogFooter>
       </form>

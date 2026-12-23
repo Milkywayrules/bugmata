@@ -1,8 +1,15 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Button } from "@usetarsee/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@usetarsee/ui/empty";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@usetarsee/ui/empty";
 import { ReportStatus } from "@usetarsee/ui/report-status";
+import { emptyText } from "@usetarsee/ui/text";
 import { When } from "../../components/when.tsx";
 import { reportsQuery } from "../../lib/queries.ts";
 
@@ -25,15 +32,18 @@ function Reports() {
   const reports = query.data.pages.flatMap((page) => page.reports);
   return (
     <>
-      <h1 className="mb-6 text-2xl font-semibold">{project.name}</h1>
+      <h1 className="mb-6 text-2xl font-bold">{project.name}</h1>
       {reports.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>No reports yet</EmptyTitle>
-            <EmptyDescription>
-              Capture a bug with the browser extension, and it appears here.
-            </EmptyDescription>
+            <EmptyTitle>{emptyText.noReports.title}</EmptyTitle>
+            <EmptyDescription>{emptyText.noReports.text}</EmptyDescription>
           </EmptyHeader>
+          <EmptyContent>
+            <Button nativeButton={false} render={<Link to="/sample" />}>
+              {emptyText.noReports.action}
+            </Button>
+          </EmptyContent>
         </Empty>
       ) : (
         <ul aria-label="Reports" className="divide-y rounded-lg border">
