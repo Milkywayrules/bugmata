@@ -7,6 +7,8 @@ import { accessTokens, invitations, memberships, users, workspaces } from "../db
 import { Failure, notFound } from "../failure.ts";
 import { newId } from "../id.ts";
 import { take, takeMail, takeOrFail } from "../limits.ts";
+import { log } from "../log.ts";
+import { isRefusedAddress } from "../mail.ts";
 import type { Services } from "../services.ts";
 
 const INVITATION_DAYS = 7;
@@ -242,9 +244,8 @@ export function workspaceRoutes(
       }).then(
         () => true,
         (error: Error) => {
-          console.error(
-            JSON.stringify({ level: "error", what: "invitation-mail", message: error.message }),
-          );
+          const level = isRefusedAddress(error.message) ? "warn" : "error";
+          log({ level, what: "invitation-mail", message: error.message });
           return false;
         },
       ));

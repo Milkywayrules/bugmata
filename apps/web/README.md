@@ -10,6 +10,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | `src/lib/auth.ts` | Sign-in and sign-out |
 | `src/components/report-view.tsx` | One report on screen. The real page and the sample both use it |
 | `src/lib/tour.ts` | Whether the tour is open. Help starts it, and `data-tour` marks what it points at |
+| `server.ts` | Sends the built files with their headers on a real server |
 | `src/components/actions.tsx` | What a person may do with a report. The server decides, and this only shows it |
 
 ## Run and test
@@ -20,7 +21,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Rules
 
-- Whatever serves the built files must send the headers in `security-headers.ts`.
+- Whatever serves the built files must send the headers in `security-headers.ts`. `server.ts` does.
 - Everything under `untrusted` in a report is drawn as plain text. Never as HTML, and never as a link that a person can open without seeing where it leads.
 - The API is on the same address under `/api`. The app holds no token.
 - A page asks the API through `queries.ts`, so that one place knows how long an answer stays fresh.

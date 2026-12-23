@@ -1,0 +1,134 @@
+# A whole staging setup on one machine, with stand-ins for what is not ours: the
+# proxy, file storage, email and the service that alerts us. `bun deploy/test/run.ts`
+# makes the certificate and the images first. The passwords protect nothing.
+name: usetarsee-deploy-test
+
+x-ours: &ours
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["${CERTS}:/certs:ro"]
+
+x-env: &env
+  APP_ENV: staging
+  PUBLIC_URL: https://app.staging.test
+  NODE_EXTRA_CA_CERTS: /certs/ca.pem
+  HEARTBEAT_URL: https://alerts.staging.test/key
+  S3_ENDPOINT: https://files.staging.test
+  S3_BUCKET: files
+  S3_REGION: us-east-1
+  S3_ACCESS_KEY_ID: test
+  S3_SECRET_ACCESS_KEY: testtest
+
+services:
+  web:
+    <<: *ours
+    image: usetarsee-web:test
+    environment: *env
+
+  api:
+    <<: *ours
+    image: usetarsee-api:test
+    environment:
+      <<: *env
+      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
+      AUTH_SECRET: only-for-this-test-only-for-this-test
+      MAIL_FROM: usetarsee <hello@staging.test>
+      SMTP_URL: smtps://mail.staging.test:1025
+      MAIL_PER_DAY: "100"
+      TRUSTED_IP_HEADER: x-real-ip
+
+  worker:
+    <<: *ours
+    image: usetarsee-worker:test
+    environment: &worker
+      <<: *env
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
+      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
+      DATABASE_WORKER_URL: postgres://usetarsee_worker:worker@postgres:5432/usetarsee
+      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+
+  ops:
+    <<: *ours
+    image: usetarsee-ops:test
+    environment: &ops
+      <<: *env
+      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+      BACKUP_KEY: ${BACKUP_KEY}
+      BACKUP_S3_ENDPOINT: https://files.staging.test
+      BACKUP_S3_BUCKET: backups
+      BACKUP_S3_REGION: us-east-1
+      BACKUP_S3_ACCESS_KEY_ID: test
+      BACKUP_S3_SECRET_ACCESS_KEY: testtest
+      BACKUP_COPY_S3_ENDPOINT: https://files.staging.test
+      BACKUP_COPY_S3_BUCKET: copies
+      BACKUP_COPY_S3_REGION: us-east-1
+      BACKUP_COPY_S3_ACCESS_KEY_ID: test
+      BACKUP_COPY_S3_SECRET_ACCESS_KEY: testtest
+
+  # Only started by hand, for `restore`.
+  restore:
+    <<: *ours
+    image: usetarsee-ops:test
+    profiles: ["by-hand"]
+    environment:
+      <<: *ops
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/restored
+  migrate-restored:
+    <<: *ours
+    image: usetarsee-worker:test
+    profiles: ["by-hand"]
+    command: ["bun", "src/db/migrate.ts"]
+    environment:
+      <<: *worker
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/restored
+
+  # Looks at everything as a person, from the same network.
+  check:
+    <<: *ours
+    image: usetarsee-api:test
+    profiles: ["by-hand"]
+    command: ["bun", "check/check.ts"]
+    volumes: ["${CERTS}:/certs:ro", "./check.ts:/app/apps/api/check/check.ts:ro"]
+    environment:
+      <<: *env
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
+
+  postgres:
+    image: postgres:18-alpine
+    environment: { POSTGRES_PASSWORD: owner, POSTGRES_DB: usetarsee }
+    tmpfs: ["/var/lib/postgresql"]
+
+  proxy:
+    image: traefik:v3.6
+    command:
+      - --entrypoints.https.address=:443
+      - --providers.file.filename=/etc/routes.yml
+      - --ping=true
+    volumes: ["${CERTS}:/certs:ro", "./routes.yml:/etc/routes.yml:ro"]
+    networks:
+      default:
+        aliases: [app.staging.test, files.staging.test, alerts.staging.test]
+
+  files:
+    image: versity/versitygw:v1.12.0
+    command: ["--port", ":7070", "posix", "/data"]
+    environment: { ROOT_ACCESS_KEY: test, ROOT_SECRET_KEY: testtest }
+    tmpfs: ["/data"]
+
+  mail:
+    image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_TLS_CERT: /certs/server.pem
+      MP_SMTP_TLS_KEY: /certs/server.key
+      MP_SMTP_REQUIRE_TLS: "true"
+    volumes: ["${CERTS}:/certs:ro"]
+    networks:
+      default:
+        aliases: [mail.staging.test]
+
+  alerts:
+    image: oven/bun:1.4.5-alpine
+    command: ["bun", "/alerts.ts"]
+    volumes: ["./alerts.ts:/alerts.ts:ro"]

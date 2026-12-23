@@ -49,6 +49,7 @@ One TypeScript monorepo on Bun. Each folder has a README, so read it before you 
 | `apps/api` | API, worker and database | AGPL-3.0 |
 | `apps/web` | Web app | AGPL-3.0 |
 | `apps/extension` | Browser extension for Chrome and Firefox | AGPL-3.0 |
+| `deploy` | Images, a staging setup for tests, and the hosting guide | AGPL-3.0 |
 
 Code under Apache-2.0 must not import code under AGPL-3.0. A check enforces it.
 

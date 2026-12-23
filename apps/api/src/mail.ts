@@ -9,6 +9,9 @@ export interface Mail {
 }
 export type SendMail = (mail: Mail) => Promise<void>;
 
+/** The mail server says that this mailbox does not exist or takes no mail. */
+export const isRefusedAddress = (message: string) => /refused: 55[0-4]$/.test(message);
+
 /** Any SMTP server works. In development, mail lands in a folder instead. */
 export function createMailer(
   config: Pick<ApiConfig, "MAIL_FROM" | "SMTP_URL" | "MAIL_FOLDER">,
