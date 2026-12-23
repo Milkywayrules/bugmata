@@ -42,6 +42,38 @@ A verdict names the attempt that QA looked at, and is refused when a newer one e
 
 Each handover carries evidence from before and after the fix: a capture from our extension, attached images or video, or a reason why there is neither.
 
+## Sign in through the browser
+
+The CLI and the extension get their token the same way. It is the method for native apps ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252)) with PKCE ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636)).
+
+```mermaid
+sequenceDiagram
+  participant P as CLI or extension
+  participant W as Web app, /connect
+  participant A as API
+  P->>P: Make a secret code_verifier and a state
+  P->>W: Open /connect in the browser
+  W->>W: The person signs in, picks a project, presses Allow
+  W->>A: answerConnection
+  A-->>P: Browser goes to redirect_uri with code and state
+  P->>P: Is it the same state?
+  P->>A: finishConnection with code and code_verifier
+  A-->>P: Project token for 90 days
+```
+
+**The program** makes 32 random bytes for `code_verifier` and others for `state`, both as base64url. It opens `/connect` with `client`, `redirect_uri`, `state`, `code_challenge` (SHA-256 of the verifier, as base64url) and `name`. If the person refuses, the address comes back with `error=access_denied` and no code. Ignore an answer with another `state`.
+
+| | CLI | Extension |
+| --- | --- | --- |
+| `redirect_uri` | `http://127.0.0.1:<free port>/callback`, or `[::1]` | The answer of `identity.getRedirectURL()`. The server knows the allowed ones from `EXTENSION_REDIRECTS` |
+| Opens the page with | The default browser | `identity.launchWebAuthFlow` |
+| May | Read reports and work on them | Create reports |
+| Signs out with | `revokeThisToken` | `revokeThisToken` |
+
+**The page** shows which program asks, and says that `name` was written by the program. It sends nothing until the person presses a button, and it must not load inside a frame. When the server refuses the `redirect_uri`, it shows the error and never goes there.
+
+The CLI in a cloud session has no browser on the same machine. It takes a token that the person made in the web app. There is no code to type from another device, because such codes are easy to misuse for phishing ([RFC 10027](https://www.rfc-editor.org/rfc/rfc10027)).
+
 ## Changing the contract
 
 1. Change it in its own pull request, before the parts that use it, and tell their owners.
