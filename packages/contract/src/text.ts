@@ -16,6 +16,16 @@ export function visibleText(text: string): string {
   return text.replace(/\r\n?/g, "\n").replace(HIDDEN, "\ufffd").toWellFormed();
 }
 
+/** The same data as JSON, with hidden characters written as `\u202e` instead of left raw. */
+export function visibleJson(data: unknown): string {
+  return JSON.stringify(data, null, 2).replace(HIDDEN, (character) =>
+    Array.from(
+      { length: character.length },
+      (_, unit) => `\\u${character.charCodeAt(unit).toString(16).padStart(4, "0")}`,
+    ).join(""),
+  );
+}
+
 /** Cuts text to a number of characters and ends it with "…". Never splits an emoji. */
 export function cutText(text: string, limit: number): { text: string; truncated: boolean } {
   if (text.length <= limit) return { text, truncated: false };

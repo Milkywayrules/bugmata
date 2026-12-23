@@ -8,6 +8,7 @@ The one definition of what the extension, API, web app and CLI say to each other
 | `@usetarsee/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
 | `@usetarsee/contract/routes` | The route definitions behind `openapi.json` | API only |
 | `@usetarsee/contract/samples` | A small invented capture | tests, Storybook |
+| `@usetarsee/contract/text` | Text cleaning alone, without Zod | CLI |
 
 ## Two formats
 
