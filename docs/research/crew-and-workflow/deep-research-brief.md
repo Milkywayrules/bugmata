@@ -28,7 +28,7 @@ We tested the rest in a project thread on Claude Code 2.1.357:
 | Helper starts its own helper | No tool for it; the environment sets the depth to 1 |
 | Use an agent file added during the session | Not found; definitions load when a session starts |
 | Start a nested `claude -p` | Refused: not signed in inside the container |
-| Read planning statuses and issue types for this repository through REST | Works. Writing them is not tested |
+| Read planning statuses and issue types for this repository through REST | Works. Changing a status works too, tested after approval |
 | Read a user's GitHub Projects boards | Refused: only repository paths are allowed |
 
 ### Few agents, split by what they must know
@@ -130,7 +130,7 @@ Every one of the 32 sources was opened twice, by a research helper and by the le
 
 - Whether agent definitions from this repository load in new project threads. The documentation says so.
 - Whether hooks inside an account-level plugin run in project threads.
-- Whether our threads can set planning statuses, types and commit statuses.
+- Whether our threads can set commit statuses.
 - Whether release-please can write tags as `app@X.Y.Z`. Its documented default is `app-vX.Y.Z`.
 - The latest version numbers and the vulnerability histories of the memory tools. A helper read them on package and advisory pages, and the lead did not open those pages.
 - Any result for an owner who does not code with an all-Claude crew. We found no study.
