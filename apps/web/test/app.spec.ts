@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
@@ -201,6 +202,12 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
 test("a new person plays with the sample, and nothing reaches the server", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  const calls: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/api/") && !request.url().endsWith("/me"))
+      calls.push(request.url());
+  });
   await page.getByRole("link", { name: "Open the sample" }).click();
   await expect(page).toHaveTitle("Sample report · usetarsee");
   await page.setViewportSize({ width: 320, height: 700 });
@@ -208,11 +215,6 @@ test("a new person plays with the sample, and nothing reaches the server", async
   await expect(page.getByRole("dialog")).toBeHidden();
   await expectAccessible(page);
 
-  const calls: string[] = [];
-  page.on("request", (request) => {
-    if (request.url().includes("/api/") && !request.url().endsWith("/me"))
-      calls.push(request.url());
-  });
   await page.getByRole("button", { name: "Fix it myself" }).click();
   await expect(page.locator("#report-status")).toBeFocused();
   await page.getByRole("button", { name: "It's fixed" }).click();
@@ -246,9 +248,29 @@ test("Help starts the tour from any page, and Back leaves it", async ({ page }) 
   await page.goBack();
   await expect(page).toHaveURL(/\/projects\//);
   await expect(tour).toBeHidden();
+  await expect(help).toBeFocused();
 
+  // Both pages can hold the tour, so an open one must not go along.
   const { report } = await newReport(page);
   await page.goto(`/reports/${report.id}`);
+  await help.click();
+  await page.getByRole("menuitem", { name: "Open the sample" }).click();
+  await expect(page).toHaveURL(/\/sample$/);
+  await start();
+  await expect(tour).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/reports\//);
+  await expect(page.locator("#report-status")).toBeVisible();
+  await expect(tour).toBeHidden();
+
+  await page.goto("/reports/rep_unknown");
+  await expect(page.getByRole("heading", { name: "There is nothing here" })).toBeVisible();
+  await start();
+  await expect(page).toHaveURL(/\/sample$/);
+  await expect(tour).toBeVisible();
+
+  await page.goto(`/reports/${report.id}`);
+  await expect(page.locator("#report-status")).toBeVisible();
   await start();
   for (let step = 1; step < 4; step++) {
     await expect(tour).toContainText(`${step} of 4`);
@@ -273,5 +295,106 @@ test("the timeline and the events show one moment, also past the first page", as
   await events.last().click();
   await expect(events.last()).toHaveAttribute("aria-current", "true");
   await expect(events.first()).not.toHaveAttribute("aria-current", "true");
+  await expect(events.last()).toBeInViewport();
+  await page.locator("[data-tour=timeline] input").focus();
+  await page.keyboard.press("Home");
+  await expect(events.first()).toBeInViewport();
   await expectAccessible(page);
+});
+
+test("the video, the timeline and the events stay in step", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  // 20 seconds of grey, that start 6 seconds into the capture.
+  const bytes = await readFile(new URL("blank.webm", import.meta.url));
+  const video = { kind: "video", media_type: "video/webm", bytes: bytes.length, surface: "tab" };
+  const step = { action: "click", role: "button" };
+  const { report, uploads } = await newReport(page, "With a video", {
+    duration_ms: 30_000,
+    not_captured: [],
+    steps: [1000, 12_000, 28_000].map((t_ms) => ({ ...step, t_ms, name: `At ${t_ms}` })),
+    network: [],
+    logs: [],
+    assets: [
+      { ...video, started_ms: 6000, duration_ms: 20_000, microphone: false, page_sound: false },
+    ],
+  });
+  const upload = uploads[0]!;
+  await fetch(upload.url, { method: upload.method, headers: upload.headers, body: bytes });
+  await api.completeAsset(upload.asset_id, { client: clientOf(page) });
+
+  // The first link is too old, so the page has to ask for a second one.
+  let links = 0;
+  await page.route("**/link", async (route) => {
+    const response = await route.fetch();
+    const link = (await response.json()) as Awaited<ReturnType<typeof api.getAssetLink>>;
+    links += 1;
+    if (links === 1) link.expires_at = new Date(0).toISOString();
+    else link.url += `#${links}`;
+    await route.fulfill({ response, json: link });
+  });
+  const held = Promise.withResolvers<void>();
+  await page.route(`${new URL(upload.url).origin}/**`, async (route) => {
+    await held.promise;
+    await route.continue();
+  });
+
+  await page.goto(`/reports/${report.id}`);
+  const player = page.locator("video");
+  const slider = page.locator("[data-tour=timeline] input");
+  const seconds = () => player.evaluate((element: HTMLVideoElement) => element.currentTime);
+  const choose = (at: number) => page.getByRole("button", { name: `"At ${at}"` }).click();
+  const expectAt = async (atMs: number, videoAt: number) => {
+    await expect.poll(seconds).toBeCloseTo(videoAt, 1);
+    // Long enough for the player to answer with its own position.
+    await page.waitForTimeout(300);
+    await expect(slider).toHaveValue(String(atMs));
+    await expect(page.locator("[aria-current=true]")).toContainText(`At ${atMs}`);
+  };
+  await expect(player).toBeVisible();
+  await choose(12_000);
+  held.resolve();
+  await expectAt(12_000, 6);
+
+  await player.dispatchEvent("error");
+  await expect.poll(() => links).toBe(2);
+  await expectAt(12_000, 6);
+  await choose(1000);
+  await expectAt(1000, 0);
+  await choose(28_000);
+  await expectAt(28_000, 20);
+
+  await player.evaluate((element: HTMLVideoElement) => (element.currentTime = 6.5));
+  await expect(slider).toHaveValue("12500");
+});
+
+test("a refusal says why, and the focus stays on the page", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const { act, fix } = await newFixer(page, report.id);
+  const status = page.locator("#report-status");
+  await page.goto(`/reports/${report.id}`);
+  const accept = page.getByRole("button", { name: "Fix it myself" });
+  await expect(accept).toBeVisible();
+  await fix("Someone was faster");
+  await accept.press("Enter");
+  await expect(page.locator("[data-slot=toast]")).toContainText("That did not work");
+  await expect(page.getByRole("alert")).toContainText("not possible now");
+  await expect(accept).toBeHidden();
+  await expect(status).toBeFocused();
+
+  await page.getByRole("button", { name: "Still broken" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
+  await dialog.getByLabel("What did you see?").fill("Same total");
+  const answer = { action: "still_broken", attempt: 1, note: "No" } as const;
+  await api.actOnReport(report.id, answer, { client: clientOf(page) });
+  await act({ action: "accept" });
+  const submit = dialog.getByRole("button", { name: "Still broken" });
+  await submit.press("Enter");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(submit).toBeFocused();
+  await expect(status).toContainText("Being fixed");
+  await page.keyboard.press("Escape");
+  await expect(status).toBeFocused();
 });

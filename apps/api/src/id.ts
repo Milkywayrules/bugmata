@@ -1,4 +1,4 @@
-type Prefix = "per" | "wsp" | "prj" | "rep" | "cap" | "ast" | "att" | "evt" | "tok" | "row";
+type Prefix = "per" | "wsp" | "prj" | "rep" | "cap" | "ast" | "att" | "evt" | "tok" | "inv" | "row";
 
 /** Ids sort by creation time (UUIDv7) and say what they belong to. */
 export function newId(prefix: Prefix, now = Date.now()): string {

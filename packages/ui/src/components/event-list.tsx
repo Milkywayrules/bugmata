@@ -27,9 +27,10 @@ export function EventList({
         const { icon: Icon, label } = KIND[moment.kind];
         return (
           // A long recording has thousands of lines. The browser skips the ones out of view.
+          // Without shrink-0 those have no height in a list that scrolls, and it jumps.
           <li
             key={moment.key}
-            className="[contain-intrinsic-size:auto_3rem] [content-visibility:auto]"
+            className="shrink-0 [contain-intrinsic-size:auto_3rem] [content-visibility:auto]"
           >
             <button
               type="button"

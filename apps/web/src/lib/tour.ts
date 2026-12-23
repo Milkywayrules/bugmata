@@ -5,14 +5,16 @@ let open = false;
 let offered = true;
 const listeners = new Set<() => void>();
 
-function set(next: boolean): void {
-  if (open === next) return;
+function set(next: boolean): boolean {
+  if (open === next) return false;
   open = next;
   for (const listener of listeners) listener();
+  return true;
 }
 
 /** Call it from a click, never by itself. */
 export const openTour = () => set(true);
+/** Says whether a tour was open. */
 export const closeTour = () => set(false);
 
 export const useTourOpen = () =>

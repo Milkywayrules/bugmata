@@ -63,19 +63,22 @@ export interface Session {
   run: <T>(work: (tx: Transaction) => Promise<T>) => Promise<T>;
 }
 
+type WithActor = { get: (key: "findActor") => AppEnv["Variables"]["findActor"] };
+
+export async function requireActor(c: WithActor): Promise<Actor> {
+  const actor = await c.get("findActor")();
+  if (!actor) throw new Failure("not_signed_in", "Sign in, or send a token that still works.");
+  return actor;
+}
+
 type Need = "person" | TokenScope | readonly TokenScope[];
 
 /**
  * The one door to the data. Say what the route needs: `person` for signed-in
  * people only, or the scopes of which a token must have at least one.
  */
-export async function enter(
-  c: { get: (key: "findActor") => AppEnv["Variables"]["findActor"] },
-  db: Database,
-  need: Need,
-): Promise<Session> {
-  const actor = await c.get("findActor")();
-  if (!actor) throw new Failure("not_signed_in", "Sign in, or send a token that still works.");
+export async function enter(c: WithActor, db: Database, need: Need): Promise<Session> {
+  const actor = await requireActor(c);
   if (actor.token) {
     if (need === "person") {
       throw new Failure("not_allowed", "Only a person signed in to the web app can do this.");

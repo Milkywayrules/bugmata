@@ -49,6 +49,7 @@ export function ReportView({
     id === meId
       ? "you"
       : untrusted.people.find((person) => person.id === id)?.name || "someone without a name";
+  const nameAtStart = (id: string) => (id === meId ? "You" : nameOf(id));
   const latest = attempts.at(-1);
 
   return (
@@ -91,7 +92,7 @@ export function ReportView({
                   </p>
                 )}
                 {report.status === "open" && report.previous_fixer && !report.blocked && (
-                  <p>{fixText.previousFixer(nameOf(report.previous_fixer))}</p>
+                  <p>{fixText.previousFixer(nameAtStart(report.previous_fixer))}</p>
                 )}
                 {fixActions}
               </CardContent>
@@ -104,7 +105,7 @@ export function ReportView({
             <CardContent className="space-y-3">
               {proposal && (
                 <p className="wrap-anywhere">
-                  {nameOf(proposal.by)} proposes to close this report as{" "}
+                  {nameAtStart(proposal.by)} asked to close this report.{" "}
                   {closeReasonText[proposal.reason]}: {proposal.note}
                 </p>
               )}
@@ -127,7 +128,9 @@ export function ReportView({
         </div>
         <div className="grid min-w-0 gap-6">
           <Details data={data} />
-          {attempts.length > 0 && <Attempts attempts={attempts} nameOf={nameOf} />}
+          {attempts.length > 0 && (
+            <Attempts attempts={attempts} nameOf={nameOf} nameAtStart={nameAtStart} />
+          )}
         </div>
       </div>
 
@@ -195,9 +198,11 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
 function Attempts({
   attempts,
   nameOf,
+  nameAtStart,
 }: {
   attempts: Report["untrusted"]["attempts"];
   nameOf: (id: string) => string;
+  nameAtStart: (id: string) => string;
 }) {
   return (
     <Card>
@@ -215,7 +220,7 @@ function Attempts({
               <p>{attempt.handover.note}</p>
               {attempt.verdict && (
                 <p className="text-muted-foreground">
-                  {nameOf(attempt.verdict.by)}: {words(attempt.verdict.result)}
+                  {nameAtStart(attempt.verdict.by)}: {words(attempt.verdict.result)}
                   {attempt.verdict.note && `, ${attempt.verdict.note}`}
                 </p>
               )}

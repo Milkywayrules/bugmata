@@ -1,12 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  createFileRoute,
-  Link,
-  Outlet,
-  redirect,
-  useMatches,
-  useRouter,
-} from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import {
@@ -17,7 +10,7 @@ import {
 } from "@usetarsee/ui/dropdown-menu";
 import { emptyText } from "@usetarsee/ui/text";
 import { ChevronDown, LogOut } from "lucide-react";
-import { useEffect } from "react";
+import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
@@ -37,6 +30,7 @@ export const Route = createFileRoute("/_app")({
 function Shell() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
+  const help = useRef<HTMLButtonElement>(null);
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => router.navigate({ to: "/sign-in" }),
@@ -50,11 +44,23 @@ function Shell() {
     if (changed) location.reload();
   }, [changed]);
 
-  // A tour that is open must not wait on the next page.
-  useEffect(
-    () => router.subscribe("onBeforeNavigate", ({ pathChanged }) => pathChanged && closeTour()),
-    [router],
-  );
+  // A tour that is open must not wait on the next page. Its page is gone by then,
+  // so the focus goes back to Help from here.
+  useEffect(() => {
+    let left = false;
+    const stop = [
+      router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
+        if (pathChanged) left = closeTour();
+      }),
+      router.subscribe("onRendered", () => {
+        if (left && document.activeElement === document.body) help.current?.focus();
+        left = false;
+      }),
+    ];
+    return () => {
+      for (const unsubscribe of stop) unsubscribe();
+    };
+  }, [router]);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -81,7 +87,7 @@ function Shell() {
             )),
           )}
         </nav>
-        <Help />
+        <Help ref={help} />
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>
             <span className="max-w-48 truncate">{me.person.name || me.person.email}</span>
@@ -108,24 +114,19 @@ function Shell() {
   );
 }
 
-function Help() {
+function Help({ ref }: { ref: Ref<HTMLButtonElement> }) {
   const router = useRouter();
-  const onReport = useMatches({
-    select: (matches) =>
-      matches.some(
-        ({ routeId }) => routeId === "/_app/reports/$reportId" || routeId === "/_app/sample",
-      ),
-  });
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger data-help render={<Button variant="ghost" />}>
+      <DropdownMenuTrigger ref={ref} data-help render={<Button variant="ghost" />}>
         Help
         <ChevronDown aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuItem
           onClick={async () => {
-            if (!onReport) await router.navigate({ to: "/sample" });
+            // A report that did not load has nothing to point at either.
+            if (!document.querySelector("[data-tour]")) await router.navigate({ to: "/sample" });
             openTour();
           }}
         >

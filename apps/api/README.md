@@ -32,8 +32,34 @@ flowchart LR
 
 ## Settings
 
-`src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `usetarsee_app` and the worker as `usetarsee_worker`. `TRUSTED_IP_HEADER` names the header in which our proxy puts the one address of the caller. Without it there is no limit on sign-in attempts, so a real server refuses to start. `bun run migrate` creates both roles from the passwords in their addresses.
+`src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `usetarsee_app` and the worker as `usetarsee_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
+
+## Limits
+
+`src/limits.ts` holds every limit for a person or an address. The counters live in PostgreSQL, so they also hold with several API servers.
+
+`TRUSTED_IP_HEADER` names the header in which your proxy puts the caller's address, such as `x-real-ip`. The proxy must overwrite what the caller sends. Staging and production do not start without it, and send no code when it holds no address or more than one. Otherwise one caller could use up all sign-in emails.
+
+Set `MAIL_PER_DAY` when your mail provider has a daily limit. Invitations stop at 70% of it, so that people can still sign in, and the log then says `mail-limit-near`.
+
+## Who may do what in a workspace
+
+| | Owner | Admin | Member |
+| --- | --- | --- | --- |
+| Rename it, add projects | Yes | Yes | No |
+| Invite, change or remove a member | Yes | Yes | No |
+| Invite, change or remove an admin or owner | Yes | No | No |
+| Leave | When another owner stays | Yes | Yes |
+| Delete a report | Yes | Yes | Only their own |
+
+An invitation belongs to an email address and lasts seven days. Whoever signs in with that address can accept it, so the link in the email holds no secret. It is gone when its sender loses the right to invite. When no email can go out, `email_sent` is false and the invitation still waits for that person behind the sign-in.
+
+The reports of a removed member stay with them until an owner or admin hands them back.
+
+A deleted report is hidden at once. The worker removes it and its files within two hours, because an upload that was already allowed can still be on its way.
+
+The CLI and the extension sign in [through the browser](../../packages/contract/README.md#sign-in-through-the-browser). `EXTENSION_REDIRECTS` lists the addresses of our extensions. Without it, only the CLI can sign in this way.
 
 ## Not here yet
 
-Invitations, roles that a person can change, deleting a report by hand, a limit on emails for each address and on reports for each person, and sign-in through the browser for the CLI and the extension.
+Moving a project to another workspace, deleting a workspace or an account, plans, and sign-in with Google or GitHub.

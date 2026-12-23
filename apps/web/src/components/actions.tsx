@@ -14,7 +14,7 @@ import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { actionText, closeReasonText, confirmText, doneText } from "@usetarsee/ui/text";
 import { Textarea } from "@usetarsee/ui/textarea";
 import { toast } from "@usetarsee/ui/toast";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { findStatus } from "./report-view.tsx";
 
 type Name = Action["action"];
@@ -47,7 +47,11 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
   const client = useQueryClient();
   // Holds the attempt that was on screen when the form opened. The report behind
   // it can change, and a verdict must not land on an attempt that QA did not see.
-  const [asking, setAsking] = useState<{ name: Name; attempt: number | undefined }>();
+  const [asking, setAsking] = useState<{
+    name: Name;
+    attempt: number | undefined;
+    opener: HTMLElement;
+  }>();
   const attempt = report.untrusted.attempts.at(-1)?.number;
   const done = useRef(false);
   const act = useMutation({
@@ -65,6 +69,13 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
       findStatus()?.focus();
       toast.add({ title: doneText[action] });
     },
+    onError: (error, { action }) => {
+      // The card around the buttons can go away when the report loads again, and
+      // a message in it would go too. QA's card stays, and so does its form.
+      if (!asking || action === "hand_back") {
+        toast.add({ title: "That did not work", description: error.message, priority: "high" });
+      }
+    },
     // Also after a refusal, because it often means that someone was faster.
     onSettled: () =>
       Promise.all([
@@ -81,6 +92,15 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
   const names = report.report.possible_actions.filter((name) => LOOK[name] && only.includes(name));
   const look = asking && LOOK[asking.name];
 
+  // After an action, somebody else's change can take the button away as well.
+  const acted = !act.isIdle;
+  useEffect(() => () => {
+    if (acted && document.activeElement === document.body) {
+      findStatus()?.focus({ preventScroll: true });
+    }
+  });
+
+  if (names.length === 0 && !asking) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -91,9 +111,9 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
             disabled={act.isPending}
             // Keeps the focus here when the server refuses.
             focusableWhenDisabled
-            onClick={() => {
+            onClick={(event) => {
               act.reset();
-              if (LOOK[name]?.ask) setAsking({ name, attempt });
+              if (LOOK[name]?.ask) setAsking({ name, attempt, opener: event.currentTarget });
               else run(name, attempt);
             }}
           >
@@ -101,11 +121,6 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
           </Button>
         ))}
       </div>
-      {act.isError && !asking && (
-        <Alert variant="destructive">
-          <AlertDescription>{act.error.message}</AlertDescription>
-        </Alert>
-      )}
       <Dialog open={asking !== undefined} onOpenChange={(open) => !open && setAsking(undefined)}>
         {asking && look && (
           <ReasonForm
@@ -117,7 +132,9 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
                 : actionText[asking.name]
             }
             proposed={report.untrusted.close_proposal?.reason}
-            focusAfter={() => (done.current && findStatus()) || true}
+            focusAfter={() =>
+              ((done.current || !asking.opener.isConnected) && findStatus()) || true
+            }
             pending={act.isPending}
             error={act.error?.message}
             onSubmit={(note, reason) =>
@@ -197,7 +214,7 @@ function ReasonForm({
           </Alert>
         )}
         <DialogFooter>
-          <Button type="submit" disabled={pending}>
+          <Button type="submit" disabled={pending} focusableWhenDisabled>
             {label}
           </Button>
         </DialogFooter>
