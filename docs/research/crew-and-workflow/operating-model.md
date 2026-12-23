@@ -272,6 +272,8 @@ A change is **risky** when it touches sign-in, permissions, captured data, payme
 
 A review is one fresh pair of eyes, not proof. In the study we rely on, one pass missed almost half of the planted errors. Tests and Nara's check on staging are separate gates for that reason.
 
+An edit after the last review round, even one sentence, is read by a reviewer before the merge. Only that edit is read.
+
 All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. CI is the only real gate, once the protection in section 8 is on. A pull request can still change the checks themselves, so changes to `scripts/` and `.github/` count as risky.
 
 ### Release
