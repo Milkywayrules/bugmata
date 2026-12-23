@@ -2,54 +2,210 @@
  * Everything the loop test does with usetarsee itself goes through this file,
  * so the test does not change when a screen or a command does.
  */
+import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import type { Handover } from "@usetarsee/contract";
-import type { WebDriver } from "selenium-webdriver";
-import type { BrowserName, Extension } from "./browsers.ts";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import type { Handover, LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract";
+import * as api from "@usetarsee/contract/client";
+import { By, until, type WebDriver } from "selenium-webdriver";
+import { button } from "./browsers.ts";
 import type { FullReport } from "./report-check.ts";
 
-export type Product = {
-  extension(browser: BrowserName): Promise<Extension>;
-  /** Signs a QA person in, in the web app and in the extension. */
-  signIn(driver: WebDriver): Promise<void>;
-  /** Presses Start in the extension while the page under test is open. */
-  startCapture(driver: WebDriver): Promise<void>;
-  /** Fills in the form, checks the preview and presses Submit. Returns the report's id. */
-  submit(
-    driver: WebDriver,
-    words: { title: string; expected: string; actual: string },
-  ): Promise<string>;
+const PORT = 4607;
+const server = `http://localhost:${PORT}`;
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const cli = join(root, "packages/cli/dist/cli.js");
+
+/** What a QA person gets by signing in. */
+export type Person = {
+  projectId: string;
+  /** May only create reports, like the extension. */
+  sender: api.ClientSettings;
   /** Reads through the CLI. `everything` is the raw text of all its answers about this report. */
   read(id: string): Promise<FullReport & { everything: string }>;
-  /** Accepts and hands over through the CLI, as an AI working for a member. */
+  /** Accepts and hands over through the CLI, as an AI working for this person. */
   accept(id: string): Promise<void>;
   handOver(id: string, handover: Handover): Promise<void>;
-  /** Tries to confirm with the AI's token. Returns whether the server allowed it. */
-  confirmAsAi(id: string): Promise<boolean>;
-  /** The confirm screen, used by the QA person. */
-  stillBroken(driver: WebDriver, id: string, note: string): Promise<void>;
-  confirm(driver: WebDriver, id: string): Promise<void>;
+  /** Tries to confirm with the AI's token. Returns the refusal, or undefined when it worked. */
+  confirmAsAi(id: string, attempt: number): Promise<string | undefined>;
+  /** The verdict buttons in the web app. */
+  stillBroken(id: string, attempt: number, note: string): Promise<void>;
+  confirm(id: string): Promise<void>;
+};
+
+export type Product = {
+  signIn(driver: WebDriver): Promise<Person>;
   stop(): Promise<void>;
 };
 
-const parts = {
-  "report format": "packages/contract",
-  extension: "apps/extension",
-  server: "apps/api",
-  "report screens": "apps/web",
-  CLI: "packages/cli",
-};
+const healthy = () =>
+  fetch(`${server}/api/health`).then(
+    (answer) => answer.ok,
+    () => false,
+  );
 
-/** Why the loop cannot run yet, or undefined when it can. */
-export function notReady(): string | undefined {
-  const root = new URL("../../../", import.meta.url);
-  const absent = Object.entries(parts)
-    .filter(([, path]) => !existsSync(new URL(path, root)))
-    .map(([name]) => name);
-  if (absent.length) return `these parts do not exist yet: ${absent.join(", ")}`;
-  return "the steps in apps/practice/test/product.ts are not written yet";
+/** Starts the built web app, the API and an empty database. */
+export async function startProduct(): Promise<Product> {
+  for (const path of ["apps/web/dist/index.html", "packages/cli/dist/cli.js"]) {
+    if (!existsSync(join(root, path))) throw new Error(`${path} is missing. Run: bun run build`);
+  }
+  const folder = await mkdtemp(join(tmpdir(), "usetarsee-loop-"));
+  const running = spawn("bun", [fileURLToPath(new URL("serve.ts", import.meta.url))], {
+    env: { ...process.env, LOOP_PORT: String(PORT), LOOP_MAIL: folder },
+    stdio: ["ignore", "ignore", "pipe"],
+  });
+  let problems = "";
+  running.stderr.on("data", (text) => (problems += text));
+  const exited = new Promise<void>((resolve) => running.once("exit", () => resolve()));
+
+  for (let tries = 0; !(await healthy()); tries++) {
+    if (running.exitCode !== null || tries > 150) {
+      running.kill();
+      throw new Error(`usetarsee did not start. Run: bun scripts/dev-services.ts\n${problems}`);
+    }
+    await wait(200);
+  }
+
+  return {
+    signIn: (driver) => signIn(driver, folder),
+    async stop() {
+      running.kill("SIGTERM");
+      await exited;
+      await rm(folder, { recursive: true, force: true });
+    },
+  };
 }
 
-export async function startProduct(): Promise<Product> {
-  throw new Error(notReady());
+async function signIn(driver: WebDriver, folder: string): Promise<Person> {
+  const email = `${crypto.randomUUID()}@example.test`;
+  const find = (locator: By) => driver.wait(until.elementLocated(locator), 10_000);
+  await driver.get(`${server}/sign-in`);
+  await find(By.id("email")).sendKeys(email);
+  await driver.findElement(button("Send me a code")).click();
+  const code = await find(By.id("code"));
+  const mail = await readFile(join(folder, `${encodeURIComponent(email)}.json`), "utf8");
+  await code.sendKeys(/\d{6}/.exec(JSON.parse(mail).text)![0]);
+  await driver.findElement(button("Sign in")).click();
+  await find(By.css("nav[aria-label=Projects]"));
+
+  const cookies = await driver.manage().getCookies();
+  const cookie = cookies.map(({ name, value }) => `${name}=${value}`).join("; ");
+  const asPerson: api.ClientSettings = {
+    server,
+    fetch: (url, init) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", cookie);
+      headers.set("origin", server);
+      return fetch(url, { ...init, headers });
+    },
+  };
+  const me = await api.getMe({ client: asPerson });
+  const projectId = me.workspaces[0]!.projects[0]!.id;
+  const tokenFor = async (scopes: api.CreateTokenBody["scopes"]) =>
+    (await api.createToken(projectId, { name: "Loop test", scopes }, { client: asPerson })).secret;
+  const agent = await tokenFor(["reports:read", "reports:work"]);
+
+  const run = async (...args: string[]) => {
+    const { stdout } = await promisify(execFile)(process.execPath, [cli, ...args], {
+      // Only these, so that a sign-in on this machine is never used.
+      env: { HOME: folder, USETARSEE_SERVER: server, USETARSEE_TOKEN: agent },
+      maxBuffer: 50_000_000,
+    });
+    return stdout;
+  };
+
+  const openReport = async (id: string) => {
+    await driver.get(`${server}/reports/${id}`);
+    await find(By.id("report-status"));
+  };
+  const waitForStatus = (id: string, status: string) =>
+    driver.wait(
+      async () =>
+        (await api.getReport(id, undefined, { client: asPerson })).report.status === status,
+      10_000,
+      `the report did not become ${status}`,
+    );
+
+  return {
+    projectId,
+    sender: { server, token: await tokenFor(["reports:create"]) },
+    async read(reportId) {
+      const answers = [await run("report", "show", reportId, "--json")];
+      const list = async <T>(name: string): Promise<T[]> => {
+        const entries: T[] = [];
+        let after: string | null = null;
+        do {
+          const answer = await run(
+            "report",
+            name,
+            reportId,
+            "--json",
+            ...(after ? ["--after", after] : []),
+          );
+          answers.push(answer);
+          const page = JSON.parse(answer);
+          entries.push(...page.untrusted.entries);
+          after = page.next_cursor;
+        } while (after);
+        return entries;
+      };
+      return {
+        report: JSON.parse(answers[0]!) as Report,
+        steps: await list<Step>("steps"),
+        network: await list<NetworkRequest>("requests"),
+        logs: await list<LogEntry>("logs"),
+        everything: answers.join("\n"),
+      };
+    },
+    async accept(reportId) {
+      await run("report", "accept", reportId);
+    },
+    async handOver(reportId, { commit, test_url, note, before, after }) {
+      if (before.kind !== "none" || after.kind !== "none") throw new Error("Not needed yet");
+      await run(
+        "report",
+        "hand-over",
+        reportId,
+        "--note",
+        note,
+        ...(commit ? ["--commit", commit] : []),
+        ...(test_url ? ["--test-url", test_url] : []),
+        "--without-before",
+        before.reason,
+        "--without-after",
+        after.reason,
+      );
+    },
+    async confirmAsAi(reportId, attempt) {
+      try {
+        const client = { server, token: agent };
+        await api.actOnReport(reportId, { action: "confirm", attempt }, { client });
+        return undefined;
+      } catch (error) {
+        if (error instanceof api.ApiError) return error.code;
+        throw error;
+      }
+    },
+    async stillBroken(reportId, attempt, note) {
+      await openReport(reportId);
+      await find(button("Still broken")).click();
+      const dialog = await find(By.css("[role=dialog]"));
+      await driver.wait(until.elementIsVisible(dialog), 5_000);
+      const title = await dialog.findElement(By.css("h2")).getText();
+      if (title !== `Still broken: attempt ${attempt}`) throw new Error(`The form says: ${title}`);
+      await dialog.findElement(By.css("textarea")).sendKeys(note);
+      await dialog.findElement(By.css("button[type=submit]")).click();
+      await waitForStatus(reportId, "open");
+    },
+    async confirm(reportId) {
+      await openReport(reportId);
+      await find(button("It's fixed")).click();
+      await waitForStatus(reportId, "confirmed");
+    },
+  };
 }

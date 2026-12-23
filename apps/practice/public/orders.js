@@ -66,9 +66,11 @@ function route() {
 
 find("#refund").addEventListener("click", async () => {
   if (isFixed("double-refund")) find("#refund").disabled = true;
-  const { id } = shownOrder();
-  const { refunds } = JSON.parse((await request("POST", "/api/orders/refund", { id })).text);
-  say(refunds === 1 ? "1 refund was sent." : `${refunds} refunds were sent.`);
+  const order = shownOrder();
+  const answer = await request("POST", "/api/orders/refund", { id: order.id });
+  // Two answers can arrive in either order, so the count never goes down.
+  order.refunds = Math.max(order.refunds, JSON.parse(answer.text).refunds);
+  say(order.refunds === 1 ? "1 refund was sent." : `${order.refunds} refunds were sent.`);
 });
 if (isFixed("enter-loses-note")) {
   find("#note-form").addEventListener("submit", async (event) => {

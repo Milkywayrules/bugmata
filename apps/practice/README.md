@@ -44,10 +44,12 @@ Run `bun install` in the root of the repository first.
 | Command | What it shows |
 | --- | --- |
 | `bun run test` | The server works, and the report checks catch bad reports |
-| `bun run test:browsers` | In Chrome and Firefox, each bug happens, disappears when it is fixed, and stays when only the others are fixed |
-| `bun run test:loop` | The whole product: capture, accept, reject a bad fix, confirm a good one, and no leaks |
+| `bun run test:browser` | In Chrome and Firefox, each bug happens, disappears when it is fixed, and stays when only the others are fixed. Then it runs the loop test |
+| `bun run test:loop` | The whole product: report, accept, reject a bad fix, confirm a good one |
 
-**The loop test cannot run yet.** It is skipped until the extension, server, report screens and CLI exist, and its steps in [product.ts](test/product.ts) are written. The test itself has never run, so expect to adjust it. A release sets `LOOP_REQUIRED=1`, which turns the skip into a failure. Once the parts exist, a missing browser fails in CI too.
+The loop test needs `bun scripts/dev-services.ts` and `bun run build` in the root first. It runs the real server, web app and CLI on ports 4607 and 4608, with a new database each time.
+
+**The loop does not record anything yet**, because the extension cannot record. A stand-in sends a made-up capture instead. That shows that a report survives the server and the CLI, and that all steps up to confirm work. It shows nothing about recording, or about secrets staying out of a recording. The same tests for our own recorder are written but skipped, and have never run. When the extension can record, write its steps in [recorder.ts](test/recorder.ts). A release sets `LOOP_REQUIRED=1`, which turns that skip into a failure.
 
 The browser tests need Chrome for Testing or Chromium, Firefox, `chromedriver` and `geckodriver`. Branded Chrome cannot load an extension this way. When they are not on the `PATH`, set `CHROME_BIN`, `CHROMEDRIVER_BIN`, `FIREFOX_BIN` and `GECKODRIVER_BIN`. In CI a missing browser is a failure. We use Selenium and not Playwright here, because Playwright cannot load an extension in Firefox. They run on Node, because Selenium did not start under Bun 1.4.5 in our container.
 
