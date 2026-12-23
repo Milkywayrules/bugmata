@@ -24,7 +24,7 @@ flowchart LR
 5. Open a pull request and fill in the template.
 6. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.
 
-The captain owns pull requests. The owner sees one only when it is escalated.
+The captain owns pull requests. The crew [merges its own reviewed work](docs/decisions/2026-12-23-crew-merges-reviewed-work.md), and the owner sees a pull request only when it is escalated.
 
 ## Commit messages
 

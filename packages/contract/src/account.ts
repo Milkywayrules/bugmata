@@ -1,9 +1,18 @@
 import { z } from "zod";
+import { writtenText } from "./capture.ts";
 import { memberIdSchema } from "./report.ts";
 
 export const workspaceRoleSchema = z
   .enum(["owner", "admin", "member"])
   .meta({ id: "WorkspaceRole" });
+
+/** Nobody is invited as an owner. An owner can make a member one afterwards. */
+export const invitedRoleSchema = workspaceRoleSchema.exclude(["owner"]).meta({ id: "InvitedRole" });
+
+/** One line that people type as a name. */
+export const nameSchema = writtenText(100)
+  .transform((text) => text.replace(/\s+/g, " ").trim())
+  .pipe(z.string().min(1));
 
 export const memberSchema = z
   .object({
@@ -62,3 +71,82 @@ export const accessTokenSchema = z
   })
   .meta({ id: "AccessToken" });
 export type AccessToken = z.output<typeof accessTokenSchema>;
+
+/** Only someone signed in with this exact email address can accept it. */
+export const invitationSchema = z
+  .object({
+    id: z.string(),
+    email: z.string(),
+    role: invitedRoleSchema,
+    is_qa: z.boolean(),
+    invited_by: memberIdSchema,
+    created_at: z.iso.datetime(),
+    expires_at: z.iso.datetime(),
+  })
+  .meta({ id: "Invitation" });
+export type Invitation = z.output<typeof invitationSchema>;
+
+export const receivedInvitationSchema = z
+  .object({
+    id: z.string(),
+    role: invitedRoleSchema,
+    is_qa: z.boolean(),
+    expires_at: z.iso.datetime(),
+    untrusted: z
+      .object({
+        workspace: z.string(),
+        invited_by: z.object({ name: z.string(), email: z.string() }),
+      })
+      .describe("Chosen by people whom this person may not know"),
+  })
+  .meta({ id: "ReceivedInvitation" });
+
+export const connectionClientSchema = z.enum(["cli", "extension"]).meta({
+  id: "ConnectionClient",
+  description: "Decides the scopes: see CONNECTION_SCOPES",
+});
+export type ConnectionClient = z.output<typeof connectionClientSchema>;
+
+/** What each program may do after sign-in through the browser. It cannot ask for more. */
+export const CONNECTION_SCOPES: Record<ConnectionClient, readonly TokenScope[]> = {
+  cli: ["reports:read", "reports:work"],
+  extension: ["reports:create"],
+};
+
+const base64url = (characters: number) =>
+  z
+    .string()
+    .length(characters)
+    .regex(/^[\w-]+$/);
+
+const askingProgram = {
+  client: connectionClientSchema,
+  redirect_uri: z.string().max(300).describe("Copied from the address of the page"),
+  state: z.string().min(16).max(200).describe("Copied from the address of the page"),
+};
+
+/** The answer of a person on the page /connect. */
+export const connectionAnswerSchema = z
+  .discriminatedUnion("answer", [
+    z.object({
+      answer: z.literal("allow"),
+      ...askingProgram,
+      code_challenge: base64url(43).describe("SHA-256 of the code_verifier, as base64url"),
+      name: nameSchema.describe("Shown in the list of tokens, such as CLI on my-laptop"),
+      project_id: z.string().min(1).max(64),
+    }),
+    z.object({ answer: z.literal("deny"), ...askingProgram }),
+  ])
+  .meta({ id: "ConnectionAnswer" });
+
+export const connectionCodeSchema = z
+  .object({
+    code: base64url(43),
+    code_verifier: z
+      .string()
+      .min(43)
+      .max(128)
+      .regex(/^[\w.~-]+$/),
+    redirect_uri: z.string().max(300),
+  })
+  .meta({ id: "ConnectionCode" });

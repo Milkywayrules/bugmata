@@ -2,10 +2,17 @@ import { createRoute } from "@hono/zod-openapi";
 import { z } from "zod";
 import {
   accessTokenSchema,
+  connectionAnswerSchema,
+  connectionCodeSchema,
+  invitationSchema,
+  invitedRoleSchema,
   memberSchema,
   meSchema,
+  nameSchema,
   projectSchema,
+  receivedInvitationSchema,
   tokenScopeSchema,
+  workspaceRoleSchema,
 } from "./account.ts";
 import {
   captureSchema,
@@ -40,6 +47,7 @@ const params = <T extends z.ZodRawShape>(shape: T) => z.object(shape);
 type Security = Record<string, string[]>[];
 const signedIn: Security = [{ session: [] }, { token: [] }];
 const sessionOnly: Security = [{ session: [] }];
+const tokenOnly: Security = [{ token: [] }];
 
 const page = z.object({
   cursor: z.string().max(200).optional(),
@@ -85,6 +93,126 @@ export const listMembers = createRoute({
   responses: { 200: ok(z.object({ members: z.array(memberSchema) })), default: failed },
 });
 
+export const updateMember = createRoute({
+  operationId: "updateMember",
+  method: "patch",
+  path: "/workspaces/{workspaceId}/members/{memberId}",
+  summary: "Change a member's role or QA right",
+  description:
+    "Owners change everyone. Admins change only members, and cannot make them admin or owner. A workspace always keeps an owner.",
+  security: sessionOnly,
+  request: {
+    params: params({ workspaceId: id, memberId: id }),
+    body: body(
+      z
+        .object({ role: workspaceRoleSchema.optional(), is_qa: z.boolean().optional() })
+        .refine((change) => change.role !== undefined || change.is_qa !== undefined, {
+          message: "Say what to change",
+        }),
+    ),
+  },
+  responses: { 200: ok(memberSchema), default: failed },
+});
+
+export const removeMember = createRoute({
+  operationId: "removeMember",
+  method: "delete",
+  path: "/workspaces/{workspaceId}/members/{memberId}",
+  summary: "Remove a member, or leave with your own id. Their tokens stop working",
+  security: sessionOnly,
+  request: { params: params({ workspaceId: id, memberId: id }) },
+  responses: { 200: ok(z.object({ removed: z.literal(true) })), default: failed },
+});
+
+export const renameWorkspace = createRoute({
+  operationId: "renameWorkspace",
+  method: "patch",
+  path: "/workspaces/{workspaceId}",
+  summary: "Rename a workspace, as its owner or admin",
+  security: sessionOnly,
+  request: { params: params({ workspaceId: id }), body: body(z.object({ name: nameSchema })) },
+  responses: { 200: ok(z.object({ id: z.string(), name: z.string() })), default: failed },
+});
+
+export const listInvitations = createRoute({
+  operationId: "listInvitations",
+  method: "get",
+  path: "/workspaces/{workspaceId}/invitations",
+  summary: "Invitations that nobody has answered yet, for owners and admins",
+  security: sessionOnly,
+  request: { params: params({ workspaceId: id }) },
+  responses: { 200: ok(z.object({ invitations: z.array(invitationSchema) })), default: failed },
+});
+
+export const createInvitation = createRoute({
+  operationId: "createInvitation",
+  method: "post",
+  path: "/workspaces/{workspaceId}/invitations",
+  summary: "Invite someone by email",
+  description:
+    "A new member sees every project of the workspace, so show that list first. Inviting the same address again replaces the earlier invitation. Only an owner can invite an admin.",
+  security: sessionOnly,
+  request: {
+    params: params({ workspaceId: id }),
+    body: body(
+      z.object({
+        email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+        role: invitedRoleSchema.default("member"),
+        is_qa: z.boolean().default(false),
+      }),
+    ),
+  },
+  responses: {
+    201: ok(
+      invitationSchema.extend({
+        email_sent: z
+          .boolean()
+          .describe("False when no email could go out. The invitation works anyway, so tell them"),
+      }),
+    ),
+    default: failed,
+  },
+});
+
+export const revokeInvitation = createRoute({
+  operationId: "revokeInvitation",
+  method: "delete",
+  path: "/workspaces/{workspaceId}/invitations/{invitationId}",
+  security: sessionOnly,
+  request: { params: params({ workspaceId: id, invitationId: id }) },
+  responses: { 200: ok(z.object({ revoked: z.literal(true) })), default: failed },
+});
+
+export const listReceivedInvitations = createRoute({
+  operationId: "listReceivedInvitations",
+  method: "get",
+  path: "/invitations",
+  summary: "Invitations sent to the email address of the person who is signed in",
+  security: sessionOnly,
+  responses: {
+    200: ok(z.object({ invitations: z.array(receivedInvitationSchema) })),
+    default: failed,
+  },
+});
+
+export const acceptInvitation = createRoute({
+  operationId: "acceptInvitation",
+  method: "post",
+  path: "/invitations/{invitationId}/accept",
+  security: sessionOnly,
+  request: { params: params({ invitationId: id }) },
+  responses: { 200: ok(z.object({ workspace_id: z.string() })), default: failed },
+});
+
+export const declineInvitation = createRoute({
+  operationId: "declineInvitation",
+  method: "post",
+  path: "/invitations/{invitationId}/decline",
+  security: sessionOnly,
+  request: { params: params({ invitationId: id }) },
+  responses: { 200: ok(z.object({ declined: z.literal(true) })), default: failed },
+});
+
 export const createProject = createRoute({
   operationId: "createProject",
   method: "post",
@@ -92,7 +220,7 @@ export const createProject = createRoute({
   security: sessionOnly,
   request: {
     params: params({ workspaceId: id }),
-    body: body(z.object({ name: writtenText(100) })),
+    body: body(z.object({ name: nameSchema })),
   },
   responses: { 201: ok(projectSchema), default: failed },
 });
@@ -107,6 +235,11 @@ export const listTokens = createRoute({
   responses: { 200: ok(z.object({ tokens: z.array(accessTokenSchema) })), default: failed },
 });
 
+const newToken = z.object({
+  token: accessTokenSchema,
+  secret: z.string().describe("Shown once. Only its hash is stored"),
+});
+
 export const createToken = createRoute({
   operationId: "createToken",
   method: "post",
@@ -117,19 +250,14 @@ export const createToken = createRoute({
     params: params({ projectId: id }),
     body: body(
       z.object({
-        name: writtenText(100),
+        name: nameSchema,
         scopes: z.array(tokenScopeSchema).min(1).max(3),
         expires_in_days: z.int().min(1).max(365).default(90),
       }),
     ),
   },
   responses: {
-    201: ok(
-      z.object({
-        token: accessTokenSchema,
-        secret: z.string().describe("Shown once. Only its hash is stored"),
-      }),
-    ),
+    201: ok(newToken),
     default: failed,
   },
 });
@@ -140,6 +268,37 @@ export const revokeToken = createRoute({
   path: "/projects/{projectId}/tokens/{tokenId}",
   security: sessionOnly,
   request: { params: params({ projectId: id, tokenId: id }) },
+  responses: { 200: ok(z.object({ revoked: z.literal(true) })), default: failed },
+});
+
+export const answerConnection = createRoute({
+  operationId: "answerConnection",
+  method: "post",
+  path: "/connections",
+  summary: "Let the CLI or the extension in, or refuse",
+  description:
+    "For the page /connect only, after a person pressed a button. Send the browser to `redirect_to`.",
+  security: sessionOnly,
+  request: { body: body(connectionAnswerSchema) },
+  responses: { 200: ok(z.object({ redirect_to: z.string() })), default: failed },
+});
+
+export const finishConnection = createRoute({
+  operationId: "finishConnection",
+  method: "post",
+  path: "/connections/token",
+  summary: "Trade the code from the browser for a project token",
+  description: "A code lasts two minutes and is used up by the first try, right or wrong.",
+  request: { body: body(connectionCodeSchema) },
+  responses: { 201: ok(newToken.extend({ project: projectSchema })), default: failed },
+});
+
+export const revokeThisToken = createRoute({
+  operationId: "revokeThisToken",
+  method: "delete",
+  path: "/token",
+  summary: "Sign out: the token that sends this stops working",
+  security: tokenOnly,
   responses: { 200: ok(z.object({ revoked: z.literal(true) })), default: failed },
 });
 
@@ -213,6 +372,18 @@ export const getReport = createRoute({
     }),
   },
   responses: { 200: ok(reportSchema), default: failed },
+});
+
+export const deleteReport = createRoute({
+  operationId: "deleteReport",
+  method: "delete",
+  path: "/reports/{reportId}",
+  summary: "Delete a report with its captures, files and history. This cannot be undone",
+  description:
+    "For the person who reported it, and for owners and admins. The report is gone at once, and its files within two hours. A link to a file that someone already opened works for up to five minutes more.",
+  security: sessionOnly,
+  request: { params: params({ reportId: id }) },
+  responses: { 200: ok(z.object({ deleted: z.literal(true) })), default: failed },
 });
 
 const section = <N extends string, T extends z.ZodType>(name: N, operationId: string, entry: T) =>
@@ -319,13 +490,26 @@ export const routes = {
   getMeta,
   getMe,
   listMembers,
+  updateMember,
+  removeMember,
+  renameWorkspace,
+  listInvitations,
+  createInvitation,
+  revokeInvitation,
+  listReceivedInvitations,
+  acceptInvitation,
+  declineInvitation,
   createProject,
   listTokens,
   createToken,
   revokeToken,
+  answerConnection,
+  finishConnection,
+  revokeThisToken,
   createReport,
   listReports,
   getReport,
+  deleteReport,
   listSteps,
   listNetwork,
   listLogs,
