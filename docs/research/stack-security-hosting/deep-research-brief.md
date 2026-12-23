@@ -207,7 +207,7 @@ Billing comes after the first release, but the data model allows for it now. Not
 | Paddle | Not listed [S56] | None | Paddle |
 | Midtrans | Rupiah only [S57] | Card and GoPay [S57] | We are |
 
-**We pick Dodo over Paddle.** It lists rupiah, accepts a person in Indonesia with a government identity document as seller [S58], and returns the card's country with each payment (seen in its TypeScript package, version 2.68.0). So the first paid release could run on Dodo alone. Midtrans then adds GoPay for Indonesia at a much lower fee, but makes us the seller, with the tax work that brings.
+**We pick Dodo over Paddle.** It lists rupiah, accepts a person in Indonesia with a government identity document as seller [S58], and returns the card's country with each payment (seen in its TypeScript package, version 2.68.0). We plan Midtrans for all rupiah payments, because GoPay matters to Indonesian users and its fee on small amounts is much lower. It makes us the seller, with the tax work that brings. Dodo serves every other country, and rupiah by card if Midtrans does not accept us.
 
 **Check before signing up:** that a fixed rupiah price also works for renewals on Dodo, since its page on fixed prices does not name rupiah; and that Midtrans accepts a seller without a company. Midtrans tries a failed renewal only three more times, one hour apart [S57], so later reminders are our job.
 
