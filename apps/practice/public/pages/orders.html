@@ -1,0 +1,41 @@
+<h1>Orders</h1>
+<p role="status"></p>
+<section id="list">
+  <div class="row">
+    <label
+      >Sort by
+      <select id="sort">
+        <option value="number">Order number</option>
+        <option value="total">Highest total</option>
+      </select></label
+    >
+    <button id="archive">Archive selected</button>
+  </div>
+  <label class="inline"><input id="all" type="checkbox" /> Select all on this page</label>
+  <table>
+    <thead>
+      <tr>
+        <td></td>
+        <th scope="col">Order</th>
+        <th scope="col">Customer</th>
+        <th scope="col">Total</th>
+        <td></td>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="row">
+    <button id="previous">Previous</button><span id="place"></span><button id="next">Next</button>
+  </div>
+</section>
+<section id="order" hidden>
+  <h2></h2>
+  <p id="who"></p>
+  <button id="refund">Refund order</button>
+  <form id="note-form" action="/orders">
+    <label>Note <input id="note" name="note" maxlength="200" autocomplete="off" /></label>
+  </form>
+  <p id="saved-note"></p>
+  <button id="back">Back to all orders</button>
+</section>
+<script type="module" src="/orders.js"></script>

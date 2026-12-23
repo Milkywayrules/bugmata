@@ -1,0 +1,21 @@
+{
+  "name": "@usetarsee/practice",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A made-up shop with known bugs, for trying and testing usetarsee",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "typecheck": "tsc -p .",
+    "test": "bun test test/server.test.ts test/report-check.test.ts",
+    "test:browsers": "node --test test/bugs.test.ts",
+    "test:loop": "node --test test/loop.test.ts"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/selenium-webdriver": "4.35.7",
+    "@usetarsee/contract": "workspace:*",
+    "selenium-webdriver": "4.55.0"
+  }
+}
