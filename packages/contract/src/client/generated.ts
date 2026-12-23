@@ -90,11 +90,66 @@ export interface Workspace {
   projects: Project[];
 }
 
+export type TourOutcome = typeof TourOutcome[keyof typeof TourOutcome];
+
+
+export const TourOutcome = {
+  completed: 'completed',
+  skipped: 'skipped',
+} as const;
+
+export interface Tour {
+  /**
+     * @maxLength 40
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  version: number;
+  outcome: TourOutcome;
+  /**
+     * @maxLength 40
+     * @nullable
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  last_step: string | null;
+  at: string;
+}
+
 export interface Me {
   person: MePerson;
   /** @nullable */
   via_token: MeViaToken;
   workspaces: Workspace[];
+  /** Tours that this person completed or skipped. Always empty for a token */
+  tours: Tour[];
+}
+
+export type SeenTourOutcome = typeof SeenTourOutcome[keyof typeof SeenTourOutcome];
+
+
+export const SeenTourOutcome = {
+  completed: 'completed',
+  skipped: 'skipped',
+} as const;
+
+export interface SeenTour {
+  /**
+     * @minimum 1
+     * @maximum 10000
+     */
+  version: number;
+  outcome: SeenTourOutcome;
+  /**
+     * Where the person stopped, or null when they never started
+     * @maxLength 40
+     * @nullable
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  last_step?: string | null;
 }
 
 export interface Member {
@@ -1678,6 +1733,30 @@ export const getMe = async ( options?: Parameters<typeof request>[1]): Promise<M
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getSaveTourUrl = (tourId: string,) => {
+
+
+
+
+  return `/me/tours/${tourId}`
+}
+
+/**
+ * Safe to repeat. A completed tour stays completed when the same version is skipped later, and an older version changes nothing. The answer is what the server remembers now.
+ * @summary Remember that this person completed or skipped a tour
+ */
+export const saveTour = async (tourId: string,
+    seenTour: SeenTour, options?: Parameters<typeof request>[1]): Promise<Tour> => {
+
+  return request<Tour>(getSaveTourUrl(tourId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', seenTour, options?.headers)
   }
 );}
 

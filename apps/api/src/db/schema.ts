@@ -176,6 +176,22 @@ export const accessTokens = pgTable(
   (table) => [projectKey(table as never), index().on(table.projectId, table.userId)],
 );
 
+/** The latest tour of the app that a person completed or skipped. */
+export const tours = pgTable(
+  "tours",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    id: text().notNull(),
+    version: integer().notNull(),
+    outcome: text().$type<"completed" | "skipped">().notNull(),
+    lastStep: text("last_step"),
+    at: moment("at").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
 export const invitations = pgTable(
   "invitations",
   {
