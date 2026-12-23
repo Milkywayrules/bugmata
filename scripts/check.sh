@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 commit_hook=".github/verasic-governance/hooks/commit-msg"
+no_reply='^(noreply@(anthropic|github)\.com|[^@[:space:]]+@users\.noreply\.github\.com)$'
 failed=0
 fail() {
   echo "FAIL: $1" >&2
@@ -126,6 +127,21 @@ check_crew() {
   node --test scripts/build-crew.test.mjs >/dev/null || fail "the tests of scripts/build-crew.mjs fail. Run: node --test scripts/build-crew.test.mjs"
 }
 
+# Commits are public, so an author or committer may only use a no-reply address.
+# The address itself is not printed, because the logs of CI are public too.
+check_people() {
+  local range="$1" list commit author committer
+  if ! list="$(git log --format='%H%n%ae%n%ce' "$range")"; then
+    fail "cannot read the commits in $range"
+    return
+  fi
+  while IFS= read -r commit && IFS= read -r author && IFS= read -r committer; do
+    if ! [[ "$author" =~ $no_reply && "$committer" =~ $no_reply ]]; then
+      fail "commit ${commit:0:9} shows a personal email address. How to fix it: docs/lessons/2026-12-23-check-commit-authors.md"
+    fi
+  done <<<"$list"
+}
+
 base=""
 if [[ "${1:-}" == "--commits" ]]; then
   base="${2:?--commits needs a base, such as origin/main}"
@@ -138,6 +154,7 @@ check_shell
 check_files
 check_crew
 [[ -z "$base" ]] || check_commits "$base"
+check_people "${base:+$base..}HEAD"
 [[ -z "${PR_TITLE:-}" ]] || check_message "the pull request title" "$PR_TITLE"
 
 if [[ "$failed" -ne 0 ]]; then

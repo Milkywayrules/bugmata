@@ -14,7 +14,7 @@ export const sampleCapture = {
     os: "Windows",
     viewport: [1280, 800],
     device_pixel_ratio: 1,
-    timezone: "Asia/Jakarta",
+    timezone: "UTC",
     language: "en-US",
   },
   not_captured: [

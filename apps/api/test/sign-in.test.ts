@@ -1,4 +1,6 @@
 import { expect, test } from "bun:test";
+import { devEnv } from "../../../scripts/dev-env.ts";
+import { readApiConfig } from "../src/config.ts";
 import { startApi } from "./setup.ts";
 
 const server = await startApi();
@@ -59,4 +61,30 @@ test("another site cannot use the cookie to change something", async () => {
   for (const origin of ["https://evil.example", "null"]) {
     expect((await server.post(path, { name: "x" }, { origin })).status).toBe(403);
   }
+});
+
+test("one address on the network cannot ask for codes without end", async () => {
+  const limited = await startApi({ TRUSTED_IP_HEADER: "x-real-ip" });
+  const askFrom = (from: string) =>
+    limited.post(
+      "/api/auth/email-otp/send-verification-otp",
+      { email: "victim@example.test", type: "sign-in" },
+      { "x-real-ip": from },
+    );
+  const statuses = [];
+  for (let i = 0; i < 4; i++) statuses.push((await askFrom("192.0.2.1")).status);
+  expect(statuses).toEqual([200, 200, 200, 429]);
+  expect((await askFrom("192.0.2.2")).status).toBe(200);
+});
+
+test("a real server does not start without that limit", () => {
+  const { MAIL_FOLDER: _, ...env } = devEnv();
+  const real = {
+    ...env,
+    APP_ENV: "production",
+    PUBLIC_URL: "https://app.example",
+    SMTP_URL: "smtps://mail.example",
+  };
+  expect(() => readApiConfig(real)).toThrow("TRUSTED_IP_HEADER");
+  expect(readApiConfig({ ...real, TRUSTED_IP_HEADER: "x-real-ip" }).APP_ENV).toBe("production");
 });

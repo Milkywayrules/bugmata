@@ -21,7 +21,7 @@ export function NameCheck({
   className,
 }: {
   steps: readonly Step[] | null;
-  /** Positions in `steps` whose name will not be sent. */
+  /** Positions in `steps` to send with `name_removed` and without `name`. */
   hidden: ReadonlySet<number>;
   onToggle: (at: number) => void;
   className?: string;

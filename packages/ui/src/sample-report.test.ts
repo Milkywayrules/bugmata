@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { nextStatus, reportSchema } from "@usetarsee/contract";
-import { clock, momentAt, momentsOf, namesIn } from "./lib/moments.ts";
+import { clock, describeStep, momentAt, momentsOf, namesIn } from "./lib/moments.ts";
 import { sampleReport, sampleReportWithFix } from "./sample-report.ts";
 
 const { page } = sampleReport.untrusted;
@@ -45,4 +45,10 @@ test("QA sees every name except the ones that are already masked", () => {
     { t_ms: 2, action: "scroll" as const },
   ];
   expect(namesIn(steps).map(({ at }) => at)).toEqual([1]);
+});
+
+test("a hidden name does not look like an element without one", () => {
+  const step = { t_ms: 0, action: "click" as const, role: "button" };
+  expect(describeStep(step)).toBe("Clicked a button without a name");
+  expect(describeStep({ ...step, name_removed: true })).toBe("Clicked a button whose name QA hid");
 });

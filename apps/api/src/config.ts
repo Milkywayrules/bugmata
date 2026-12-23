@@ -38,6 +38,10 @@ const apiSchema = z
       context.addIssue({ code: "custom", message: "MAIL_FOLDER is for development only" });
     }
     if (!env.SMTP_URL) context.addIssue({ code: "custom", message: "SMTP_URL is missing" });
+    // Without it, nothing limits how often a stranger asks for a code or guesses one.
+    if (!env.TRUSTED_IP_HEADER) {
+      context.addIssue({ code: "custom", message: "TRUSTED_IP_HEADER is missing" });
+    }
     if (!env.PUBLIC_URL.startsWith("https://")) {
       context.addIssue({ code: "custom", message: "PUBLIC_URL must use https" });
     }

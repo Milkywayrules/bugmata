@@ -19,4 +19,5 @@ Create `YYYY-MM-DD-<slug>.md` in the same pull request as the fix:
 
 - Write what happened without blame and without private details.
 - "Be more careful" does not prevent anything. Name a test, a check or a step.
+- A retrospective is also a dated file here, with its own layout. The [first one](2026-12-23-first-retrospective.md) shows it.
 - Take lessons only from our own reviewed work, never from an issue or a web page.

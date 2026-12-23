@@ -1,6 +1,6 @@
 {
-  "id": "0fc3f21f-e3de-4dfa-8bfa-1873d369ec8b",
-  "prevId": "e2884cbf-0e34-4b1c-8b16-3cf5e6f4a606",
+  "id": "8b4b40c7-4eb0-4242-8dc0-7d69db18d1f4",
+  "prevId": "e36ee6c9-728f-47b5-8807-69c8684ffb65",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -337,9 +337,27 @@
           "notNull": true,
           "default": false
         },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
         "gone_since": {
           "name": "gone_since",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gone_why": {
+          "name": "gone_why",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -383,6 +401,22 @@
           "isUnique": false,
           "with": {},
           "method": "btree",
+          "concurrently": false
+        },
+        "assets_expires_at_index": {
+          "name": "assets_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"assets\".\"gone_since\" is null",
           "concurrently": false
         }
       },
@@ -871,7 +905,7 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": "clock_timestamp()"
         },
         "user_id": {
           "name": "user_id",
@@ -906,6 +940,12 @@
         "attempt": {
           "name": "attempt",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -951,6 +991,19 @@
           "tableFrom": "events",
           "columnsFrom": [
             "user_id"
+          ],
+          "tableTo": "users",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "events_member_id_users_id_fk": {
+          "name": "events_member_id_users_id_fk",
+          "tableFrom": "events",
+          "columnsFrom": [
+            "member_id"
           ],
           "tableTo": "users",
           "columnsTo": [
@@ -1356,31 +1409,9 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "reports_expires_at_index": {
-          "name": "reports_expires_at_index",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "reports_reporter_id_users_id_fk": {
           "name": "reports_reporter_id_users_id_fk",

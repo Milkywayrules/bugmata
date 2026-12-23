@@ -24,7 +24,6 @@ export const sampleReport: Report = {
     still_broken_count: 0,
     created_at: sampleCapture.captured_at,
     updated_at: sampleCapture.captured_at,
-    expires_at: null,
     possible_actions: ["accept", "assign"],
     previous_fixer: null,
     close_reason: null,

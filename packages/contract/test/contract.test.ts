@@ -99,6 +99,12 @@ describe("text", () => {
       "https://ana:pw@a.example/x": "https://[masked]@a.example/x",
       "/orders?q=a?b=c": "/orders?q=[masked]",
       "data:text/html,secret": "data:[masked]",
+      " https://ana:pw@a.example/": "https://[masked]@a.example/",
+      "https:/ana:pw@a.example/": "https:/[masked]@a.example/",
+      "https:\\\\ana:pw@a.example/": "https:\\\\[masked]@a.example/",
+      "blob:https://ana:pw@a.example/x": "blob:https://[masked]@a.example/x",
+      "/@vite/client": "/@vite/client",
+      "/logo@2x.png": "/logo@2x.png",
       "https://a.example/orders/42": "https://a.example/orders/42",
     };
     for (const [address, masked] of Object.entries(cases)) {
@@ -108,7 +114,7 @@ describe("text", () => {
   });
 
   test("never cuts an emoji in half", () => {
-    expect(cutText("ab😀", 3)).toEqual({ text: "ab", truncated: true });
+    expect(cutText("ab😀", 3)).toEqual({ text: "ab…", truncated: true });
     expect(cutText("ab😀", 4)).toEqual({ text: "ab😀", truncated: false });
   });
 });
@@ -155,6 +161,33 @@ describe("capture", () => {
     const [log] = captureSchema.parse({ ...sampleCapture, logs }).logs ?? [];
     expect(log?.text).toHaveLength(500);
     expect(log?.text).not.toContain("\u001b");
+    expect(log?.truncated).toBe(true);
+  });
+
+  test("keeps only the allowed headers, and counts the others", () => {
+    const network = [
+      {
+        id: 1,
+        start_ms: 1,
+        method: "patch",
+        url: "/x",
+        request_headers: { authorization: "Bearer s3cret", cookie: "sid=1", "x-api-key": "k" },
+        response_headers: { "set-cookie": "sid=2", location: "https://a.example/?code=1" },
+      },
+    ];
+    const capture = captureSchema.parse({ ...sampleCapture, network });
+    expect(capture.network?.[0]).toMatchObject({
+      request_headers: {},
+      response_headers: { location: "https://a.example/?code=[masked]" },
+    });
+    expect(JSON.stringify(capture)).not.toMatch(/s3cret|sid=/);
+    expect(capture.redactions.headers).toBe(sampleCapture.redactions.headers + 4);
+  });
+
+  test("a step can say that QA hid its name", () => {
+    const step = { t_ms: 1, action: "click", name_removed: true };
+    expect(acceptsCapture({ ...sampleCapture, steps: [step] })).toBe(true);
+    expect(acceptsCapture({ ...sampleCapture, steps: [{ ...step, name: "Ana" }] })).toBe(false);
   });
 });
 
@@ -175,8 +208,22 @@ describe("handover", () => {
     expect(accepts({ after: { kind: "none", reason: " " } })).toBe(false);
   });
 
-  test("needs a commit or a pull request", () => {
+  test("needs a commit, a pull request or a place to test", () => {
     expect(accepts({ commit: undefined })).toBe(false);
+    expect(accepts({ commit: undefined, test_url: "https://staging.example" })).toBe(true);
+  });
+
+  test("a link cannot hide where it leads", () => {
+    expect(accepts({ test_url: "https://github.com@evil.example/x" })).toBe(false);
+    const parsed = actionSchema.parse({
+      action: "hand_over",
+      handover: { ...base, test_url: "https://a.example/\u001b[31m\u{e0041}" },
+    });
+    expect(JSON.stringify(parsed)).toContain("https://a.example/%1B[31m%F3%A0%81%81");
+  });
+
+  test("a note that is too long is refused, not cut", () => {
+    expect(accepts({ note: "a".repeat(1001) })).toBe(false);
   });
 
   test("refuses links that are not web addresses", () => {

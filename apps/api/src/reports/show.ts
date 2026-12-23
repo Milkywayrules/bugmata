@@ -6,6 +6,7 @@ import {
   blockOf,
   PREVIEW_ENTRIES,
   possibleActions,
+  type Missing,
   type Progress,
   REPORT_SCHEMA,
   SECTIONS,
@@ -82,7 +83,6 @@ const summaryOf = (report: ReportRow): Omit<ReportSummary, "untrusted"> => ({
   still_broken_count: report.stillBrokenCount,
   created_at: report.createdAt.toISOString(),
   updated_at: report.updatedAt.toISOString(),
-  expires_at: report.expiresAt?.toISOString() ?? null,
 });
 
 export async function showSummaries(tx: Transaction, rows: ReportRow[]): Promise<ReportSummary[]> {
@@ -106,8 +106,12 @@ export const showAsset = (asset: AssetRow) => ({
   bytes: asset.bytes,
   by: asset.userId,
   source: asset.source,
-  ...(asset.goneSince
-    ? { state: "gone" as const, gone_since: asset.goneSince.toISOString() }
+  expires_at: asset.expiresAt.toISOString(),
+  ...(asset.goneSince && asset.goneWhy
+    ? {
+        state: "gone" as const,
+        gone: { since: asset.goneSince.toISOString(), why: asset.goneWhy },
+      }
     : { state: asset.ready ? ("ready" as const) : ("waiting_for_upload" as const) }),
   ...(asset.startMs !== null && { start_ms: asset.startMs }),
   ...(asset.durationMs !== null && { duration_ms: asset.durationMs }),
@@ -142,6 +146,36 @@ const showAttempt = (attempt: typeof attempts.$inferSelect): Attempt => ({
         }
       : null,
 });
+
+const NEVER_COLLECTED = new Set(["request_bodies", "typed_values", "url_parameters"]);
+
+/** We work this out ourselves where we can, in case the sender forgot to say it. */
+function missingFrom(capture: CaptureInfoRow, files: AssetRow[]): Missing[] {
+  const what = new Set(capture.notCaptured);
+  if (capture.kind === "screenshot") for (const name of SECTIONS) what.add(name);
+  const { video, sound, ...counts } = capture.removed;
+  for (const kind of ["screenshot", "video"] as const) {
+    const removed = kind === "video" ? video : counts.screenshots > 0;
+    if (removed || files.some((file) => file.kind === kind)) what.delete(kind);
+    else what.add(kind);
+  }
+  return [
+    ...[...what].map((name) => ({
+      what: name,
+      why: NEVER_COLLECTED.has(name) ? ("never_collected" as const) : ("not_recorded" as const),
+    })),
+    ...(["steps", "requests", "logs", "screenshots"] as const)
+      .filter((name) => counts[name] > 0)
+      .map((name) => ({ what: name, why: "removed_by_qa" as const, count: counts[name] })),
+    ...(video ? [{ what: "video" as const, why: "removed_by_qa" as const }] : []),
+    ...(sound ? [{ what: "sound" as const, why: "removed_by_qa" as const }] : []),
+    ...files.flatMap((file) =>
+      file.goneSince && file.goneWhy
+        ? [{ what: file.kind, why: file.goneWhy, since: file.goneSince.toISOString() }]
+        : [],
+    ),
+  ];
+}
 
 const preview = <T>(total: number | null, entries: T[] | null) =>
   total === null || entries === null ? null : { total, entries };
@@ -182,7 +216,7 @@ export async function showReport(
     .select()
     .from(assets)
     .where(eq(assets.reportId, reportId))
-    .orderBy(asc(assets.createdAt), asc(assets.id));
+    .orderBy(asc(assets.createdAt), asc(assets.position));
   const tries = await tx
     .select()
     .from(attempts)
@@ -220,12 +254,11 @@ export async function showReport(
       uncaught_errors: shown.uncaughtErrors,
     },
     environment: shown.environment,
-    // A list that nobody recorded is always named, even if the sender forgot to.
-    not_captured: [
-      ...new Set([...shown.notCaptured, ...SECTIONS.filter((name) => lists![name] === null)]),
-    ],
+    missing: missingFrom(
+      shown,
+      files.filter((file) => file.captureId === shown.id),
+    ),
     redactions: shown.redactions,
-    removed: shown.removed,
     untrusted: {
       people: known,
       qa: { title: report.title, expected: report.expected, actual: report.actual },

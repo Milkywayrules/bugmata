@@ -18,14 +18,15 @@ export function clock(ms: number): string {
   return parts.map((part, at) => (at ? String(part).padStart(2, "0") : part)).join(":");
 }
 
-const quoted = (name: string | undefined, role: string | undefined) => {
+const quoted = ({ name, role, name_removed }: Step) => {
+  if (name_removed) return `${role ? `a ${role}` : "something"} whose name QA hid`;
   if (!name) return role ? `a ${role} without a name` : "something without a name";
   return `"${name}"`;
 };
 
 /** What a person did, in words. Names come from the recorded page, so show them only as text. */
 export function describeStep(step: Step): string {
-  const target = quoted(step.name, step.role);
+  const target = quoted(step);
   switch (step.action) {
     case "navigate":
       return `Opened ${step.url ?? "a page"}`;

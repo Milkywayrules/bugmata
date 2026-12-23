@@ -17,6 +17,14 @@ export const capturedText = (limit = TEXT_LIMIT) =>
     .max(limit * 20)
     .transform((text) => cutText(visibleText(text), limit).text);
 
+/** What a person or an AI writes. Too long is an error, because a cut would lose their words. */
+export const writtenText = (limit: number) =>
+  z
+    .string()
+    .max(limit)
+    .transform((text) => visibleText(text).trim())
+    .pipe(z.string().min(1));
+
 // The mask can make a short value longer, so the limit counts before it.
 const address = capturedText(2000).transform(maskAddress);
 
@@ -58,6 +66,10 @@ export const stepSchema = z
     name: capturedText()
       .optional()
       .describe("Accessible name, masked by the same rules as page text"),
+    name_removed: z
+      .literal(true)
+      .optional()
+      .describe("QA hid the name of this element before the upload, and kept the step"),
     nth: z.int().min(1).optional().describe("Which of several equal elements, starting at 1"),
     of: z.int().min(1).optional().describe("How many equal elements there were"),
     at: z.tuple([z.int(), z.int()]).optional().describe("Position in the viewport"),
@@ -72,12 +84,47 @@ export const stepSchema = z
   .meta({ id: "Step" });
 export type Step = z.output<typeof stepSchema>;
 
+/**
+ * The only headers in a report. Never add one that can carry a sign-in, such as
+ * `authorization`, `cookie`, `set-cookie` or an API key.
+ */
+export const ALLOWED_HEADERS: ReadonlySet<string> = new Set([
+  "accept",
+  "access-control-allow-credentials",
+  "access-control-allow-headers",
+  "access-control-allow-methods",
+  "access-control-allow-origin",
+  "access-control-request-headers",
+  "access-control-request-method",
+  "age",
+  "cache-control",
+  "content-encoding",
+  "content-length",
+  "content-type",
+  "location",
+  "origin",
+  "retry-after",
+  "vary",
+]);
+const ADDRESS_HEADERS = new Set(["location", "origin"]);
+
+/** Drops every header that is not allowed, and says how many. */
+export function cleanHeaders(headers: Record<string, string>) {
+  const kept = Object.entries(headers).filter(([name]) => ALLOWED_HEADERS.has(name));
+  return {
+    headers: Object.fromEntries(
+      kept.map(([name, value]) => [name, ADDRESS_HEADERS.has(name) ? maskAddress(value) : value]),
+    ),
+    dropped: Object.keys(headers).length - kept.length,
+  };
+}
+
 export const requestSchema = z
   .object({
     id: z.int().min(1),
     start_ms: milliseconds,
     end_ms: milliseconds.optional().describe("Missing when the request never finished"),
-    method: token(/^[A-Z]+$/),
+    method: token(/^[\w!#$%&'*+.^`|~-]+$/).describe("As the page wrote it, so it can be lowercase"),
     url: address,
     status: z.int().min(0).max(999).optional(),
     error: capturedText().optional().describe("Set when the browser could not finish the request"),
@@ -93,9 +140,18 @@ export const logSchema = z
     kind: z.enum(["log", "info", "warn", "error", "exception"]),
     text: capturedText(),
     stack: capturedText(STACK_LIMIT).optional(),
-    truncated: z.boolean().default(false),
+    truncated: z.boolean().default(false).describe("The text or stack was longer"),
   })
   .meta({ id: "LogEntry" });
+// Marks an entry that the server has to cut. The cast keeps the type of the input,
+// which `preprocess` would lose.
+const uploadedLogSchema = z.preprocess((entry) => {
+  const { text, stack } = (entry ?? {}) as { text?: unknown; stack?: unknown };
+  const tooLong =
+    (typeof text === "string" && text.length > TEXT_LIMIT) ||
+    (typeof stack === "string" && stack.length > STACK_LIMIT);
+  return tooLong ? { ...(entry as object), truncated: true } : entry;
+}, logSchema) as unknown as typeof logSchema;
 export type LogEntry = z.output<typeof logSchema>;
 
 export const environmentSchema = z
@@ -237,7 +293,7 @@ export const captureSchema = z
     removed: removedSchema.prefault({}),
     steps: z.array(stepSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
     network: z.array(requestSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
-    logs: z.array(logSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
+    logs: z.array(uploadedLogSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
     assets: z.array(newAssetSchema).max(MAX_SCREENSHOTS + 1),
   })
   .superRefine((capture, context) => {
@@ -263,6 +319,29 @@ export const captureSchema = z
     } else if (capture.assets.length === 0 && capture.steps?.length === 0) {
       refuse("steps", "Needs a step, a screenshot or a video");
     }
+    if (capture.steps?.some((step) => step.name_removed && step.name !== undefined)) {
+      refuse("steps", "A step cannot have a name that QA removed");
+    }
+  })
+  .overwrite((capture) => {
+    let dropped = 0;
+    const clean = (headers: Record<string, string> | undefined) => {
+      if (!headers) return undefined;
+      const result = cleanHeaders(headers);
+      dropped += result.dropped;
+      return result.headers;
+    };
+    const network =
+      capture.network?.map((request) => ({
+        ...request,
+        ...(request.request_headers && { request_headers: clean(request.request_headers) }),
+        ...(request.response_headers && { response_headers: clean(request.response_headers) }),
+      })) ?? null;
+    const redactions = {
+      ...capture.redactions,
+      headers: Math.min(capture.redactions.headers + dropped, 1_000_000),
+    };
+    return { ...capture, network, redactions };
   })
   .meta({ id: "Capture" });
 export type Capture = z.output<typeof captureSchema>;

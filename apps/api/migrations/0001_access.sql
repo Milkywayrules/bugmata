@@ -107,6 +107,6 @@ GRANT SELECT, INSERT, UPDATE (verdict, verdict_by, verdict_at, verdict_note, rec
 -- Captures and history never change once written.
 GRANT SELECT, INSERT ON captures, events TO usetarsee_app;
 --> statement-breakpoint
-GRANT SELECT, DELETE ON reports, assets TO usetarsee_worker;
+GRANT SELECT ON assets TO usetarsee_worker;
 --> statement-breakpoint
-GRANT UPDATE (gone_since) ON assets TO usetarsee_worker;
+GRANT UPDATE (gone_since, gone_why) ON assets TO usetarsee_worker;

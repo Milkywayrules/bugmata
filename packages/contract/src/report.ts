@@ -1,14 +1,13 @@
 import { z } from "zod";
 import {
-  capturedText,
   environmentSchema,
   logSchema,
   MAX_FILES,
   notCapturedSchema,
   redactionsSchema,
-  removedSchema,
   requestSchema,
   stepSchema,
+  writtenText,
 } from "./capture.ts";
 import { actionNameSchema, blockSchema, reportStatusSchema } from "./status.ts";
 
@@ -23,8 +22,17 @@ export const TRUST_NOTICE =
 const timestamp = z.iso.datetime();
 export const memberIdSchema = z.string().max(64).describe("Id of a person in the workspace");
 // Also takes localhost and one-word names, which teams use inside a company.
-const webAddress = (limit: number) => z.url({ protocol: /^https?$/ }).max(limit);
-const note = capturedText(1000).pipe(z.string().trim().min(1));
+// `normalize` encodes hidden characters. A name before `@` makes a link look like
+// it leads somewhere else.
+const webAddress = (limit: number) =>
+  z
+    .url({ protocol: /^https?$/, normalize: true })
+    .max(limit)
+    .refine((url) => {
+      const { username, password } = URL.parse(url) ?? {};
+      return !username && !password;
+    }, "Leave out the name and password");
+const note = writtenText(1000);
 const captureId = z.string().max(64);
 
 export const captureRoleSchema = z.enum(["original", "before", "after", "recheck"]).meta({
@@ -56,7 +64,10 @@ export const assetSchema = z
     by: memberIdSchema,
     source: textSourceSchema.exclude(["page"]),
     state: z.enum(["waiting_for_upload", "ready", "gone"]),
-    gone_since: timestamp.optional().describe("Set when the file was deleted or never arrived"),
+    expires_at: timestamp.describe("When we delete this file. The report itself stays"),
+    gone: z
+      .object({ since: timestamp, why: z.enum(["expired", "never_arrived", "deleted"]) })
+      .optional(),
     start_ms: z.int().optional().describe("Time in the capture. Missing for an attached file"),
     duration_ms: z.int().optional(),
   })
@@ -96,11 +107,28 @@ export const reportSummarySchema = z
       .describe("How many fixes QA has rejected since the report was made or last reopened"),
     created_at: timestamp,
     updated_at: timestamp,
-    expires_at: timestamp.nullable(),
     untrusted: z.object({ title: z.string(), people: z.array(personSchema) }),
   })
   .meta({ id: "ReportSummary" });
 export type ReportSummary = z.output<typeof reportSummarySchema>;
+
+/** Everything that a reader could wrongly take for "it did not happen". */
+export const missingSchema = z
+  .object({
+    what: z.enum([...notCapturedSchema.options, "screenshots", "requests", "sound"]),
+    why: z.enum([
+      "never_collected",
+      "not_recorded",
+      "removed_by_qa",
+      "expired",
+      "never_arrived",
+      "deleted",
+    ]),
+    count: z.int().optional().describe("How many, when only some are missing"),
+    since: timestamp.optional(),
+  })
+  .meta({ id: "Missing" });
+export type Missing = z.output<typeof missingSchema>;
 
 const sectionPreview = <T extends z.ZodType>(entry: T) =>
   z
@@ -137,11 +165,11 @@ export const handoverSchema = z
     after: evidenceSchema,
   })
   .superRefine((handover, context) => {
-    if (!handover.commit && !handover.pull_request_url) {
+    if (!handover.commit && !handover.pull_request_url && !handover.test_url) {
       context.addIssue({
         code: "custom",
         path: ["commit"],
-        message: "Add a commit or a pull request",
+        message: "Add a commit, a pull request or a place to test",
       });
     }
   })
@@ -208,9 +236,8 @@ export const reportSchema = z
       })
       .describe("null: not recorded"),
     environment: environmentSchema,
-    not_captured: z.array(notCapturedSchema),
+    missing: z.array(missingSchema).describe("What this capture does not have, and why"),
     redactions: redactionsSchema,
-    removed: removedSchema.describe("What was taken out by hand before the upload"),
     untrusted: z.object({
       people: z.array(personSchema),
       qa: z
@@ -264,7 +291,7 @@ export const actionSchema = z
       note: note.describe("Such as: the test build does not start"),
     }),
     z.object({ action: z.literal("close"), reason: closeReasonSchema, note: note.optional() }),
-    z.object({ action: z.literal("decline_close"), note: note.optional() }),
+    z.object({ action: z.literal("decline_close"), note }),
     z.object({ action: z.literal("reopen"), note }),
   ])
   .meta({ id: "Action" });
@@ -280,6 +307,7 @@ export const historyEntrySchema = z
     to: reportStatusSchema,
     what: z.enum(["created", "captured", ...actionNameSchema.options]),
     attempt: z.int().optional(),
+    member: memberIdSchema.nullable().optional().describe("Who an assign action chose"),
     close_reason: closeReasonSchema.optional().describe("Proposed by a fixer, or given by QA"),
     untrusted: z.object({
       note: z.object({ source: textSourceSchema.exclude(["page"]), text: z.string() }).optional(),

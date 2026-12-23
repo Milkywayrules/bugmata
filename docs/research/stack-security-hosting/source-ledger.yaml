@@ -1,0 +1,809 @@
+schema_version: "1.0"
+research_slug: stack-security-hosting
+generated_at: "2026-12-23T21:35:00Z"
+source_boundary: public-extended
+domain_primary: technical
+domain_secondary: [security, legal]
+# Pages were read through a tool that returns extracts, sometimes from a stored copy. Re-check wording before quoting it elsewhere.
+sources:
+  - id: S1
+    url: "https://github.com/rrweb-io/rrweb/blob/main/guide.md"
+    title: "rrweb guide"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "maskAllInputs: false; maskInputOptions: { password: true }; recordAfter: 'load'"
+    excerpt_word_count: 9
+    accessed_date: "2026-12-23"
+    claim_ids: [C1, C4]
+    notes: "Raw file and page both read"
+  - id: S2
+    url: "https://developer.chrome.com/docs/extensions/reference/permissions-list"
+    title: "Chrome extension permissions list"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "tabCapture: Read and change all your data on all websites."
+    excerpt_word_count: 10
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S3
+    url: "https://developer.chrome.com/docs/extensions/reference/api/permissions"
+    title: "chrome.permissions"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "debugger is in the list of permissions that cannot be optional; tabCapture is not in the list"
+    excerpt_word_count: 17
+    accessed_date: "2026-12-23"
+    claim_ids: [C3]
+  - id: S4
+    url: "https://developer.chrome.com/docs/extensions/reference/api/debugger"
+    title: "chrome.debugger"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Users can dismiss the bar only by clicking Cancel, which ends the debugging session."
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: [C3]
+  - id: S5
+    url: "https://developer.chrome.com/docs/extensions/reference/api/tabCapture"
+    title: "chrome.tabCapture"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "can only be called after the user invokes an extension, such as by clicking the extension's action button"
+    excerpt_word_count: 18
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S6
+    url: "https://bugzilla.mozilla.org/show_bug.cgi?id=1391223"
+    title: "Implement tabCapture API (Firefox bug)"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Status REOPENED, no resolution"
+    excerpt_word_count: 4
+    accessed_date: "2026-12-23"
+    claim_ids: [C2]
+  - id: S7
+    url: "https://github.com/mozilla-firefox/firefox/blob/main/modules/libpref/init/StaticPrefList.yaml"
+    title: "Firefox StaticPrefList.yaml"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "media.getusermedia.browser.enabled, value: @IS_NIGHTLY_BUILD@"
+    excerpt_word_count: 3
+    accessed_date: "2026-12-23"
+    claim_ids: [C2]
+    notes: "Raw file read; Firefox 162 release also reported false in our test"
+  - id: S8
+    url: "https://bugzilla.mozilla.org/show_bug.cgi?id=1541425"
+    title: "Implement audio capture for getDisplayMedia (Firefox bug)"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Status NEW; getAudioTracks() returns an empty list"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    claim_ids: [C2]
+  - id: S9
+    url: "https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/"
+    title: "Firefox built-in data consent"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "From November 3, 2025, all new extensions must adopt the Firefox built-in data collection consent system."
+    excerpt_word_count: 16
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Read from the site's source repository"
+  - id: S10
+    url: "https://extensionworkshop.com/documentation/publish/add-on-policies/"
+    title: "Firefox add-on policies"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Only release versions of third-party libraries and/or frameworks may be included with an add-on. Modifications to these libraries/frameworks are not permitted."
+    excerpt_word_count: 21
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Read from the site's source repository"
+  - id: S11
+    url: "https://blog.addpipe.com/duration-in-webm-videos-produced-by-chrome/"
+    title: "Duration in WebM videos produced by Chrome"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Starting with Chrome 140, the Duration metadata is present in non chunked recordings."
+    excerpt_word_count: 13
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S12
+    url: "https://jam.dev/docs/instant-replay.md"
+    title: "Jam: Instant Replay"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Instant Replay is a DOM session replay, not a video recording of your screen."
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: [C1]
+  - id: S13
+    url: "https://docs.sentry.io/product/session-replay/web/performance-overhead/"
+    title: "Sentry: replay performance overhead"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Median total blocking time 2621.67 ms without Sentry, 3036.80 ms with Replay"
+    excerpt_word_count: 12
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Vendor test, 2023, heavy page"
+  - id: S14
+    url: "https://developers.cloudflare.com/r2/pricing/"
+    title: "Cloudflare R2 pricing"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "R2 Standard storage pricing is changing from $0.015 / GB-month to $0.0185 / GB-month"
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: [C11]
+  - id: S15
+    url: "https://developers.cloudflare.com/r2/api/s3/presigned-urls/"
+    title: "Cloudflare R2 presigned URLs"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "POST (multipart form uploads via HTML forms) is not currently supported."
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: [C11]
+  - id: S16
+    url: "https://coolify.io/docs/applications/deployments/rolling-updates"
+    title: "Coolify rolling updates"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Rolling updates are not supported for Docker Compose applications."
+    excerpt_word_count: 9
+    accessed_date: "2026-12-23"
+    claim_ids: [C10]
+  - id: S17
+    url: "https://github.com/coollabsio/coolify/security/advisories/GHSA-8g8g-9pv7-8jmg"
+    title: "Coolify advisory GHSA-8g8g-9pv7-8jmg"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Critical, 9.9; affected below 4.2.0; any team member could gain root on the host"
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: [C10]
+  - id: S18
+    url: "https://coolify.io/changelog"
+    title: "Coolify changelog"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "This release fixes multiple critical CVEs in dependencies that Coolify uses. Update immediately. (v4.7.12)"
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S19
+    url: "https://coolify.io/docs/core/backup-and-recovery/instance-backup"
+    title: "Coolify instance backup"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "A database backup does not include this file. (the file that holds APP_KEY)"
+    excerpt_word_count: 13
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S20
+    url: "https://github.com/minio/minio"
+    title: "MinIO repository"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "THIS REPOSITORY IS NO LONGER MAINTAINED."
+    excerpt_word_count: 6
+    accessed_date: "2026-12-23"
+    claim_ids: [C12]
+  - id: S21
+    url: "https://garagehq.deuxfleurs.fr/documentation/quick-start/"
+    title: "Garage quick start"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "this kind of deployment should not be used in production, as it provides no redundancy for your data!"
+    excerpt_word_count: 18
+    accessed_date: "2026-12-23"
+    claim_ids: [C12]
+  - id: S22
+    url: "https://garagehq.deuxfleurs.fr/documentation/reference-manual/s3-compatibility/"
+    title: "Garage S3 compatibility"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Presigned URLs, CORS and multipart implemented; versioning not supported"
+    excerpt_word_count: 9
+    accessed_date: "2026-12-23"
+    claim_ids: [C12]
+  - id: S23
+    url: "https://resend.com/pricing"
+    title: "Resend pricing"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Free: 3,000 emails per month, 100 per day. Pro: $20 per month, 50,000 emails."
+    excerpt_word_count: 14
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S24
+    url: "https://tenetsecurity.ai/blog/agentjacking-coding-agents-with-fake-sentry-errors/"
+    title: "Agentjacking: coding agents and fake Sentry errors"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "an 85% exploitation success rate"
+    excerpt_word_count: 5
+    accessed_date: "2026-12-23"
+    claim_ids: [C5]
+    notes: "Vendor figure, no trial count or permission mode given"
+  - id: S25
+    url: "https://arxiv.org/html/2510.09023v1"
+    title: "The Attacker Moves Second"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "above 95% for both defenses (adaptive); as low as 1% (static)"
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: [C5]
+    notes: "Last part of the page not read"
+  - id: S26
+    url: "https://arxiv.org/html/2506.08837v3"
+    title: "Design patterns for securing LLM agents against prompt injection"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "it must be constrained so that it is impossible for that input to trigger any consequential actions"
+    excerpt_word_count: 17
+    accessed_date: "2026-12-23"
+    claim_ids: [C5]
+    notes: "Last part of the page not read"
+  - id: S27
+    url: "https://www.vulncheck.com/advisories/openpanel-from-2.3.0-before-3.17.1-stored-xss-via-session-replay-player"
+    title: "OpenPanel stored XSS through its replay player"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "the UNSAFE_replayCanvas iframe executes the script when a dashboard member opens the replay"
+    excerpt_word_count: 13
+    accessed_date: "2026-12-23"
+    claim_ids: [C6]
+  - id: S28
+    url: "https://web.dev/articles/sandboxed-iframes.md.txt"
+    title: "Play safely in sandboxed iframes"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "the framed page can reach up into the parent, and remove the sandbox attribute entirely"
+    excerpt_word_count: 15
+    accessed_date: "2026-12-23"
+    claim_ids: [C6]
+  - id: S29
+    url: "https://positive.security/blog/video-depixelation"
+    title: "Recovering pixelated text from video"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "use an opaque, single-colored box"
+    excerpt_word_count: 5
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "One researcher's demonstration"
+  - id: S30
+    url: "https://pages.nist.gov/800-63-4/sp800-63b/authenticators"
+    title: "NIST SP 800-63B-4, authenticators"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Email SHALL NOT be used for out-of-band authentication"
+    excerpt_word_count: 8
+    accessed_date: "2026-12-23"
+    claim_ids: [C7]
+  - id: S31
+    url: "https://better-auth.com/docs/plugins/email-otp"
+    title: "Better Auth: email OTP"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "storeOTP: Default is plain text."
+    excerpt_word_count: 5
+    accessed_date: "2026-12-23"
+    claim_ids: [C7]
+  - id: S32
+    url: "https://www.vulncheck.com/advisories/better-auth-1.3.7-before-1.7.16-and-1.8.0-beta.0-before-1.8.0-beta.5-account-takeover-via-emailotp"
+    title: "Better Auth account takeover through email OTP"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "authentication bypass vulnerability in the emailOTP plugin; affected >= 1.3.7, < 1.7.16"
+    excerpt_word_count: 12
+    accessed_date: "2026-12-23"
+    claim_ids: [C7]
+    notes: "Needs an accent-insensitive database and the password reset flow"
+  - id: S33
+    url: "https://datatracker.ietf.org/doc/html/rfc8252"
+    title: "RFC 8252, OAuth 2.0 for Native Apps"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "native apps MUST use an external user-agent to perform OAuth authorization requests"
+    excerpt_word_count: 12
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S34
+    url: "https://www.rfc-editor.org/rfc/rfc10027"
+    title: "RFC 10027, Security of Cross-Device Flows"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Cross-device protocols SHOULD NOT be used for same-device scenarios."
+    excerpt_word_count: 9
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Last part of the page not read"
+  - id: S35
+    url: "https://www.postgresql.org/docs/18/ddl-rowsecurity.html"
+    title: "PostgreSQL 18 row security policies"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Superusers and roles with the BYPASSRLS attribute always bypass the row security system"
+    excerpt_word_count: 13
+    accessed_date: "2026-12-23"
+    claim_ids: [C9]
+  - id: S36
+    url: "https://top10.owasp.org/2025/0x00_2025-Introduction/"
+    title: "OWASP Top 10:2025"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "A01:2025 - Broken Access Control; A03:2025 - Software Supply Chain Failures"
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S37
+    url: "https://github.com/TanStack/router/security/advisories/GHSA-g7cv-rxg3-hmpx"
+    title: "TanStack npm compromise advisory"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "84 malicious versions across 42 @tanstack/* packages were published to the npm registry"
+    excerpt_word_count: 13
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S38
+    url: "https://pnpm.io/supply-chain-security"
+    title: "pnpm supply chain security"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "minimumReleaseAge: This defaults to 1440 (1 day)"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S39
+    url: "https://developer.chrome.com/blog/verified-uploads-cws"
+    title: "Chrome Web Store verified uploads"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "can help ensure only you can upload new releases, even if your account or publishing workflow is compromised"
+    excerpt_word_count: 18
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S40
+    url: "https://developer.chrome.com/blog/cws-policy-updates-2026"
+    title: "Chrome Web Store policy updates 2026"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Any user data collected by an extension must now be strictly necessary to the extension's disclosed single purpose."
+    excerpt_word_count: 18
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S41
+    url: "https://siplawfirm.id/resources/pp-33-2026-pelindungan-data-pribadi"
+    title: "PP 33/2026 summary, SIP Law Firm"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "diundangkan pada 16 Juli 2026"
+    excerpt_word_count: 5
+    accessed_date: "2026-12-23"
+    claim_ids: [C14]
+    notes: "Indonesian; a law firm summary, not the regulation"
+  - id: S42
+    url: "https://www.pwc.com/id/en/pwc-publications/services-publications/digital-publications/government-regulation-33-2026-personal-data-protection.html"
+    title: "GR 33/2026 summary, PwC Indonesia"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Takes effect on 16 January 2027 (paraphrase)"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    claim_ids: [C14]
+    notes: "A summary, not the regulation"
+  - id: S43
+    url: "https://apache.org/licenses/GPL-compatibility.html"
+    title: "Apache License 2.0 and GPL compatibility"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Apache 2 software can therefore be included in GPLv3 projects."
+    excerpt_word_count: 10
+    accessed_date: "2026-12-23"
+    claim_ids: [C8]
+  - id: S44
+    url: "https://www.gnu.org/licenses/license-list.html"
+    title: "GNU license list"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "This is a free software license, compatible with version 3 of the GNU GPL. (Apache-2.0 entry)"
+    excerpt_word_count: 16
+    accessed_date: "2026-12-23"
+    claim_ids: [C8]
+    notes: "Last part of the page not read"
+  - id: S45
+    url: "https://github.com/formbricks/formbricks/blob/main/LICENSE"
+    title: "Formbricks license"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "is licensed under the \"MIT\" license as declared in the \"package.json\" files of these packages"
+    excerpt_word_count: 15
+    accessed_date: "2026-12-23"
+    claim_ids: [C8]
+    notes: "Raw file read"
+  - id: S46
+    url: "https://github.com/nodejs/Release/blob/main/schedule.json"
+    title: "Node.js release schedule"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "v22 end 2027-04-30; v26 lts 2026-10-28, end 2029-04-30"
+    excerpt_word_count: 8
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Raw file read"
+  - id: S47
+    url: "https://github.com/shadcn-ui/ui/blob/main/apps/v4/content/docs/changelog/2026-07-base-ui-default.mdx"
+    title: "shadcn/ui: Base UI as the default"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Base UI is the default component library in shadcn/ui"
+    excerpt_word_count: 9
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Raw file read"
+  - id: S48
+    url: "https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/"
+    title: "Announcing TypeScript 7.0"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "does not ship with an API"
+    excerpt_word_count: 6
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S49
+    url: "https://github.com/timgit/pg-boss"
+    title: "pg-boss README"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Create jobs in an existing db transaction, including adapters for popular ORMs such as Drizzle"
+    excerpt_word_count: 15
+    accessed_date: "2026-12-23"
+    claim_ids: [C9]
+    notes: "Raw file read"
+  - id: S50
+    url: "https://github.com/docker-library/docs/blob/master/postgres/content.md"
+    title: "Docker official image: PostgreSQL"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "The defined VOLUME was changed in 18 and above to /var/lib/postgresql."
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Raw file read"
+  - id: S51
+    url: "https://labs.scale.com/blog/mcp-vs-cli"
+    title: "MCP vs CLI, Scale Labs"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "compare cost per solved task on your own stack rather than assuming one interface is leaner"
+    excerpt_word_count: 16
+    accessed_date: "2026-12-23"
+    claim_ids: [C13]
+  - id: S52
+    url: "https://openrouter.ai/blog/insights/mcp-vs-cli-vs-skills"
+    title: "MCP vs CLI vs skills, OpenRouter"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "CLI 1,421 input tokens; MCP with 2 tools and capped results 5,357"
+    excerpt_word_count: 12
+    accessed_date: "2026-12-23"
+    claim_ids: [C13]
+    notes: "Three runs per setup"
+  - id: S53
+    url: "https://docs.dodopayments.com/features/adaptive-currency.md"
+    title: "Adaptive currency, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "The system detects the customer's country based on their billing address"
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Indonesian rupiah listed, minimum 8,500; stored copy from 2026-10-28"
+  - id: S54
+    url: "https://docs.dodopayments.com/features/localized-pricing.md"
+    title: "Localized pricing, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Fixed amount per currency or country; subscriptions supported; rupiah not named; stored copy from 2026-10-28"
+  - id: S55
+    url: "https://docs.dodopayments.com/id/features/payment-methods.md"
+    title: "Payment methods, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "No mention of GoPay, QRIS or Indonesia; cards, Apple Pay and Google Pay support subscriptions"
+  - id: S56
+    url: "https://developer.paddle.com/concepts/sell/supported-currencies.md"
+    title: "Supported currencies, Paddle"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "34 payment currencies, rupiah not among them"
+  - id: S57
+    url: "https://docs.midtrans.com/reference/create-subscription"
+    title: "Create subscription, Midtrans"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Currently only credit_card and gopay are supported"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Rupiah only; automatic retries 3 times for every one hour"
+  - id: S58
+    url: "https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories.md"
+    title: "Accepted countries, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Your own government-issued ID"
+    excerpt_word_count: 4
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Indonesia listed; individual accounts accepted"
+  - id: S59
+    url: "https://bun.com/blog/bun-v1.5.md"
+    title: "Bun 1.5"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Released 2026-12-18; adds its own linter, formatter and type check"
+  - id: S60
+    url: "https://bun.com/blog/bun-v1.4"
+    title: "Bun 1.4"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Released 2026-08-20; first release in Rust; Node's own tests pass at about 97% for main modules; not fully compatible yet"
+  - id: S61
+    url: "https://bun.com/blog/bun-in-rust.md"
+    title: "Bun in Rust"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Self-reported: 19 known regressions, all fixed; about 4% of the code in unsafe blocks. The vendor belongs to Anthropic"
+  - id: S62
+    url: "https://endoflife.date/bun"
+    title: "Bun support status"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "does not have a clearly defined support policy"
+    excerpt_word_count: 8
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S63
+    url: "https://github.com/oven-sh/bun/security"
+    title: "Bun security advisories"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Three advisories rated high in October 2026; stored copy from 2026-10-30"
+claims:
+  - id: C1
+    text: "One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page changes"
+    source_ids: [S1, S12]
+    confidence:
+      headline: 76
+      SQ: 80
+      EC: 70
+      CG: 75
+      CO: 65
+      VR: 85
+    verify_status: verified
+  - id: C2
+    text: "Firefox release cannot record a chosen tab, or tab sound, from an extension"
+    source_ids: [S6, S7, S8]
+    confidence:
+      headline: 89
+      SQ: 95
+      EC: 85
+      CG: 90
+      CO: 80
+      VR: 90
+    verify_status: verified
+  - id: C3
+    text: "`debugger` should stay out of the main extension"
+    source_ids: [S3, S4]
+    confidence:
+      headline: 80
+      SQ: 95
+      EC: 65
+      CG: 85
+      CO: 70
+      VR: 80
+    verify_status: verified
+  - id: C4
+    text: "Default masking in rrweb is not safe for us, so masking must be set and tested"
+    source_ids: [S1]
+    confidence:
+      headline: 83
+      SQ: 95
+      EC: 60
+      CG: 95
+      CO: 75
+      VR: 85
+    verify_status: verified
+  - id: C5
+    text: "Labels and warnings do not stop a determined prompt injection, so report readers need little power"
+    source_ids: [S24, S25, S26]
+    confidence:
+      headline: 79
+      SQ: 85
+      EC: 80
+      CG: 85
+      CO: 65
+      VR: 75
+    verify_status: verified
+  - id: C6
+    text: "A page recording must play without scripts, apart from the app's own origin"
+    source_ids: [S27, S28]
+    confidence:
+      headline: 78
+      SQ: 80
+      EC: 75
+      CG: 85
+      CO: 70
+      VR: 80
+    verify_status: verified
+  - id: C7
+    text: "Email codes through Better Auth are acceptable for the first release, if pinned, hashed and narrowly configured"
+    source_ids: [S30, S31, S32]
+    confidence:
+      headline: 71
+      SQ: 80
+      EC: 60
+      CG: 70
+      CO: 60
+      VR: 80
+    verify_status: verified
+  - id: C8
+    text: "The same Apache-2.0 contract package may be used by the AGPL app and the Apache CLI"
+    source_ids: [S43, S44, S45]
+    confidence:
+      headline: 81
+      SQ: 95
+      EC: 80
+      CG: 80
+      CO: 65
+      VR: 80
+    verify_status: verified
+  - id: C9
+    text: "PostgreSQL alone is enough for data and jobs in the first release"
+    source_ids: [S35, S49]
+    confidence:
+      headline: 75
+      SQ: 90
+      EC: 60
+      CG: 75
+      CO: 60
+      VR: 85
+    verify_status: verified
+  - id: C10
+    text: "Hosted services should be separate image deployments, not one Compose stack"
+    source_ids: [S16, S17]
+    confidence:
+      headline: 83
+      SQ: 95
+      EC: 70
+      CG: 90
+      CO: 75
+      VR: 80
+    verify_status: verified
+  - id: C11
+    text: "R2 fits video storage, with signed PUT uploads and size checks after upload"
+    source_ids: [S14, S15]
+    confidence:
+      headline: 78
+      SQ: 95
+      EC: 60
+      CG: 90
+      CO: 65
+      VR: 75
+    verify_status: verified
+  - id: C12
+    text: "MinIO should not be bundled; Garage suits only small or trial self-hosting"
+    source_ids: [S20, S21, S22]
+    confidence:
+      headline: 80
+      SQ: 95
+      EC: 65
+      CG: 90
+      CO: 65
+      VR: 80
+    verify_status: verified
+  - id: C13
+    text: "A CLI is enough for the first release; no source shows that it always costs less than MCP"
+    source_ids: [S51, S52]
+    confidence:
+      headline: 71
+      SQ: 70
+      EC: 65
+      CG: 80
+      CO: 60
+      VR: 75
+    verify_status: verified
+  - id: C14
+    text: "Indonesia's PP 33/2026 takes effect on 16 January 2027"
+    source_ids: [S41, S42]
+    confidence:
+      headline: 75
+      SQ: 75
+      EC: 75
+      CG: 85
+      CO: 65
+      VR: 75
+    verify_status: verified
