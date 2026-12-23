@@ -206,6 +206,7 @@ test("a real server does not start without that limit", () => {
     SMTP_URL: "smtps://mail.example",
     AUTH_SECRET: "a".repeat(32),
     S3_ENDPOINT: "https://files.example",
+    EXTENSION_REDIRECTS: "",
   };
   expect(() => readApiConfig(real)).toThrow("TRUSTED_IP_HEADER");
   expect(readApiConfig({ ...real, TRUSTED_IP_HEADER: "x-real-ip" }).APP_ENV).toBe("production");
@@ -232,6 +233,11 @@ test("a real server refuses settings that are only safe in development", () => {
     ["MAIL_FOLDER", "/tmp/mail"],
   ] as const) {
     expect(() => readApiConfig({ ...real, [name]: value })).toThrow(name);
+  }
+  // Staging is for our own builds, so only production refuses the ids that are public.
+  for (const address of env.EXTENSION_REDIRECTS.split(",")) {
+    const production = { ...real, APP_ENV: "production", EXTENSION_REDIRECTS: address };
+    expect(() => readApiConfig(production)).toThrow("EXTENSION_REDIRECTS");
   }
   expect(() => readWorkerConfig({ ...real, S3_ENDPOINT: "http://files.example" })).toThrow("https");
 });

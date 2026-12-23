@@ -16,7 +16,7 @@ flowchart LR
 | --- | --- |
 | work on it in Chrome or Firefox | `bun run dev` or `bun run dev:firefox` |
 | build both into `.output/` | `bun run build` |
-| make the zip files | `bun run zip` |
+| make the zip files for the stores | `STORE_FIREFOX_ID=... bun run zip`. Never zip `.output/` by hand, because it has the ids for development |
 | test in Chromium and Firefox | `bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
 
 To load a build by hand, open `chrome://extensions`, turn on developer mode and load `.output/chrome-mv3`. In Firefox, open `about:debugging` and load `.output/firefox-mv3/manifest.json`.
@@ -25,7 +25,7 @@ To load a build by hand, open `chrome://extensions`, turn on developer mode and 
 
 - **Few permissions.** After the installation it can reach no site at all. It asks for one server when a person connects to it, and gives that permission back when they disconnect. A new permission needs a security review, and the build stops until its check in [wxt.config.ts](wxt.config.ts) is changed too.
 - **The token stays out of web pages.** It lies in IndexedDB of the extension. `storage.local` would be open to code that we run inside a web page.
-- **The ids in [ids.ts](ids.ts) never change.** A sign-in returns to an address that follows from them, and the server accepts only known addresses (`EXTENSION_REDIRECTS`). The Chrome Web Store gives its own id at the first upload, so a server for store users needs that address, and only that one: anyone can build an extension with the key in this folder.
+- **The ids in [ids.ts](ids.ts) are for development and never change.** The stores use [other ids](../../docs/decisions/2026-12-23-extension-ids.md). A sign-in returns to an address that follows from them, and the server accepts only known addresses (`EXTENSION_REDIRECTS`). A server for store users needs the addresses of the store ids, and only those: anyone can build an extension with the ids in this folder.
 - **Test builds are separate.** Only they may reach this machine without asking, because a test cannot press a button in the question of the browser.
 
 The icons come from [brand/](../../brand/README.md), which has [its own license](../../brand/LICENSE.md).
