@@ -34,29 +34,31 @@ const forward = (path: string, init?: RequestInit) =>
 
 let person: Promise<{ client: ClientSettings; projectId: string }> | undefined;
 async function signIn() {
-  const post = (path: string, body: object) =>
-    forward(path, {
+  // A code works only in the browser that asked for it, so keep the cookies.
+  const cookies = new Map<string, string>();
+  const cookie = () => [...cookies].map((pair) => pair.join("=")).join("; ");
+  const post = async (path: string, body: object) => {
+    const answer = await forward(path, {
       method: "POST",
-      headers: { "content-type": "application/json", origin },
+      headers: { "content-type": "application/json", origin, cookie: cookie() },
       body: JSON.stringify(body),
     });
+    for (const line of answer.headers.getSetCookie()) {
+      const [, key, value] = /^([^=]+)=([^;]*)/.exec(line)!;
+      cookies.set(key!, value!);
+    }
+    return answer;
+  };
   await post("/api/auth/email-otp/send-verification-otp", { email: EMAIL, type: "sign-in" });
   const { text } = JSON.parse(
     await readFile(`${mail}/${encodeURIComponent(EMAIL)}.json`, "utf8"),
   ) as { text: string };
-  const answer = await post("/api/auth/sign-in/email-otp", {
-    email: EMAIL,
-    otp: /\d{6}/.exec(text)?.[0],
-  });
-  const cookie = answer.headers
-    .getSetCookie()
-    .map((line) => line.split(";")[0])
-    .join("; ");
+  await post("/api/auth/sign-in/email-otp", { email: EMAIL, otp: /\d{6}/.exec(text)?.[0] });
   const client: ClientSettings = {
     server: origin,
     fetch: (url, init) => {
       const headers = new Headers(init.headers);
-      headers.set("cookie", cookie);
+      headers.set("cookie", cookie());
       headers.set("origin", origin);
       return forward(new URL(url).pathname, { ...init, headers });
     },
