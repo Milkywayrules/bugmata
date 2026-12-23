@@ -35,7 +35,7 @@ import {
   wrapQuoted,
 } from "./show.ts";
 import { signIn } from "./sign-in.ts";
-import { readStored, removeStored, writeStored } from "./stored.ts";
+import { readStored, removeStored, type Stored, writeStored } from "./stored.ts";
 
 const program = new Command("usetarsee")
   .description("Read bug reports and hand over fixes, for people and AI coding tools.")
@@ -62,7 +62,10 @@ const TRUST_NOTICE =
 function print(data: object, text: string): void {
   const { json } = program.opts<{ json?: boolean }>();
   const { isTTY, columns } = process.stdout;
-  if (json) console.log(visibleJson({ trust_notice: TRUST_NOTICE, ...data }));
+  if (json)
+    console.log(
+      visibleJson(Object.assign({ trust_notice: "" }, data, { trust_notice: TRUST_NOTICE })),
+    );
   else console.log(isTTY ? wrapQuoted(text, columns) : text);
 }
 function more(cursor: string | null): string[] {
@@ -76,6 +79,17 @@ async function projectId(): Promise<string> {
   const { via_token } = await getMe(options());
   if (!via_token) throw new UsageError("This token does not belong to a project.");
   return checkId(via_token.project_id);
+}
+
+/** Makes a stored token useless. Says whether the server confirmed it. */
+async function endToken(stored: Stored): Promise<boolean> {
+  try {
+    await revokeThisToken({ client: { server: stored.server, token: stored.token } });
+    return true;
+  } catch (error) {
+    // An expired or revoked token is already useless.
+    return error instanceof ApiError && error.code === "not_signed_in";
+  }
 }
 
 program
@@ -105,18 +119,24 @@ program
       await revokeThisToken({ client }).catch(() => {});
       throw new Failed("The sign-in could not be saved on this machine, so it was undone.");
     }
-    if (before) await revokeThisToken({ client: before }).catch(() => {});
+    const ended = !before || (await endToken(before));
     print(
       {
         server,
         project_id: project.id,
         expires_at: token.expires_at,
+        earlier_token_ended: ended,
         untrusted: { project_name: project.name },
       },
       [
         `Signed in to ${server} until ${plain(token.expires_at.slice(0, 10))}.`,
         `Project: ${plain(project.id)}`,
         quoted(project.name),
+        ...(ended
+          ? []
+          : [
+              "The token from before still works, because the server did not answer. Revoke it in the web app.",
+            ]),
         ...(process.env["USETARSEE_TOKEN"]?.trim()
           ? ["USETARSEE_TOKEN is set, and wins over this sign-in until you unset it."]
           : []),
@@ -131,15 +151,10 @@ program
     const stored = readStored(process.env);
     removeStored(process.env);
     if (!stored) return print({ signed_out: true }, "You were not signed in here.");
-    try {
-      await revokeThisToken({ client: stored });
-    } catch (error) {
-      // An expired or revoked token is already useless.
-      if (!(error instanceof ApiError && error.code === "not_signed_in")) {
-        throw new Failed(
-          `This machine forgot the token, but the server did not confirm it. It works until ${plain(stored.expires_at.slice(0, 10))} unless you revoke it in the web app.`,
-        );
-      }
+    if (!(await endToken(stored))) {
+      throw new Failed(
+        `This machine forgot the token, but the server did not confirm it. It works until ${plain(stored.expires_at.slice(0, 10))} unless you revoke it in the web app.`,
+      );
     }
     print({ signed_out: true }, "Signed out.");
   });
@@ -240,7 +255,7 @@ function section<T>(
       const { capture } = await getReport(checkId(id), { capture_id: other }, options());
       const page = await load(checkId(capture.id), { cursor: after, limit: 100 }, options());
       const lines = [
-        `From the web page (${EVIDENCE}), ${page.total} in all:`,
+        `From the web page (${EVIDENCE}), ${plain(page.total)} in all:`,
         ...page.untrusted.entries.map((entry) => quoted(line(entry))),
         ...more(page.next_cursor),
       ];
@@ -295,7 +310,7 @@ report
               `Saved. What they show, also any text in them, is ${EVIDENCE}:`,
               ...saved.map(
                 (file) =>
-                  `  ${file.path} (${file.kind} from ${file.source === "qa" ? "QA" : "a fixer"})`,
+                  `  ${file.path} (${plain(file.kind)} from ${file.source === "qa" ? "QA" : "a fixer"})`,
               ),
             ]
           : ["Nothing to download."]),
@@ -309,7 +324,7 @@ report
 
 async function act(id: string, action: Action, next?: string): Promise<void> {
   const answer = await actOnReport(checkId(id), action, options());
-  const line = `Report #${answer.number} is now ${plain(answer.status)}.`;
+  const line = `Report #${plain(answer.number)} is now ${plain(answer.status)}.`;
   print(answer, next ? `${line}\n${next}` : line);
 }
 
@@ -379,6 +394,11 @@ files as they are, so make sure that they show nothing private.`,
     if (!given.commit && !given.pullRequest && !given.testUrl) {
       throw new UsageError("Give at least one of --commit, --pull-request and --test-url.");
     }
+    if (given.note.length > 1000) throw new UsageError("The note is longer than 1,000 characters.");
+    if (given.commit && !/^[0-9a-f]{7,64}$/.test(given.commit)) {
+      throw new UsageError("--commit must be 7 to 64 characters from 0-9 and a-f.");
+    }
+    for (const { capture } of [sides.before, sides.after]) if (capture) checkId(capture);
     const files = {
       before: (sides.before.files ?? []).map(readFile),
       after: (sides.after.files ?? []).map(readFile),

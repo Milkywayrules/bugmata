@@ -8,9 +8,11 @@ export class Failed extends Error {}
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
+export const isLocal = (url: URL) => LOCAL.has(url.hostname);
+
 /** Whether it is safe to send something private to this address. */
 export const isPrivate = (url: URL) =>
-  url.protocol === "https:" || (url.protocol === "http:" && LOCAL.has(url.hostname));
+  url.protocol === "https:" || (url.protocol === "http:" && isLocal(url));
 
 /** The address of a server, or a reason why it cannot be one. */
 export function checkServer(server: string, name: string): string {

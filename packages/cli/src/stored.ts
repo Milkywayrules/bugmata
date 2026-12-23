@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { checkServer, isToken } from "./settings.ts";
 
 /** What sign-in through the browser leaves on this machine. */
@@ -12,11 +12,12 @@ export interface Stored {
 type Env = Record<string, string | undefined>;
 
 function folder(env: Env): string {
-  const base =
+  const [set, usual] =
     process.platform === "win32"
-      ? env["APPDATA"] || join(homedir(), "AppData", "Roaming")
-      : env["XDG_CONFIG_HOME"] || join(homedir(), ".config");
-  return join(base, "usetarsee");
+      ? [env["APPDATA"], join(homedir(), "AppData", "Roaming")]
+      : [env["XDG_CONFIG_HOME"], join(homedir(), ".config")];
+  // A relative path would mean the current folder, which can be a stranger's repository.
+  return join(set && isAbsolute(set) ? set : usual, "usetarsee");
 }
 const fileIn = (env: Env) => join(folder(env), "sign-in.json");
 

@@ -18,8 +18,9 @@ export const quoted = (text: string) =>
   `  | ${visibleText(text).replaceAll("\n", " / ").replaceAll("\t", " ")}`;
 
 /** For values that should never hold odd characters, such as an id. Keeps them on their line. */
-export const plain = (value: string) =>
-  visibleText(value)
+export const plain = (value: string | number) =>
+  // A server that someone took over could send anything, whatever the type says.
+  visibleText(String(value))
     .replace(/[\n\t]/g, " ")
     .slice(0, 200);
 
@@ -80,7 +81,7 @@ export const logLine = (log: LogEntry) =>
 
 export const summaryLine = (report: ReportSummary) =>
   words([
-    `#${report.number}`,
+    `#${plain(report.number)}`,
     plain(report.id),
     plain(report.status),
     report.blocked && `(${plain(report.blocked)})`,
@@ -95,7 +96,7 @@ export const historyLine = (entry: HistoryEntry) =>
   words([
     plain(entry.at),
     plain(entry.what),
-    entry.attempt !== undefined && `attempt ${entry.attempt}`,
+    entry.attempt !== undefined && `attempt ${plain(entry.attempt)}`,
     entry.close_reason && `as ${plain(entry.close_reason)}`,
     `by ${plain(entry.by)}`,
     entry.via_token && "with a token",
@@ -154,7 +155,7 @@ function section<T>(
   if (!list) return [`${title}: not recorded, which says nothing about the page`];
   const more = list.total > list.entries.length;
   return [
-    `${title} (${list.total}${count ? `, ${count}` : ""}):`,
+    `${title} (${plain(list.total)}${count ? `, ${count}` : ""}):`,
     ...list.entries.map((entry) => quoted(line(entry))),
     ...(more ? [`  Only the first ${list.entries.length}. All of them: ${command}`] : []),
   ];
@@ -180,7 +181,7 @@ export function showReport(report: Report): string {
     `usetarsee report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${plain(capture.id)}`}`;
   const proposal = untrusted.close_proposal;
   const attempts = untrusted.attempts.flatMap((attempt) => [
-    `Attempt ${attempt.number}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
+    `Attempt ${plain(attempt.number)}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
     `  From the fixer (${EVIDENCE}):`,
     quoted(attempt.handover.note),
     ...(
@@ -198,7 +199,7 @@ export function showReport(report: Report): string {
     ...(attempt.verdict?.note ? ["  From QA:", quoted(attempt.verdict.note)] : []),
   ]);
   return [
-    `Report #${facts.number} (${id})`,
+    `Report #${plain(facts.number)} (${id})`,
     `Status: ${plain(facts.status)}${facts.blocked ? `, ${plain(facts.blocked)}` : ""}`,
     ...(facts.assignee
       ? [
@@ -243,21 +244,22 @@ export function showReport(report: Report): string {
       page.network,
       requestLine,
       all("requests"),
-      `${summary.failed_requests ?? 0} failed`,
+      `${plain(summary.failed_requests ?? 0)} failed`,
     ),
     ...section(
       "Console",
       page.logs,
       logLine,
       all("logs"),
-      `${summary.uncaught_errors ?? 0} uncaught`,
+      `${plain(summary.uncaught_errors ?? 0)} uncaught`,
     ),
     "",
     report.missing.length > 0
       ? "Missing from this report, so it says nothing about these ([masked] marks a hidden value):"
       : "Nothing is missing from this report.",
     ...report.missing.map(
-      (item) => `  ${words([plain(`${item.what}: ${item.why}`), item.count && `(${item.count})`])}`,
+      (item) =>
+        `  ${words([plain(`${item.what}: ${item.why}`), item.count && `(${plain(item.count)})`])}`,
     ),
   ].join("\n");
 }

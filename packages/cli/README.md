@@ -28,7 +28,7 @@ Add `--json` for data that a program can read. `usetarsee --help` lists every co
 | On a computer with a browser | `usetarsee sign-in`, as [the contract](../contract/README.md#sign-in-through-the-browser) describes. The token lasts 90 days, for one project. Signing in again replaces it and ends the old one |
 | In CI or a cloud session | Make a token in the web app, and set `USETARSEE_SERVER` and `USETARSEE_TOKEN`. They win over a sign-in |
 
-The sign-in is kept in `~/.config/usetarsee/sign-in.json` (`%APPDATA%\usetarsee` on Windows, `$XDG_CONFIG_HOME` when it is set). Only your user can read it, but it is not encrypted.
+The sign-in is kept in `~/.config/usetarsee/sign-in.json` (`%APPDATA%\usetarsee` on Windows, `$XDG_CONFIG_HOME` when it is set). Only your user can read it, but it is not encrypted. The list of tokens in the web app shows it as "CLI on" and the name of your computer.
 
 ## Rules
 
@@ -36,6 +36,7 @@ The sign-in is kept in `~/.config/usetarsee/sign-in.json` (`%APPDATA%\usetarsee`
 - **No command confirms, rejects, closes or reopens.** The server refuses these from every token, because it cannot tell a person from an AI here.
 - **The tool never runs steps from a report.**
 - **A token is never an option**, because a shell would remember it. It goes only to the server that it was made for.
+- **A file leaves this machine only as evidence that you name**, and only when its content is an image or video.
 - **Pictures are evidence too.** They are saved under names of our own, in a new folder unless you choose one.
 - **Ids are checked.** They become part of an address, so anything but letters, digits, `-` and `_` is refused.
 
@@ -52,5 +53,7 @@ On Bun, start it with `bun --no-env-file`. Bun otherwise reads `.env` from the c
 `bun run build` makes one file, `dist/cli.js`, that runs on Node 22.12 or newer and on Bun. The tests run that file on Node.
 
 ## Not here yet
+
+**Sign-in needs the page `/connect` of the web app, which is not built yet.** Until then, use a token.
 
 Turning a report into a test, several sign-ins at once, and publishing to npm, which also needs the license texts of the code that is bundled.

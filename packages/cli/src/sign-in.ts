@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { hostname } from "node:os";
+import { win32 } from "node:path";
 import { finishConnection } from "@usetarsee/contract/client";
 import { Failed } from "./settings.ts";
 
@@ -10,10 +11,15 @@ import { Failed } from "./settings.ts";
 function openBrowser(address: string): void {
   const [command, ...args] =
     process.platform === "darwin"
-      ? ["open", address]
+      ? ["/usr/bin/open", address]
       : process.platform === "win32"
         ? // Not `start`, which would read `&` in the address as a new command.
-          ["rundll32", "url.dll,FileProtocolHandler", address]
+          // The full path, because Windows looks in the current folder first.
+          [
+            win32.join(process.env["SystemRoot"] || "C:\\Windows", "System32", "rundll32.exe"),
+            "url.dll,FileProtocolHandler",
+            address,
+          ]
         : ["xdg-open", address];
   const child = spawn(command!, args, { detached: true, stdio: "ignore" });
   child.on("error", () => {});
@@ -21,6 +27,8 @@ function openBrowser(address: string): void {
 }
 
 function answer(response: ServerResponse, status: number, text: string): Promise<void> {
+  // The person closed the tab already. The sign-in still counts.
+  if (response.closed || response.destroyed) return Promise.resolve();
   response.writeHead(status, {
     "content-type": "text/plain; charset=utf-8",
     "cache-control": "no-store",
@@ -58,6 +66,8 @@ export async function signIn(
       return;
     }
     answered = true;
+    // From here on, giving up could lose a token that the server has just made.
+    clearTimeout(timer);
     try {
       // Another server could pass our request on, and so get a code that is worth something
       // elsewhere (RFC 9207). A code goes only to the server that we asked.
