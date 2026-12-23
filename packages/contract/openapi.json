@@ -339,13 +339,6 @@
             "type": "string",
             "format": "date-time"
           },
-          "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "format": "date-time"
-          },
           "untrusted": {
             "type": "object",
             "properties": {
@@ -376,7 +369,6 @@
           "still_broken_count",
           "created_at",
           "updated_at",
-          "expires_at",
           "untrusted"
         ]
       },
@@ -425,6 +417,10 @@
           "asset_id": {
             "type": "string"
           },
+          "index": {
+            "type": "integer",
+            "description": "Place of this file in the list that you sent, starting at 0"
+          },
           "kind": {
             "type": "string",
             "enum": [
@@ -451,6 +447,7 @@
         },
         "required": [
           "asset_id",
+          "index",
           "kind",
           "method",
           "url",
@@ -764,6 +761,13 @@
             "maxLength": 10000,
             "description": "Accessible name, masked by the same rules as page text"
           },
+          "name_removed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "QA hid the name of this element before the upload, and kept the step"
+          },
           "nth": {
             "type": "integer",
             "minimum": 1,
@@ -853,7 +857,8 @@
           "method": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[A-Z]+$"
+            "pattern": "^[\\w!#$%&'*+.^`|~-]+$",
+            "description": "As the page wrote it, so it can be lowercase"
           },
           "url": {
             "type": "string",
@@ -919,7 +924,8 @@
           },
           "truncated": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "The text or stack was longer"
           }
         },
         "required": [
@@ -1093,13 +1099,6 @@
                 "type": "string",
                 "format": "date-time"
               },
-              "expires_at": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "format": "date-time"
-              },
               "possible_actions": {
                 "type": "array",
                 "items": {
@@ -1137,7 +1136,6 @@
               "still_broken_count",
               "created_at",
               "updated_at",
-              "expires_at",
               "possible_actions",
               "previous_fixer",
               "close_reason",
@@ -1246,52 +1244,15 @@
           "environment": {
             "$ref": "#/components/schemas/Environment"
           },
-          "not_captured": {
+          "missing": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NotCaptured"
-            }
+              "$ref": "#/components/schemas/Missing"
+            },
+            "description": "What this capture does not have, and why"
           },
           "redactions": {
             "$ref": "#/components/schemas/Redactions"
-          },
-          "removed": {
-            "type": "object",
-            "properties": {
-              "steps": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000,
-                "default": 0
-              },
-              "requests": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000,
-                "default": 0
-              },
-              "logs": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000,
-                "default": 0
-              },
-              "screenshots": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 1000000,
-                "default": 0
-              },
-              "video": {
-                "type": "boolean",
-                "default": false
-              },
-              "sound": {
-                "type": "boolean",
-                "default": false
-              }
-            },
-            "description": "What was taken out by hand before the upload"
           },
           "untrusted": {
             "type": "object",
@@ -1475,9 +1436,8 @@
           "files",
           "summary",
           "environment",
-          "not_captured",
+          "missing",
           "redactions",
-          "removed",
           "untrusted"
         ]
       },
@@ -1558,10 +1518,31 @@
               "gone"
             ]
           },
-          "gone_since": {
+          "expires_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Set when the file was deleted or never arrived"
+            "description": "When we delete this file. The report itself stays"
+          },
+          "gone": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "why": {
+                "type": "string",
+                "enum": [
+                  "expired",
+                  "never_arrived",
+                  "deleted"
+                ]
+              }
+            },
+            "required": [
+              "since",
+              "why"
+            ]
           },
           "start_ms": {
             "type": "integer",
@@ -1578,7 +1559,8 @@
           "bytes",
           "by",
           "source",
-          "state"
+          "state",
+          "expires_at"
         ]
       },
       "CaptureInfo": {
@@ -1628,6 +1610,56 @@
           "duration_ms",
           "extension_version",
           "assets"
+        ]
+      },
+      "Missing": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "request_bodies",
+              "typed_values",
+              "url_parameters",
+              "page_text",
+              "worker_requests",
+              "frames",
+              "steps",
+              "network",
+              "logs",
+              "screenshot",
+              "video",
+              "microphone",
+              "page_sound",
+              "older_entries",
+              "screenshots",
+              "requests",
+              "sound"
+            ]
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "never_collected",
+              "not_recorded",
+              "removed_by_qa",
+              "expired",
+              "never_arrived",
+              "deleted"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many, when only some are missing"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "what",
+          "why"
         ]
       },
       "Attempt": {
@@ -1694,7 +1726,7 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 20000,
+            "maxLength": 1000,
             "description": "One line on what changed"
           },
           "before": {
@@ -1766,7 +1798,7 @@
               },
               "reason": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -1939,7 +1971,7 @@
               },
               "reason": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               },
               "propose_close": {
                 "$ref": "#/components/schemas/CloseReason"
@@ -2004,7 +2036,7 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000,
+                "maxLength": 1000,
                 "description": "One line on what QA saw"
               },
               "recheck_capture_id": {
@@ -2034,7 +2066,7 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000,
+                "maxLength": 1000,
                 "description": "Such as: the test build does not start"
               }
             },
@@ -2058,7 +2090,7 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -2077,11 +2109,12 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
-              "action"
+              "action",
+              "note"
             ]
           },
           {
@@ -2095,7 +2128,7 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -2160,6 +2193,14 @@
           },
           "attempt": {
             "type": "integer"
+          },
+          "member": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Who an assign action chose"
           },
           "close_reason": {
             "type": "string",
@@ -2380,7 +2421,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 2000
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -2498,7 +2539,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 2000
+                    "maxLength": 100
                   },
                   "scopes": {
                     "type": "array",
@@ -2629,7 +2670,7 @@
       "post": {
         "operationId": "createReport",
         "summary": "Send a capture as a new report",
-        "description": "Files come back as signed uploads, in the order of `capture.assets`. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report.",
+        "description": "Files come back as signed uploads. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report, with uploads for the files that are still missing. An upload that answers 412 has already arrived.",
         "security": [
           {
             "session": []
@@ -2659,15 +2700,15 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 4000
+                    "maxLength": 200
                   },
                   "expected": {
                     "type": "string",
-                    "maxLength": 20000
+                    "maxLength": 1000
                   },
                   "actual": {
                     "type": "string",
-                    "maxLength": 20000
+                    "maxLength": 1000
                   },
                   "follows": {
                     "type": "string",

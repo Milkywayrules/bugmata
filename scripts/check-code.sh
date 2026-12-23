@@ -9,6 +9,10 @@ bun run format:check
 bun run lint
 bun scripts/check-licenses.ts
 bun run typecheck
+if [ -n "${CI:-}" ]; then
+  bun run generate
+  git diff --exit-code -- packages/contract || { echo "Run: bun run generate"; exit 1; }
+fi
 bun scripts/dev-services.ts
 bun run test
 echo "check-code: passed"

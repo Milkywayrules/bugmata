@@ -21,8 +21,6 @@ import {
 import { signUploads, storeCapture, storeFiles, writeEvent } from "../reports/store.ts";
 import type { Services } from "../services.ts";
 
-const DAY = 24 * 60 * 60 * 1000;
-
 const readList = async <T>(
   { run }: Session,
   name: "steps" | "network" | "logs",
@@ -88,7 +86,7 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           .select()
           .from(assets)
           .where(eq(assets.captureId, before.id))
-          .orderBy(asc(assets.id));
+          .orderBy(asc(assets.position));
         const [summary] = await showSummaries(tx, [report]);
         return { summary: summary!, captureId: before.id, files };
       }
@@ -106,7 +104,6 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           actual,
           follows,
           reporterId: actor.userId,
-          expiresAt: new Date(Date.now() + project.keepDays * DAY),
         })
         .returning();
       const { capture: row, files } = await storeCapture(tx, actor, report!, "original", capture);
@@ -208,7 +205,11 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
         if (before.reportId !== reportId || before.role !== role) {
           throw new Failure("invalid_request", "This capture is already used somewhere else.");
         }
-        const files = await tx.select().from(assets).where(eq(assets.captureId, before.id));
+        const files = await tx
+          .select()
+          .from(assets)
+          .where(eq(assets.captureId, before.id))
+          .orderBy(asc(assets.position));
         return { capture: before, files };
       }
       const result = await storeCapture(tx, actor, report, role, capture);
@@ -238,9 +239,12 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
     const { assetId } = c.req.valid("param");
     const { actor, run } = await enter(c, db, ["reports:create", "reports:work"]);
     const mine = and(eq(assets.id, assetId), eq(assets.userId, actor.userId));
-    const [asset] = await run((tx) => tx.select().from(assets).where(mine));
-    if (!asset || asset.goneSince) throw notFound("file");
-    if (!asset.ready) {
+    // The row stays locked until the answer is written down. Otherwise a slow
+    // check of a wrong file could delete the right one that came after it.
+    const answer = await run(async (tx) => {
+      const [asset] = await tx.select().from(assets).where(mine).for("update");
+      if (!asset || asset.goneSince) throw notFound("file");
+      if (asset.ready) return asset;
       const file = await storage.inspect(asset.storageKey);
       if (!file) {
         throw new Failure("upload_incomplete", "The file has not arrived yet. Send it again.");
@@ -252,9 +256,10 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           "The file has another size or type than announced. Send the right one.",
         );
       }
-      await run((tx) => tx.update(assets).set({ ready: true }).where(mine));
-    }
-    return c.json(showAsset({ ...asset, ready: true }), 200);
+      await tx.update(assets).set({ ready: true }).where(mine);
+      return { ...asset, ready: true };
+    });
+    return c.json(showAsset(answer), 200);
   });
 
   app.openapi(routes.getAssetLink, async (c) => {
@@ -297,6 +302,7 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
       to: event.toStatus,
       what: event.what,
       ...(event.attempt !== null && { attempt: event.attempt }),
+      ...(event.what === "assign" && { member: event.memberId }),
       ...(event.closeReason !== null && { close_reason: event.closeReason }),
       untrusted: {
         ...(event.note !== null && {

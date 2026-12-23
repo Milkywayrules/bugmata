@@ -37,9 +37,9 @@ export function fileOf(type: "image/png" | "video/webm", bytes: number) {
 }
 
 /** A real server on its own new database. Needs `bun scripts/dev-services.ts`. */
-export async function startApi() {
+export async function startApi(change: Record<string, string> = {}) {
   const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-  const env = devEnv(name);
+  const env = { ...devEnv(name), ...change };
   const admin = new Client({ connectionString: devEnv("postgres").DATABASE_ADMIN_URL });
   await admin.connect();
   await admin.query(`create database ${name}`);

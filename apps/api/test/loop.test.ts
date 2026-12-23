@@ -101,6 +101,14 @@ test("after three failed fixes, a person has to allow each further attempt", asy
   // One permission is for one attempt.
   expect(await tryAndFail()).toMatchObject({ still_broken_count: 4, blocked: "attempt_limit" });
 
+  await act(qa.client, report.id, { action: "allow_attempt" });
+  await act(agent, report.id, { action: "accept" });
+  await act(agent, report.id, { action: "hand_over", handover });
+  attempt += 1;
+  expect(
+    await act(qa.client, report.id, { action: "cannot_check", attempt, note: "No build" }),
+  ).toMatchObject({ still_broken_count: 4, blocked: "attempt_limit" });
+
   await act(qa.client, report.id, { action: "close", reason: "wont_fix" });
   const reopened = await act(qa.client, report.id, { action: "reopen", note: "It matters now" });
   expect(reopened).toMatchObject({ still_broken_count: 0, blocked: null });
@@ -129,9 +137,9 @@ test("a fixer can propose to close, and then only QA moves the report", async ()
   });
   expect(shown.report.possible_actions).toEqual(["assign"]);
   expect((await failureOf(act(agent, report.id, { action: "accept" }))).code).toBe("wrong_status");
-  expect((await failureOf(act(agent, report.id, { action: "decline_close" }))).code).toBe(
-    "not_allowed",
-  );
+  expect(
+    (await failureOf(act(agent, report.id, { action: "decline_close", note: "No" }))).code,
+  ).toBe("not_allowed");
 
   const declined = await act(qa.client, report.id, { action: "decline_close", note: "It is one" });
   expect(declined.blocked).toBeNull();
@@ -167,7 +175,9 @@ test("a capture with only a screenshot says that the rest was not recorded", asy
     failed_requests: null,
     uncaught_errors: null,
   });
-  expect(shown.not_captured).toEqual(expect.arrayContaining(["steps", "network", "logs"]));
+  for (const what of ["steps", "network", "logs", "video"] as const) {
+    expect(shown.missing).toContainEqual({ what, why: "not_recorded" });
+  }
   const steps = await api.listSteps(capture_id, undefined, { client: agent });
   expect(steps).toMatchObject({ recorded: false, total: 0, next_cursor: null });
 });
@@ -239,6 +249,54 @@ test("files go straight to storage, and only complete files count", async () => 
     state: "ready",
     start_ms: 9000,
   });
+});
+
+test("repeating a report gives the uploads that are missing, each with its place", async () => {
+  const bytes = [40, 50, 60, 70];
+  const change = {
+    client_id: crypto.randomUUID(),
+    assets: bytes.map((size, i) => ({
+      kind: "screenshot",
+      media_type: "image/png",
+      bytes: size,
+      taken_ms: i,
+    })),
+  };
+  const first = await newReport(qa.client, qa.project.id, change);
+  expect(first.uploads.map((upload) => upload.index)).toEqual([0, 1, 2, 3]);
+  const send = async (upload: api.Upload) => {
+    const body = fileOf("image/png", bytes[upload.index]!);
+    const answer = await fetch(upload.url, { method: "PUT", headers: upload.headers, body });
+    expect(answer.status).toBe(200);
+    await api.completeAsset(upload.asset_id, { client: qa.client });
+  };
+  await send(first.uploads[1]!);
+  const again = await newReport(qa.client, qa.project.id, change);
+  expect(again.uploads.map((upload) => upload.index)).toEqual([0, 2, 3]);
+  await Promise.all(again.uploads.map(send));
+  const shown = await api.getReport(first.report.id, undefined, { client: qa.client });
+  expect(shown.capture.assets.map((asset) => asset.bytes)).toEqual(bytes);
+  expect(shown.capture.assets.every((asset) => asset.state === "ready")).toBe(true);
+});
+
+test("a capture sent to two reports at once lands on one", async () => {
+  const reports = await Promise.all([1, 2].map(() => newReport(qa.client, qa.project.id)));
+  const capture = { ...sampleCapture, client_id: crypto.randomUUID() };
+  const answers = await Promise.allSettled(
+    reports.map(({ report }) =>
+      api.addCapture(report.id, { role: "before", capture }, { client: qa.client }),
+    ),
+  );
+  const refused = answers.filter((answer) => answer.status === "rejected");
+  expect(refused.map((answer) => answer.reason.code)).toEqual(["invalid_request"]);
+});
+
+test("history says who was assigned", async () => {
+  const { report } = await newReport(qa.client, qa.project.id);
+  await act(qa.client, report.id, { action: "assign", member: qa.me.person.id });
+  await act(qa.client, report.id, { action: "assign", member: null });
+  const { entries } = await api.getHistory(report.id, { client: qa.client });
+  expect(entries.map((entry) => entry.member)).toEqual([undefined, qa.me.person.id, null]);
 });
 
 test("a handover takes only finished evidence from the same report", async () => {

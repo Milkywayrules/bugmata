@@ -198,13 +198,11 @@ export const reports = pgTable(
     follows: text(),
     createdAt: createdAt(),
     updatedAt: moment("updated_at").notNull().defaultNow(),
-    expiresAt: moment("expires_at"),
   },
   (table) => [
     projectKey(table as never),
     unique().on(table.projectId, table.number),
     unique().on(table.id, table.projectId),
-    index().on(table.expiresAt),
     check(
       "reports_status",
       sql`${table.status} in ('open', 'in_progress', 'fix_ready', 'confirmed', 'closed')`,
@@ -270,13 +268,22 @@ export const assets = pgTable(
     mediaType: text("media_type").notNull(),
     bytes: integer().notNull(),
     ready: boolean().notNull().default(false),
+    position: integer().notNull(),
+    expiresAt: moment("expires_at").notNull(),
     goneSince: moment("gone_since"),
+    goneWhy: text("gone_why").$type<"expired" | "never_arrived" | "deleted">(),
     startMs: integer("start_ms"),
     durationMs: integer("duration_ms"),
     storageKey: text("storage_key").notNull().unique(),
     createdAt: createdAt(),
   },
-  (table) => [...reportKeys(table as never), index().on(table.reportId)],
+  (table) => [
+    ...reportKeys(table as never),
+    index().on(table.reportId),
+    index()
+      .on(table.expiresAt)
+      .where(sql`${table.goneSince} is null`),
+  ],
 );
 
 export const attempts = pgTable(
@@ -305,7 +312,10 @@ export const events = pgTable(
   {
     id: text().primaryKey(),
     ...inReport(),
-    at: moment("at").notNull().defaultNow(),
+    // The moment of the change. now() would be when its transaction began.
+    at: moment("at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
@@ -314,6 +324,7 @@ export const events = pgTable(
     fromStatus: text("from_status").$type<ReportStatus>(),
     toStatus: text("to_status").$type<ReportStatus>().notNull(),
     attempt: integer(),
+    memberId: text("member_id").references(() => users.id),
     closeReason: text("close_reason").$type<CloseReason>(),
     note: text(),
   },

@@ -1,6 +1,6 @@
 # Proposal: the report format (`usetarsee.report.v1`)
 
-Status: proposed. Covers topic 1.5.3. The experiment in [ai-reproduction-experiment.md](ai-reproduction-experiment.md) used a first draft of this format.
+Status: built. [`packages/contract`](../../../packages/contract/README.md) now defines the format, and its names win where this page differs. Covers topic 1.5.3. The experiment in [ai-reproduction-experiment.md](ai-reproduction-experiment.md) used a first draft of this format.
 
 It carries out two decisions and does not repeat their reasons: [what a capture contains](../../decisions/2026-12-23-what-a-capture-contains.md) and [when QA rejects a fix](../../decisions/2026-12-23-when-qa-rejects-a-fix.md). Where this page differs from them, they win.
 

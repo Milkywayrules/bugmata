@@ -119,6 +119,7 @@ export async function act(
   const change: Partial<ReportRow> = {};
   let attempt: number | undefined;
   let note: string | undefined;
+  let memberId: string | null | undefined;
   let closeReason: ReportRow["closeReason"] | undefined;
   const release = () => Object.assign(change, { assigneeId: null, assigneeViaToken: false });
 
@@ -171,7 +172,8 @@ export async function act(
           );
         if (!member) throw missing("member", "This person is not in the workspace.");
       }
-      Object.assign(change, { assigneeId: action.member, assigneeViaToken: false });
+      memberId = action.member;
+      Object.assign(change, { assigneeId: memberId, assigneeViaToken: false });
       break;
     }
     case "allow_attempt":
@@ -203,6 +205,8 @@ export async function act(
       await checkEvidence(tx, report, "before", handover.before);
       await checkEvidence(tx, report, "after", handover.after);
       attempt = (lastAttempt?.number ?? 0) + 1;
+      // One permission is for one attempt, whatever QA answers.
+      change.attemptAllowed = false;
       note = handover.note;
       await tx.insert(attempts).values({
         id: newId("att"),
@@ -225,10 +229,7 @@ export async function act(
         await checkCapture(tx, report, action.recheck_capture_id, "recheck", "recheck_capture_id");
       }
       await judge("still_broken", action.attempt, action.recheck_capture_id);
-      Object.assign(change, {
-        stillBrokenCount: report.stillBrokenCount + 1,
-        attemptAllowed: false,
-      });
+      change.stillBrokenCount = report.stillBrokenCount + 1;
       break;
     case "cannot_check":
       note = action.note;
@@ -262,6 +263,7 @@ export async function act(
     fromStatus: report.status,
     toStatus: to,
     attempt,
+    memberId,
     closeReason,
     note,
   });

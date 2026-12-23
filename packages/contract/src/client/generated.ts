@@ -191,8 +191,6 @@ export interface ReportSummary {
   still_broken_count: number;
   created_at: string;
   updated_at: string;
-  /** @nullable */
-  expires_at: string | null;
   untrusted: ReportSummaryUntrusted;
 }
 
@@ -215,6 +213,8 @@ export type UploadHeaders = {[key: string]: string};
 
 export interface Upload {
   asset_id: string;
+  /** Place of this file in the list that you sent, starting at 0 */
+  index: number;
   kind: UploadKind;
   method: UploadMethod;
   /** Signed. Works for a short time and for this file only */
@@ -410,6 +410,8 @@ export interface Step {
      * @maxLength 10000
      */
   name?: string;
+  /** QA hid the name of this element before the upload, and kept the step */
+  name_removed?: true;
   /**
      * Which of several equal elements, starting at 1
      * @minimum 1
@@ -461,8 +463,9 @@ export interface NetworkRequest {
      */
   end_ms?: number;
   /**
+     * As the page wrote it, so it can be lowercase
      * @maxLength 64
-     * @pattern ^[A-Z]+$
+     * @pattern ^[\w!#$%&'*+.^`|~-]+$
      */
   method: string;
   /** @maxLength 40000 */
@@ -503,6 +506,7 @@ export interface LogEntry {
   text: string;
   /** @maxLength 80000 */
   stack?: string;
+  /** The text or stack was longer */
   truncated?: boolean;
 }
 
@@ -658,8 +662,6 @@ export type ReportReport = {
   still_broken_count: number;
   created_at: string;
   updated_at: string;
-  /** @nullable */
-  expires_at: string | null;
   /** What you may do now */
   possible_actions: ActionName[];
   /**
@@ -722,6 +724,20 @@ export const AssetState = {
   gone: 'gone',
 } as const;
 
+export type AssetGoneWhy = typeof AssetGoneWhy[keyof typeof AssetGoneWhy];
+
+
+export const AssetGoneWhy = {
+  expired: 'expired',
+  never_arrived: 'never_arrived',
+  deleted: 'deleted',
+} as const;
+
+export type AssetGone = {
+  since: string;
+  why: AssetGoneWhy;
+};
+
 export interface Asset {
   id: string;
   kind: AssetKind;
@@ -734,8 +750,9 @@ export interface Asset {
   by: string;
   source: AssetSource;
   state: AssetState;
-  /** Set when the file was deleted or never arrived */
-  gone_since?: string;
+  /** When we delete this file. The report itself stays */
+  expires_at: string;
+  gone?: AssetGone;
   /** Time in the capture. Missing for an attached file */
   start_ms?: number;
   duration_ms?: number;
@@ -771,34 +788,6 @@ export type ReportSummaryProperty = {
   failed_requests: number | null;
   /** @nullable */
   uncaught_errors: number | null;
-};
-
-/**
- * What was taken out by hand before the upload
- */
-export type ReportRemoved = {
-  /**
-     * @minimum 0
-     * @maximum 1000000
-     */
-  steps?: number;
-  /**
-     * @minimum 0
-     * @maximum 1000000
-     */
-  requests?: number;
-  /**
-     * @minimum 0
-     * @maximum 1000000
-     */
-  logs?: number;
-  /**
-     * @minimum 0
-     * @maximum 1000000
-     */
-  screenshots?: number;
-  video?: boolean;
-  sound?: boolean;
 };
 
 /**
@@ -895,7 +884,7 @@ export type Evidence = {
   file_ids: string[];
 } | {
   kind: 'none';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   reason: string;
 };
 
@@ -911,7 +900,7 @@ export interface Handover {
   test_url?: string;
   /**
      * One line on what changed
-     * @maxLength 20000
+     * @maxLength 1000
      */
   note: string;
   before: Evidence;
@@ -1000,6 +989,49 @@ export interface CaptureInfo {
   assets: Asset[];
 }
 
+export type MissingWhat = typeof MissingWhat[keyof typeof MissingWhat];
+
+
+export const MissingWhat = {
+  request_bodies: 'request_bodies',
+  typed_values: 'typed_values',
+  url_parameters: 'url_parameters',
+  page_text: 'page_text',
+  worker_requests: 'worker_requests',
+  frames: 'frames',
+  steps: 'steps',
+  network: 'network',
+  logs: 'logs',
+  screenshot: 'screenshot',
+  video: 'video',
+  microphone: 'microphone',
+  page_sound: 'page_sound',
+  older_entries: 'older_entries',
+  screenshots: 'screenshots',
+  requests: 'requests',
+  sound: 'sound',
+} as const;
+
+export type MissingWhy = typeof MissingWhy[keyof typeof MissingWhy];
+
+
+export const MissingWhy = {
+  never_collected: 'never_collected',
+  not_recorded: 'not_recorded',
+  removed_by_qa: 'removed_by_qa',
+  expired: 'expired',
+  never_arrived: 'never_arrived',
+  deleted: 'deleted',
+} as const;
+
+export interface Missing {
+  what: MissingWhat;
+  why: MissingWhy;
+  /** How many, when only some are missing */
+  count?: number;
+  since?: string;
+}
+
 export interface Report {
   schema: ReportSchema;
   trust_notice: string;
@@ -1012,10 +1044,9 @@ export interface Report {
   /** null: not recorded */
   summary: ReportSummaryProperty;
   environment: Environment;
-  not_captured: NotCaptured[];
+  /** What this capture does not have, and why */
+  missing: Missing[];
   redactions: Redactions;
-  /** What was taken out by hand before the upload */
-  removed: ReportRemoved;
   untrusted: ReportUntrusted;
 }
 
@@ -1051,7 +1082,7 @@ export type Action = {
   action: 'accept';
 } | {
   action: 'hand_back';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   reason: string;
   propose_close?: CloseReason | null;
 } | {
@@ -1073,7 +1104,7 @@ export type Action = {
   attempt: number;
   /**
      * One line on what QA saw
-     * @maxLength 20000
+     * @maxLength 1000
      */
   note: string;
   /** @maxLength 64 */
@@ -1087,21 +1118,21 @@ export type Action = {
   attempt: number;
   /**
      * Such as: the test build does not start
-     * @maxLength 20000
+     * @maxLength 1000
      */
   note: string;
 } | {
   action: 'close';
   reason: CloseReason | null;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   note?: string;
 } | {
   action: 'decline_close';
-  /** @maxLength 20000 */
-  note?: string;
+  /** @maxLength 1000 */
+  note: string;
 } | {
   action: 'reopen';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   note: string;
 };
 
@@ -1167,6 +1198,12 @@ export interface HistoryEntry {
   to: ReportStatus;
   what: HistoryEntryWhat;
   attempt?: number;
+  /**
+     * Who an assign action chose
+     * @maxLength 64
+     * @nullable
+     */
+  member?: string | null;
   /** Proposed by a fixer, or given by QA */
   close_reason?: HistoryEntryCloseReason;
   untrusted: HistoryEntryUntrusted;
@@ -1183,7 +1220,7 @@ export type ListMembers200 = {
 };
 
 export type CreateProjectBody = {
-  /** @maxLength 2000 */
+  /** @maxLength 100 */
   name: string;
 };
 
@@ -1192,7 +1229,7 @@ export type ListTokens200 = {
 };
 
 export type CreateTokenBody = {
-  /** @maxLength 2000 */
+  /** @maxLength 100 */
   name: string;
   /**
      * @minItems 1
@@ -1217,11 +1254,11 @@ export type RevokeToken200 = {
 };
 
 export type CreateReportBody = {
-  /** @maxLength 4000 */
+  /** @maxLength 200 */
   title: string;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   expected: string;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   actual: string;
   /**
      * An earlier report whose fix may have caused this bug
@@ -1580,7 +1617,7 @@ export const getCreateReportUrl = (projectId: string,) => {
 }
 
 /**
- * Files come back as signed uploads, in the order of `capture.assets`. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report.
+ * Files come back as signed uploads. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report, with uploads for the files that are still missing. An upload that answers 412 has already arrived.
  * @summary Send a capture as a new report
  */
 export const createReport = async (projectId: string,
