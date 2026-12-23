@@ -16,3 +16,12 @@ coverage/
 .DS_Store
 .idea/
 .vscode/
+
+# generated code and local data
+*.gen.ts
+.wxt/
+.output/
+.dev/
+storybook-static/
+test-results/
+playwright-report/

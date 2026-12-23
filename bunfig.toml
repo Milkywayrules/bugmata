@@ -1,0 +1,4 @@
+[install]
+# Three days. A hijacked release is usually found and removed within hours.
+minimumReleaseAge = 259200
+exact = true

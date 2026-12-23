@@ -1,0 +1,16 @@
+{
+  "printWidth": 100,
+  "ignorePatterns": [
+    "**/*.md",
+    "docs/**",
+    "crew/**",
+    ".claude/**",
+    ".github/**",
+    "scripts/build-crew*",
+    "**/openapi.json",
+    "**/generated.ts",
+    "**/*.gen.ts",
+    "apps/api/migrations/**",
+    "bun.lock"
+  ]
+}
