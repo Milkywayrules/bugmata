@@ -1,0 +1,15 @@
+# The same routes as in Coolify: /api goes to the API with its path as it is.
+http:
+  routers:
+    web: { rule: "Host(`app.staging.test`)", service: web, tls: {} }
+    api: { rule: "Host(`app.staging.test`) && PathPrefix(`/api`)", service: api, tls: {} }
+    files: { rule: "Host(`files.staging.test`)", service: files, tls: {} }
+    alerts: { rule: "Host(`alerts.staging.test`)", service: alerts, tls: {} }
+  services:
+    web: { loadBalancer: { servers: [{ url: "http://web:4600" }] } }
+    api: { loadBalancer: { servers: [{ url: "http://api:4601" }] } }
+    files: { loadBalancer: { servers: [{ url: "http://files:7070" }] } }
+    alerts: { loadBalancer: { servers: [{ url: "http://alerts:8000" }] } }
+tls:
+  certificates:
+    - { certFile: /certs/server.pem, keyFile: /certs/server.key }

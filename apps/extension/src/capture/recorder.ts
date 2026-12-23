@@ -149,8 +149,9 @@ async function environmentOf(tab: Browser.tabs.Tab): Promise<CaptureInput["envir
       Math.max(0, Math.round(here?.viewport[1] ?? tab.height ?? 0)),
     ],
     device_pixel_ratio: here?.ratio || 1,
-    timezone: here?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
-    language: here?.language || navigator.language,
+    // A page can replace these, and the server refuses anything longer.
+    timezone: (here?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone).slice(0, 64),
+    language: (here?.language || navigator.language).slice(0, 64),
   };
 }
 
