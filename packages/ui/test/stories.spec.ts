@@ -77,7 +77,7 @@ const openSample = async (page: Page, story = "open") => {
 
 test("the tour runs by keyboard and gives focus back", async ({ page }) => {
   await openSample(page);
-  const start = page.getByRole("banner").or(page.locator("header")).getByRole("button");
+  const start = page.locator("header").getByRole("button");
   await start.focus();
   await page.keyboard.press("Enter");
   const card = page.getByRole("dialog");
@@ -109,20 +109,71 @@ test("the tour runs by keyboard and gives focus back", async ({ page }) => {
   );
 });
 
-test("Esc skips the tour, and a click beside the card does not", async ({ page }) => {
+test("the offer starts the tour, and focus has a place to go when the offer is gone", async ({
+  page,
+}) => {
   await openSample(page);
-  await page.getByRole("button", { name: "Show me around" }).first().click();
+  await page.getByRole("region", { name: "New to reports?" }).getByRole("button").last().click();
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
+  await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
+  // A click beside the card neither closes it nor takes the arrow keys away.
   await page.mouse.click(5, 5);
-  await expect(card).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(card).toContainText("Step 2 of 4");
   await page.keyboard.press("Escape");
   await expect(card).toBeHidden();
   await expect(page.locator("output")).toHaveText(
-    JSON.stringify({ outcome: "skipped", lastStep: "timeline" }),
+    JSON.stringify({ outcome: "skipped", lastStep: "events" }),
   );
   await expect(page.getByText("New to reports?")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Show me around" })).toBeFocused();
 });
+
+test("the tour runs with the mouse, and Skip ends it", async ({ page }) => {
+  await openSample(page);
+  await page.locator("header").getByRole("button").click();
+  const card = page.getByRole("dialog");
+  await card.getByRole("button", { name: "Next" }).click();
+  await expect(card).toContainText("Step 2 of 4");
+  await card.getByRole("button", { name: "Back" }).click();
+  await expect(card).toContainText("Step 1 of 4");
+  await card.getByRole("button", { name: "Skip" }).click();
+  await expect(card).toBeHidden();
+  await expect(page.locator("output")).toContainText("skipped");
+});
+
+test("holding an arrow key moves one step", async ({ page }) => {
+  await openSample(page);
+  await page.locator("header").getByRole("button").click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  for (let repeats = 0; repeats < 5; repeats++) await page.keyboard.down("ArrowRight");
+  await expect(page.getByRole("dialog")).toContainText("Step 2 of 4");
+});
+
+test("a tour with nothing to show ends as unavailable", async ({ page }) => {
+  await page.goto("/iframe.html?id=components-tour--nothing-to-show&viewMode=story");
+  await waitForStory(page);
+  await page.getByRole("button").click();
+  await expect(page.locator("output")).toHaveText("unavailable");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const theme of ["light", "dark"]) {
+  test(`an open tour is accessible, ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(
+      `/iframe.html?id=components-tour--one-step&viewMode=story&globals=theme:${theme};a11y.manual:!true`,
+    );
+    await waitForStory(page);
+    await page.getByRole("button").click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const { violations } = await new AxeBuilder({ page })
+      .exclude("[data-base-ui-focus-guard]")
+      .analyze();
+    expect(violations.map((violation) => violation.id)).toEqual([]);
+  });
+}
 
 test("the tour leaves out a part that is not on the screen", async ({ page }) => {
   await openSample(page, "needs-a-check");
@@ -135,16 +186,41 @@ test("the tour leaves out a part that is not on the screen", async ({ page }) =>
   await expect(card.getByRole("button", { name: "Done" })).toBeVisible();
 });
 
-for (const width of [320, 390, 1280]) {
-  test(`every tour card fits on a screen of ${width} px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 720 });
+for (const [width, height] of [
+  [320, 640],
+  [390, 720],
+  [1280, 720],
+] as const) {
+  test(`every tour card fits at ${width} x ${height} and shows its part`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openSample(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-    await page.getByRole("button", { name: "Show me around" }).first().click();
-    for (let step = 1; step <= 4; step++) {
-      await expect(page.getByRole("dialog")).toContainText(`Step ${step} of 4`);
-      await expect(page.getByRole("dialog")).toBeInViewport({ ratio: 1 });
+    await page.locator("header").getByRole("button").click();
+    for (const [at, part] of ["timeline", "events", "fix", "confirm"].entries()) {
+      const card = page.getByRole("dialog");
+      await expect(card).toContainText(`Step ${at + 1} of 4`);
+      await expect(card).toBeInViewport({ ratio: 1 });
+      const boxOf = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      // Lines that scroll into view get their real height a frame later.
+      await expect
+        .poll(async () => {
+          const light = await boxOf("[data-slot=tour-highlight]");
+          const target = await boxOf(`[data-tour=${part}]`);
+          return (
+            Math.abs(light.y - target.y + 6) < 1 && Math.abs(light.height - target.height - 12) < 1
+          );
+        })
+        .toBe(true);
+      const cardBox = await boxOf("[data-slot=tour-card]");
+      const partBox = await boxOf(`[data-tour=${part}]`);
+      const apart =
+        cardBox.y >= partBox.y + partBox.height ||
+        cardBox.y + cardBox.height <= partBox.y ||
+        cardBox.x + cardBox.width <= partBox.x;
+      // The event list is taller than a phone, so there the card covers some of it.
+      if (part !== "events") expect(apart, part).toBe(true);
+      else expect(partBox.y, "its start stays in view").toBeLessThan(cardBox.y - 40);
       await page.keyboard.press("ArrowRight");
     }
   });
@@ -175,7 +251,7 @@ test("QA hides a name and takes it back without losing focus", async ({ page }) 
 test("a message offers Undo", async ({ page }) => {
   await page.goto("/iframe.html?id=components-controls--message&viewMode=story");
   await waitForStory(page);
-  await page.getByRole("button", { name: "Hand over for checking" }).click();
+  await page.getByRole("button", { name: "Assign a teammate" }).click();
   const undo = page.getByRole("button", { name: "Undo" });
   await expect(undo).toBeVisible();
   await undo.click();

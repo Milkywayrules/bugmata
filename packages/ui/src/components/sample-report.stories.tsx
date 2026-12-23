@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bot, Wrench } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { momentAt, momentsOf } from "../lib/moments.ts";
 import { reportTour } from "../report-tour.ts";
 import { sampleReport, sampleReportWithFix } from "../sample-report.ts";
@@ -34,6 +34,7 @@ function SampleScreen({ report }: { report: typeof sampleReport }) {
   const selected = picked?.atMs === atMs ? picked : momentAt(moments, atMs);
   const [touring, setTouring] = useState(false);
   const [result, setResult] = useState<TourResult>();
+  const again = useRef<HTMLButtonElement>(null);
   const ready = report.report.status === "fix_ready";
 
   return (
@@ -54,7 +55,7 @@ function SampleScreen({ report }: { report: typeof sampleReport }) {
           </p>
         </div>
         <ReportStatus status={report.report.status} />
-        <Button variant="outline" onClick={() => setTouring(true)}>
+        <Button ref={again} variant="outline" onClick={() => setTouring(true)}>
           Show me around
         </Button>
       </header>
@@ -136,9 +137,10 @@ function SampleScreen({ report }: { report: typeof sampleReport }) {
       <Tour
         steps={reportTour.steps}
         open={touring}
+        returnFocusTo={again}
         onEnd={(ended) => {
           setTouring(false);
-          setResult(ended);
+          if (ended.outcome !== "unavailable") setResult(ended);
         }}
       />
       {result && <output className="sr-only">{JSON.stringify(result)}</output>}

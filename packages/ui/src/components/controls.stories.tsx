@@ -6,7 +6,7 @@ import { Label } from "./label.tsx";
 import { NativeSelect, NativeSelectOption } from "./native-select.tsx";
 import { Switch } from "./switch.tsx";
 import { toast, Toaster } from "./toast.tsx";
-import { captureText, doneText, shortcuts, shortcutSettingText } from "../text.ts";
+import { actionText, captureText, doneText, shortcuts, shortcutSettingText } from "../text.ts";
 
 const meta = { title: "Components/Controls" } satisfies Meta;
 export default meta;
@@ -82,12 +82,12 @@ export const Message: Story = {
         variant="outline"
         onClick={() =>
           toast.add({
-            title: doneText.hand_over,
+            title: doneText.assign,
             actionProps: { children: "Undo", onClick: () => toast.close() },
           })
         }
       >
-        Hand over for checking
+        {actionText.assign}
       </Button>
     </Toaster>
   ),

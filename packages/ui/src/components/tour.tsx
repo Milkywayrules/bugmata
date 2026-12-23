@@ -23,8 +23,28 @@ function findTarget(step: TourStep): HTMLElement | undefined {
   return [...found].find((element) => element.checkVisibility({ visibilityProperty: true }));
 }
 
+/** About the tallest card, on a narrow phone, with the space around it. */
+const CARD_ROOM = 300;
+
 /** Leaves no room for the card above or below it, such as a long list on a phone. */
-const isTall = (element: HTMLElement) => element.offsetHeight > window.innerHeight - 560;
+const isTall = (element: HTMLElement) => element.offsetHeight > window.innerHeight - CARD_ROOM;
+
+function scrollTo(element: HTMLElement) {
+  const roomOnBothSides = element.offsetHeight < window.innerHeight - 2 * CARD_ROOM;
+  const { scrollMargin } = element.style;
+  element.style.scrollMargin = "16px";
+  element.scrollIntoView({
+    block: isTall(element) ? "start" : roomOnBothSides ? "center" : "end",
+    inline: "nearest",
+    behavior: "instant",
+  });
+  element.style.scrollMargin = scrollMargin;
+}
+
+function giveFocusBack(before: Element | null, fallback: HTMLElement | null) {
+  const canReturn = before instanceof HTMLElement && before !== document.body && before.isConnected;
+  (canReturn ? before : fallback)?.focus();
+}
 
 /** Follows an element while the page scrolls or changes size. */
 function useRect(element: HTMLElement | undefined) {
@@ -55,12 +75,33 @@ export function Tour({
   steps,
   open,
   onEnd,
+  returnFocusTo,
 }: {
   steps: readonly TourStep[];
   open: boolean;
+  /**
+   * Gets the focus when the button that started the tour is gone, such as the one
+   * in the offer. Use the button that starts the tour again.
+   */
+  returnFocusTo: React.RefObject<HTMLElement | null>;
   /** Called once per run. Save the result, so that the offer does not come back. */
   onEnd: (result: TourResult) => void;
 }) {
+  const startedFrom = useRef<Element>(null);
+  useLayoutEffect(() => {
+    if (open) {
+      startedFrom.current = document.activeElement;
+      return;
+    }
+    if (!startedFrom.current) return;
+    // Wait until the card and the offer have left the page.
+    const frame = requestAnimationFrame(() => {
+      giveFocusBack(startedFrom.current, returnFocusTo.current);
+      startedFrom.current = null;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, returnFocusTo]);
+
   // Each run starts fresh at the first step.
   return open ? <TourRun steps={steps} onEnd={onEnd} /> : null;
 }
@@ -76,6 +117,7 @@ function TourRun({
   const [element, setElement] = useState<HTMLElement>();
   // Movement explains a click, but it only slows down someone on the keyboard.
   const [slide, setSlide] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
   const ended = useRef(false);
   const rect = useRect(element);
@@ -95,11 +137,7 @@ function TourRun({
       for (let next = from; next >= 0 && next < steps.length; next += direction) {
         const target = findTarget(steps[next]!);
         if (!target) continue;
-        target.scrollIntoView({
-          block: isTall(target) ? "start" : "center",
-          inline: "nearest",
-          behavior: "instant",
-        });
+        scrollTo(target);
         setElement(target);
         setAt(next);
         return;
@@ -115,6 +153,15 @@ function TourRun({
     started.current = true;
     go(0, 1);
   }, [go]);
+
+  // A click beside the card would take the focus away, and the arrow keys with it.
+  useEffect(() => {
+    const keepFocus = (event: MouseEvent) => {
+      if (!card.current?.contains(event.target as Node)) event.preventDefault();
+    };
+    document.addEventListener("mousedown", keepFocus, { capture: true });
+    return () => document.removeEventListener("mousedown", keepFocus, { capture: true });
+  }, []);
 
   // The Back button goes away on the first step. Without this, focus goes with it.
   useEffect(() => {
@@ -166,18 +213,26 @@ function TourRun({
           sideOffset={18}
           collisionPadding={12}
           // Next to a tall part there may be no free side. Then the card covers some of it.
-          collisionAvoidance={{ side: isTall(element) ? "shift" : "flip", align: "shift" }}
+          collisionAvoidance={
+            isTall(element)
+              ? { side: "shift", align: "shift" }
+              : { side: "flip", align: "shift", fallbackAxisSide: "start" }
+          }
           className="z-50"
         >
           <Popover.Popup
+            ref={card}
             data-slot="tour-card"
             initialFocus={nextButton}
+            finalFocus={false}
             onKeyDown={(event) => {
               if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-              if (event.key === "ArrowRight") move(1, true);
-              else if (event.key === "ArrowLeft" && position > 0) move(-1, true);
-              else return;
+              if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
               event.preventDefault();
+              // A key that is held down would run through the whole tour.
+              if (event.repeat) return;
+              if (event.key === "ArrowRight") move(1, true);
+              else if (position > 0) move(-1, true);
             }}
             className="border-foreground bg-popover text-popover-foreground data-open:animate-in data-open:fade-in-0 flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-3 rounded-xl border-2 p-5 duration-200"
           >

@@ -4,6 +4,12 @@ import { cn } from "../lib/cn.ts";
 import { clock, describeStep, namesIn } from "../lib/moments.ts";
 import { Button } from "./button.tsx";
 
+/** Some actions, such as scrolling, read well without a name. Here QA has to see it. */
+function withName(step: Step) {
+  const text = describeStep(step);
+  return text.includes(`"${step.name}"`) ? text : `${text}: "${step.name}"`;
+}
+
 /**
  * Shows QA the name of everything they clicked, before a capture leaves the
  * browser. The filter for secrets cannot tell a customer's name from a label.
@@ -36,7 +42,7 @@ export function NameCheck({
                   <EyeOff className="size-4" aria-hidden /> Name hidden
                 </span>
               ) : (
-                describeStep(step)
+                withName(step)
               )}
             </span>
             {/* The same button stays in place, so the keyboard does not lose its spot. */}

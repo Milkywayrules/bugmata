@@ -54,7 +54,7 @@ export const closeReasonText: Record<CloseReason, string> = {
 export const blockText: Record<Block, { title: string; text: string }> = {
   close_proposed: {
     title: "QA decides if this report closes",
-    text: "The fixer thinks there is nothing to fix. Nobody can take the report until QA closes it or keeps it open.",
+    text: "The fixer proposes to close it. Nobody can take the report until QA closes it or keeps it open.",
   },
   attempt_limit: {
     title: "Three fixes did not work",
