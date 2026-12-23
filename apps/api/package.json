@@ -1,0 +1,33 @@
+{
+  "name": "@usetarsee/api",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "start": "bun src/server.ts",
+    "worker": "bun src/worker.ts",
+    "migrate": "bun src/db/migrate.ts",
+    "new-migration": "drizzle-kit generate",
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "catalog:",
+    "@usetarsee/contract": "workspace:*",
+    "aws4fetch": "1.0.20",
+    "better-auth": "1.7.31",
+    "drizzle-orm": "0.45.4",
+    "hono": "catalog:",
+    "nodemailer": "10.6.8",
+    "pg": "8.23.1",
+    "pg-boss": "12.43.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11"
+  }
+}

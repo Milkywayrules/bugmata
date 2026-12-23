@@ -235,6 +235,7 @@ export interface Environment {
      */
   os?: string;
   /**
+     * Width and height when Start is pressed
      * @minItems 2
      * @maxItems 2
      */

@@ -59,6 +59,10 @@ export interface Actor {
   isQa: boolean;
   /** Whether a token may work on reports. A signed-in member always may. */
   canWork: boolean;
+  /** The report is with this member. Their AI counts as them. */
+  isAssignee: boolean;
+  /** Owner or admin of the workspace. */
+  isAdmin: boolean;
 }
 
 /** Why this actor may not take the action, or undefined when they may. */
@@ -66,13 +70,18 @@ export function refusal(
   action: ActionName,
   actor: Actor,
   stillBrokenCount: number,
-): "qa_only" | "no_work_scope" | "needs_person" | undefined {
+): "qa_only" | "no_work_scope" | "needs_person" | "assignee_only" | undefined {
   if (QA_ONLY_ACTIONS.includes(action)) {
     return actor.viaToken || !actor.isQa ? "qa_only" : undefined;
   }
   if (!actor.canWork) return "no_work_scope";
   if (action === "accept" && actor.viaToken && stillBrokenCount >= ATTEMPTS_BEFORE_PERSON) {
     return "needs_person";
+  }
+  if (action === "hand_over" && !actor.isAssignee) return "assignee_only";
+  // An admin can free a report whose fixer has gone quiet, but no token can.
+  if (action === "hand_back" && !actor.isAssignee && (actor.viaToken || !actor.isAdmin)) {
+    return "assignee_only";
   }
   return undefined;
 }
