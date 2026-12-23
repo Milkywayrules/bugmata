@@ -1,20 +1,19 @@
-import { QA_ONLY_ACTIONS } from "@usetarsee/contract";
-import { ApiError } from "@usetarsee/contract/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { buttonVariants } from "@usetarsee/ui/button";
+import { cn } from "@usetarsee/ui/cn";
+import { actionText } from "@usetarsee/ui/text";
 import { Actions } from "../../components/actions.tsx";
+import { CopyButton } from "../../components/copy-button.tsx";
+import { HandToAi } from "../../components/hand-to-ai.tsx";
+import { History } from "../../components/history.tsx";
 import { ReportView } from "../../components/report-view.tsx";
-import { reportQuery } from "../../lib/queries.ts";
+import { openReport, reportQuery } from "../../lib/queries.ts";
 
 export const Route = createFileRoute("/_app/reports/$reportId")({
   loader: async ({ context, params }) => {
-    try {
-      const { report } = await context.queryClient.ensureQueryData(reportQuery(params.reportId));
-      return { number: report.number };
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "not_found") throw notFound();
-      throw error;
-    }
+    const { report } = await openReport(context.queryClient, params.reportId);
+    return { number: report.number };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Report #${loaderData.number} · usetarsee` : "usetarsee" }],
@@ -26,6 +25,9 @@ function ReportPage() {
   const { reportId } = Route.useParams();
   const { data } = useSuspenseQuery(reportQuery(reportId));
   const { me } = Route.useRouteContext();
+  const can = data.report.possible_actions;
+  const latest = data.untrusted.attempts.at(-1);
+  const isWaiting = data.report.status === "fix_ready" && latest;
   return (
     <ReportView
       // Another report starts at the beginning again.
@@ -41,8 +43,42 @@ function ReportPage() {
           All reports
         </Link>
       }
-      fixActions={<Actions report={data} only={["accept", "allow_attempt", "hand_back"]} />}
-      confirmActions={<Actions report={data} only={QA_ONLY_ACTIONS} />}
+      tools={
+        <CopyButton text={`${location.origin}/reports/${data.report.id}`}>Copy link</CopyButton>
+      }
+      fixActions={
+        <Actions report={data} only={["accept", "allow_attempt", "hand_back", "assign"]}>
+          {can.includes("accept") && <HandToAi reportId={data.report.id} />}
+          {can.includes("hand_over") && (
+            <Link
+              to="/reports/$reportId/hand-over"
+              params={{ reportId }}
+              className={cn(buttonVariants(), "-order-1")}
+            >
+              {actionText.hand_over}
+            </Link>
+          )}
+        </Actions>
+      }
+      confirmActions={
+        <>
+          {isWaiting && (
+            // The answer is given there, next to what it is about.
+            <Link
+              to="/reports/$reportId/check"
+              params={{ reportId }}
+              search={{ attempt: latest.number }}
+              className={cn(buttonVariants())}
+            >
+              Compare before and after
+            </Link>
+          )}
+          {/* Always here, so that an open form keeps its text when someone else is faster. */}
+          <Actions report={data} only={isWaiting ? [] : ["close", "decline_close", "reopen"]} />
+        </>
+      }
+      comparable
+      below={<History report={data} />}
     />
   );
 }
