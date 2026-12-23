@@ -102,21 +102,21 @@ flowchart LR
   - 1.2.4 What users complain about in each
   - 1.2.5 Our edge: does anyone already own the whole loop?
   - 1.2.6 What we add, adjust or drop
-- **1.3 Capture** `rivals`
-  - 1.3.1 Screenshot, with drawing and blur
+- **1.3 Capture** `settled` for release 1: [what a capture contains](decisions/2026-12-23-what-a-capture-contains.md)
+  - 1.3.1 Screenshot, with drawing and solid boxes over private parts
   - 1.3.2 Recording of a tab, window or screen, with microphone
-  - 1.3.3 Instant replay: the last moments before the bug, always on
-  - 1.3.4 Technical context: console, network, clicks, page address, browser, screen size and storage
-  - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions
-  - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video
-  - 1.3.7 ➕ Capture in private windows, across tabs and inside frames
+  - 1.3.3 Instant replay: the last moments before the bug, always on `later`
+  - 1.3.4 Technical context: console, network, clicks, page address, browser and screen size `settled`
+  - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions `settled`
+  - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video `later`
+  - 1.3.7 ➕ Capture in private windows and across tabs `later`
   - 1.3.8 ➕ Bad conditions: connection lost, tab closed, very long recording `open`
 - **1.4 Report** `rivals`
   - 1.4.1 Viewer with video, console and network on one timeline
   - 1.4.2 Comments, status and assignee
   - 1.4.3 Search, folders and tags
   - 1.4.4 ➕ Finding duplicates
-  - 1.4.5 ➕ The confirm step: what QA sees after a fix, and what happens when they reject it `open`
+  - 1.4.5 ➕ The confirm step: what QA sees after a fix, and [what happens when they reject it](decisions/2026-12-23-when-qa-rejects-a-fix.md) `settled`
 - **1.5 Handoff to the fixer**
   - 1.5.1 CLI: commands, sign-in and output that an agent can read `rivals`
   - 1.5.2 Whether MCP is needed too `rivals`
@@ -344,7 +344,7 @@ Nobody covers these yet. The order follows what each one would block.
 | When | Topics | Why then |
 | --- | --- | --- |
 | **Before the proposals are final** | Report format (1.5.3), proof that AI can reproduce from a report (1.1.3, [the 20-bug test](decisions/2026-12-23-position-and-first-release.md#a-test-comes-first)), shared code license (7.1.3) | They shape the architecture and the brand, and are expensive to change later. |
-| **While building** | Prompt injection (1.5.5), confirm step (1.4.5), reporting back (1.5.6), the engineer's side (1.5.7), secrets in video (4.3.3), bad conditions (1.3.8), test pages (2.6.4), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8), protection of `main` (9.5.4) | They are part of the first release's quality. |
+| **While building** | Prompt injection (1.5.5), reporting back (1.5.6), the engineer's side (1.5.7), secrets in video (4.3.3), bad conditions (1.3.8), test pages (2.6.4), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8), protection of `main` (9.5.4) | They are part of the first release's quality. |
 | **Before the QA team uses it** | Backups (3.4), logs and alerts (3.3), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
 | **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), logo (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |
