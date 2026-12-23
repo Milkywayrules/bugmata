@@ -20,13 +20,13 @@ Say a checkout button does nothing on the second click. QA captures it, and some
 
 ## Planned for the first release
 
-- **A browser extension** for Chrome and Firefox that captures the bug and removes secrets before anything is uploaded.
+- **A browser extension** for Chrome and Firefox that captures the bug: a screenshot or video, the steps QA took, and what the browser's console and network were doing. Video options will differ between the two browsers. The extension is designed to remove secrets before anything is uploaded.
 - **A web app** where a team reads reports, assigns them and confirms fixes.
 - **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
 
 You will be able to host usetarsee yourself with every core feature. We also plan a hosted version, with a free plan and a paid one for teams.
 
-Instant replay (the moments just before a bug), Telegram, issue trackers and a small read-only MCP server are planned for the second release.
+Planned for the second release: instant replay (the moments just before a bug), connections to Telegram and to issue trackers, and a small read-only MCP server (MCP is a standard way for AI tools to connect to other software).
 
 ## What exists today
 
@@ -40,7 +40,9 @@ The [topic tree](docs/topic-tree.md) shows what is still open. The repository st
 
 ## Take part
 
-Do you hand over bugs, or receive them? [Open an issue](https://github.com/Milkywayrules/userepro/issues/new/choose) and tell us where that goes wrong for you. We can't accept outside code yet; [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
+Do you hand over bugs, or receive them? [Open an issue](https://github.com/Milkywayrules/userepro/issues/new/choose), pick the **Idea** form and tell us where that goes wrong for you. Issues are public, so please leave out company names, customer data and internal links.
+
+We can't accept outside code yet; [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
 
 Please report security problems [privately](SECURITY.md).
 
