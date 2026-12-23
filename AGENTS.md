@@ -4,7 +4,7 @@ usetarsee captures bug reproductions that a human engineer or an AI coding agent
 
 ## Start of a session
 
-Run `bash scripts/setup.sh`. It turns on the git hooks for this clone. The session hook in `.claude/settings.json` does the same, but only when the session starts inside this repository.
+Run `bash scripts/setup.sh`. It turns on the git hooks for this clone. The session hook in `.claude/settings.json` does the same in other sessions, but project threads [do not run repository hooks](https://code.claude.com/docs/en/claude-projects.md).
 
 ## Before you ask the owner anything
 
