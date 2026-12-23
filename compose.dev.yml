@@ -1,0 +1,25 @@
+# Services for development and tests only. The passwords are public on purpose,
+# and every port listens on this machine only.
+name: usetarsee-dev
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: usetarsee
+    ports: ["127.0.0.1:4632:5432"]
+    tmpfs: ["/var/lib/postgresql"]
+    healthcheck:
+      # The first start listens on the socket only, so ask over TCP.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      timeout: 3s
+      retries: 60
+  storage:
+    image: versity/versitygw:v1.12.0
+    command: ["--port", ":7070", "posix", "/data"]
+    environment:
+      ROOT_ACCESS_KEY: dev
+      ROOT_SECRET_KEY: devdevdev
+    ports: ["127.0.0.1:4690:7070"]
+    tmpfs: ["/data"]

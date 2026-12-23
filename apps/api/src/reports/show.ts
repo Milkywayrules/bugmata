@@ -1,0 +1,219 @@
+import {
+  type Attempt,
+  type Actor as Role,
+  type Report,
+  type ReportSummary,
+  PREVIEW_ENTRIES,
+  possibleActions,
+  REPORT_SCHEMA,
+  TRUST_NOTICE,
+} from "@usetarsee/contract";
+import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import type { Actor } from "../actor.ts";
+import type { Transaction } from "../db/client.ts";
+import { assets, attempts, captures, memberships, reports, users } from "../db/schema.ts";
+import { notFound } from "../failure.ts";
+
+export type ReportRow = typeof reports.$inferSelect;
+export type AssetRow = typeof assets.$inferSelect;
+
+/** A page of a list that is stored as one JSON array. */
+export const slice = <T>(column: AnyPgColumn, from: number, count: number) =>
+  sql<
+    T[]
+  >`jsonb_path_query_array(${column}, '$[$from to $to]', jsonb_build_object('from', ${from}::int, 'to', ${from + count - 1}::int))`;
+export const size = (column: AnyPgColumn) => sql<number>`jsonb_array_length(${column})`;
+
+// The long lists stay in the database unless someone asks for them.
+const { steps, network, logs, ...captureInfo } = getTableColumns(captures);
+type CaptureInfoRow = Omit<typeof captures.$inferSelect, "steps" | "network" | "logs">;
+
+export async function findReport(tx: Transaction, id: string, lock = false): Promise<ReportRow> {
+  const query = tx.select().from(reports).where(eq(reports.id, id));
+  const [report] = await (lock ? query.for("update") : query);
+  if (!report) throw notFound("report");
+  return report;
+}
+
+/** What this actor may do with this report. Every action asks this first. */
+export async function roleOn(tx: Transaction, actor: Actor, report: ReportRow): Promise<Role> {
+  const [mine] = await tx
+    .select()
+    .from(memberships)
+    .where(
+      and(eq(memberships.workspaceId, report.workspaceId), eq(memberships.userId, actor.userId)),
+    );
+  if (!mine) throw notFound("report");
+  return {
+    viaToken: actor.token !== undefined,
+    canWork: actor.token?.scopes.includes("reports:work") ?? true,
+    isQa: mine.isQa,
+    isAdmin: mine.role !== "member",
+    isAssignee: report.assigneeId === actor.userId,
+  };
+}
+
+async function people(tx: Transaction, ids: (string | null | undefined)[]) {
+  const wanted = [...new Set(ids.filter((id) => id != null))];
+  if (wanted.length === 0) return [];
+  return tx.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, wanted));
+}
+
+const summaryOf = (report: ReportRow): Omit<ReportSummary, "untrusted"> => ({
+  id: report.id,
+  project_id: report.projectId,
+  number: report.number,
+  status: report.status,
+  reporter: report.reporterId,
+  assignee: report.assigneeId
+    ? { member: report.assigneeId, via_agent: report.assigneeViaAgent }
+    : null,
+  still_broken_count: report.stillBrokenCount,
+  created_at: report.createdAt.toISOString(),
+  updated_at: report.updatedAt.toISOString(),
+  expires_at: report.expiresAt?.toISOString() ?? null,
+});
+
+export async function showSummaries(tx: Transaction, rows: ReportRow[]): Promise<ReportSummary[]> {
+  const known = await people(
+    tx,
+    rows.flatMap((report) => [report.reporterId, report.assigneeId]),
+  );
+  return rows.map((report) => ({
+    ...summaryOf(report),
+    untrusted: {
+      title: report.title,
+      people: known.filter(({ id }) => id === report.reporterId || id === report.assigneeId),
+    },
+  }));
+}
+
+export const showAsset = (asset: AssetRow) => ({
+  id: asset.id,
+  kind: asset.kind,
+  media_type: asset.mediaType,
+  bytes: asset.bytes,
+  state: asset.ready ? ("ready" as const) : ("waiting_for_upload" as const),
+  ...(asset.startMs !== null && { start_ms: asset.startMs }),
+  ...(asset.durationMs !== null && { duration_ms: asset.durationMs }),
+});
+
+export const showCapture = (capture: CaptureInfoRow, files: AssetRow[]) => ({
+  id: capture.id,
+  role: capture.role,
+  by: capture.userId,
+  captured_at: capture.capturedAt.toISOString(),
+  duration_ms: capture.durationMs,
+  extension_version: capture.extensionVersion,
+  assets: files.filter((file) => file.captureId === capture.id).map(showAsset),
+});
+
+const showAttempt = (attempt: typeof attempts.$inferSelect): Attempt => ({
+  number: attempt.number,
+  fixer: { member: attempt.fixerId, via_agent: attempt.viaAgent },
+  handed_over_at: attempt.handedOverAt.toISOString(),
+  handover: attempt.handover,
+  verdict:
+    attempt.verdict && attempt.verdictBy && attempt.verdictAt
+      ? {
+          result: attempt.verdict,
+          by: attempt.verdictBy,
+          at: attempt.verdictAt.toISOString(),
+          ...(attempt.verdictNote !== null && { note: attempt.verdictNote }),
+          ...(attempt.recheckCaptureId !== null && {
+            recheck_capture_id: attempt.recheckCaptureId,
+          }),
+        }
+      : null,
+});
+
+/** The document that a fixer reads first, in the web app and in the CLI. */
+export async function showReport(
+  tx: Transaction,
+  actor: Actor,
+  reportId: string,
+  captureId?: string,
+): Promise<Report> {
+  const report = await findReport(tx, reportId);
+  const role = await roleOn(tx, actor, report);
+  const all = await tx
+    .select(captureInfo)
+    .from(captures)
+    .where(eq(captures.reportId, reportId))
+    .orderBy(asc(captures.createdAt), asc(captures.id));
+  const shown = all.find((capture) =>
+    captureId ? capture.id === captureId : capture.role === "original",
+  );
+  if (!shown) throw notFound("capture");
+
+  const [lists] = await tx
+    .select({
+      steps: slice<Report["untrusted"]["steps"]["entries"][number]>(steps, 0, PREVIEW_ENTRIES),
+      stepCount: size(steps),
+      network: slice<Report["untrusted"]["network"]["entries"][number]>(
+        network,
+        0,
+        PREVIEW_ENTRIES,
+      ),
+      requestCount: size(network),
+      logs: slice<Report["untrusted"]["logs"]["entries"][number]>(logs, 0, PREVIEW_ENTRIES),
+      logCount: size(logs),
+    })
+    .from(captures)
+    .where(eq(captures.id, shown.id));
+  const files = await tx
+    .select()
+    .from(assets)
+    .where(eq(assets.reportId, reportId))
+    .orderBy(asc(assets.createdAt), asc(assets.id));
+  const tries = await tx
+    .select()
+    .from(attempts)
+    .where(eq(attempts.reportId, reportId))
+    .orderBy(asc(attempts.number));
+  const known = await people(tx, [
+    report.reporterId,
+    report.assigneeId,
+    report.previousFixerId,
+    ...all.map((capture) => capture.userId),
+    ...tries.flatMap((attempt) => [attempt.fixerId, attempt.verdictBy]),
+  ]);
+
+  return {
+    schema: REPORT_SCHEMA,
+    trust_notice: TRUST_NOTICE,
+    report: {
+      ...summaryOf(report),
+      possible_actions: possibleActions(report.status, role, report.stillBrokenCount),
+      previous_fixer: report.previousFixerId,
+      close_reason: report.closeReason,
+      follows: report.follows,
+    },
+    capture: showCapture(shown, files),
+    other_captures: all
+      .filter((capture) => capture !== shown)
+      .map((capture) => showCapture(capture, files)),
+    files: files.filter((file) => file.captureId === null).map(showAsset),
+    summary: {
+      steps: lists!.stepCount,
+      requests: lists!.requestCount,
+      failed_requests: shown.failedRequests,
+      uncaught_errors: shown.uncaughtErrors,
+    },
+    environment: shown.environment,
+    not_captured: shown.notCaptured,
+    redactions: shown.redactions,
+    untrusted: {
+      title: report.title,
+      expected: report.expected,
+      actual: report.actual,
+      people: known,
+      page: shown.page,
+      steps: { total: lists!.stepCount, entries: lists!.steps },
+      network: { total: lists!.requestCount, entries: lists!.network },
+      logs: { total: lists!.logCount, entries: lists!.logs },
+      attempts: tries.map(showAttempt),
+    },
+  };
+}

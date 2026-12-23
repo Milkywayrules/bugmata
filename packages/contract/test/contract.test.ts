@@ -13,8 +13,8 @@ import {
 } from "../src/index.ts";
 import { sampleCapture } from "../src/samples.ts";
 
-const person = { viaToken: false, isQa: true, canWork: true };
-const agent = { viaToken: true, isQa: true, canWork: true };
+const person = { viaToken: false, isQa: true, canWork: true, isAssignee: true, isAdmin: false };
+const agent = { ...person, viaToken: true };
 
 describe("status", () => {
   test("runs from open to confirmed, and back when it still breaks", () => {
@@ -51,6 +51,16 @@ describe("status", () => {
     expect(refusal("accept", agent, 2)).toBeUndefined();
     expect(refusal("accept", agent, 3)).toBe("needs_person");
     expect(refusal("accept", person, 3)).toBeUndefined();
+  });
+
+  test("only the assignee hands over, and an admin can free a stuck report", () => {
+    const other = { ...person, isAssignee: false };
+    expect(refusal("hand_over", { ...other, isAdmin: true }, 0)).toBe("assignee_only");
+    expect(refusal("hand_back", other, 0)).toBe("assignee_only");
+    expect(refusal("hand_back", { ...other, isAdmin: true }, 0)).toBeUndefined();
+    expect(refusal("hand_back", { ...other, isAdmin: true, viaToken: true }, 0)).toBe(
+      "assignee_only",
+    );
   });
 
   test("a read-only token gets nothing", () => {
