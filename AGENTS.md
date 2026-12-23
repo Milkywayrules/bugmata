@@ -6,6 +6,10 @@ usetarsee captures bug reproductions that a human engineer or an AI coding agent
 
 Run `bash scripts/setup.sh`. It turns on the git hooks for this clone. The session hook in `.claude/settings.json` does the same in other sessions, but project threads [do not run repository hooks](https://code.claude.com/docs/en/claude-projects.md).
 
+## The crew
+
+You lead your thread. Take the role that owns the task from `crew/roles/`, and call other members as helpers by name, such as `vera` for a code review. If this session cannot find them by name, give a general helper the member's file from `.claude/agents/`. The [operating model](docs/research/crew-and-workflow/operating-model.md) says how work moves, which changes are risky and who reviews them.
+
 ## Before you ask the owner anything
 
 Read [docs/decisions/](docs/decisions/README.md). Settled questions stay settled until new evidence appears.
@@ -21,6 +25,8 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 | a new decision | a new file in `docs/decisions/` |
 | research | `docs/research/<slug>/`, touching only your own folder |
 | a new topic, or a topic whose coverage changed | [docs/topic-tree.md](docs/topic-tree.md) |
+| a mistake, a correction or a surprise | a short file in [docs/lessons/](docs/lessons/README.md) |
+| a change to a crew member | [crew/](crew/README.md), never `.claude/agents/` |
 | a skill for this project | `.claude/skills/usetarsee-<name>/`, after reading [docs/skills.md](docs/skills.md) |
 
 Many branches run in parallel. Prefer adding a new file over editing a shared one.
