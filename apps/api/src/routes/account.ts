@@ -91,6 +91,10 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
     const { version, outcome, last_step } = c.req.valid("json");
     const { actor, run } = await enter(c, db, "person");
     const tour = await run(async (tx) => {
+      const before = await tx.select().from(tours);
+      if (before.length >= MOST_TOURS && !before.some(({ id }) => id === tourId)) {
+        throw new Failure("invalid_request", "These are too many tours.");
+      }
       const seen = { version, outcome, lastStep: last_step, at: new Date() };
       await tx
         .insert(tours)
@@ -99,13 +103,11 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
           target: [tours.userId, tours.id],
           set: seen,
           // An old tab must not undo what a newer one saved.
-          setWhere: sql`${tours.version} < excluded.version or (${tours.version} = excluded.version
-            and (${tours.outcome} = 'skipped' or excluded.outcome = 'completed'))`,
+          setWhere: sql`${tours.version} < excluded.version
+            or (${tours.version} = excluded.version and ${tours.outcome} = 'skipped')`,
         });
-      const all = await tx.select().from(tours);
-      if (all.length > MOST_TOURS)
-        throw new Failure("invalid_request", "These are too many tours.");
-      return all.find(({ id }) => id === tourId)!;
+      const [saved] = await tx.select().from(tours).where(eq(tours.id, tourId));
+      return saved!;
     });
     return c.json(showTour(tour), 200);
   });

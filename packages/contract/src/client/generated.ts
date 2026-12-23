@@ -111,12 +111,11 @@ export interface Tour {
   version: number;
   outcome: TourOutcome;
   /**
-     * Where the person stopped, or null when they never started
      * @maxLength 40
      * @nullable
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
-  last_step?: string | null;
+  last_step: string | null;
   at: string;
 }
 

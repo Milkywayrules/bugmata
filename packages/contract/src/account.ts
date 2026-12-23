@@ -70,7 +70,12 @@ export const seenTourSchema = z
   .meta({ id: "SeenTour" });
 
 export const tourSchema = z
-  .object({ id: tourNameSchema, ...seenTourSchema.shape, at: z.iso.datetime() })
+  .object({
+    id: tourNameSchema,
+    ...seenTourSchema.shape,
+    last_step: tourNameSchema.nullable(),
+    at: z.iso.datetime(),
+  })
   .meta({ id: "Tour" });
 export type Tour = z.output<typeof tourSchema>;
 

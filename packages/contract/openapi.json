@@ -249,9 +249,7 @@
               "null"
             ],
             "maxLength": 40,
-            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-            "default": null,
-            "description": "Where the person stopped, or null when they never started"
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
           },
           "at": {
             "type": "string",
@@ -262,6 +260,7 @@
           "id",
           "version",
           "outcome",
+          "last_step",
           "at"
         ]
       },

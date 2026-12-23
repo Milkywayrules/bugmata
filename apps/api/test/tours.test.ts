@@ -19,10 +19,10 @@ test("a tour is remembered for its person only", async () => {
 
 test("a replay or an old tab takes nothing back", async () => {
   await save({ version: 2, outcome: "skipped", last_step: "events" });
-  await save({ version: 2, outcome: "completed", last_step: "done" });
-  const kept = { version: 2, outcome: "completed", last_step: "done" };
-  expect(await save({ version: 2, outcome: "skipped", last_step: "events" })).toMatchObject(kept);
-  expect(await save({ version: 1, outcome: "completed" })).toMatchObject(kept);
+  const done = await save({ version: 2, outcome: "completed", last_step: "done" });
+  expect(await save({ version: 2, outcome: "skipped", last_step: "events" })).toEqual(done);
+  expect(await save({ version: 2, outcome: "completed" })).toEqual(done);
+  expect(await save({ version: 1, outcome: "completed" })).toEqual(done);
   expect(await save({ version: 3, outcome: "skipped" })).toMatchObject({
     version: 3,
     outcome: "skipped",
@@ -47,4 +47,13 @@ test("odd names and endless tours are refused", async () => {
   const call = save({ version: 1, outcome: "skipped" }, "one-more");
   expect((await failureOf(call)).code).toBe("invalid_request");
   expect(await toursOf()).toHaveLength(50);
+  // The ones that it knows still change.
+  await save({ version: 2, outcome: "completed" }, "tour-49");
+});
+
+test("two tabs at once agree on one answer", async () => {
+  const outcomes = ["skipped", "completed", "skipped"] as const;
+  await Promise.all(outcomes.map((outcome) => save({ version: 1, outcome }, "tour-48")));
+  const tour = (await toursOf()).find(({ id }) => id === "tour-48");
+  expect(tour?.outcome).toBe("completed");
 });
