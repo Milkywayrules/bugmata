@@ -74,8 +74,8 @@ for name in sorted(os.listdir(skills)) if os.path.isdir(skills) else []:
     if not os.path.isdir(folder):
         continue
     path = os.path.join(folder, "SKILL.md")
-    if not name.startswith("userepro-"):
-        errors.append(f"{folder} must start with userepro-")
+    if not name.startswith("usetarsee-"):
+        errors.append(f"{folder} must start with usetarsee-")
     if not os.path.isfile(path):
         errors.append(f"{folder} has no SKILL.md")
         continue
@@ -117,6 +117,15 @@ check_commits() {
   done
 }
 
+check_crew() {
+  if ! command -v node >/dev/null; then
+    fail "node is needed to check the crew files"
+    return
+  fi
+  node scripts/build-crew.mjs --check || failed=1
+  node --test scripts/build-crew.test.mjs >/dev/null || fail "the tests of scripts/build-crew.mjs fail. Run: node --test scripts/build-crew.test.mjs"
+}
+
 base=""
 if [[ "${1:-}" == "--commits" ]]; then
   base="${2:?--commits needs a base, such as origin/main}"
@@ -127,6 +136,7 @@ fi
 
 check_shell
 check_files
+check_crew
 [[ -z "$base" ]] || check_commits "$base"
 [[ -z "${PR_TITLE:-}" ]] || check_message "the pull request title" "$PR_TITLE"
 
