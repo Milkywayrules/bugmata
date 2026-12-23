@@ -1,0 +1,360 @@
+schema_version: "1.0"
+research_slug: crew-and-workflow
+generated_at: "2026-12-23"
+source_boundary: public sources, extended to forums and blogs
+languages: [en, id, zh]
+domain_primary: technical
+
+# checked_by lead: the lead fetched the page and confirmed the support itself.
+# checked_by helper: a research helper fetched it, and the lead's own check has not succeeded.
+sources:
+  - id: S1
+    url: https://code.claude.com/docs/en/claude-projects.md
+    title: "Let Claude coordinate ongoing work with Projects"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "A cloud thread starts with each repository's `CLAUDE.md` instructions, but not the repositories' `.mcp.json` servers or `.claude/settings.json` hooks, permission rules, and `env`."
+    claim_ids: [C1]
+  - id: S2
+    url: https://code.claude.com/docs/en/agent-teams.md
+    title: "Orchestrate teams of Claude Code sessions"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "Agent teams are experimental and disabled by default."
+    claim_ids: [C2, C3]
+  - id: S3
+    url: https://code.claude.com/docs/en/sub-agents.md
+    title: "Create custom subagents"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "The full skill content is injected, not only the description."
+    claim_ids: [C2]
+  - id: S4
+    url: https://claude.com/resources/articles/building-multi-agent-systems-when-and-how-to-use-them
+    title: "Building multi-agent systems: when and how to use them"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "the subagents spent more tokens on coordination than on actual work"
+    claim_ids: [C3]
+  - id: S5
+    url: https://cognition.com/blog/multi-agents-working
+    title: "Multi-agents: what's actually working"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "writes stay single-threaded and the additional agents contribute intelligence rather than actions"
+    claim_ids: [C3]
+  - id: S6
+    url: https://arxiv.org/abs/2512.08296
+    title: "Towards a science of scaling agent systems"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "architecture-task alignment determines collaborative success"
+    claim_ids: [C3]
+  - id: S7
+    url: https://cursor.com/blog/scaling-agents
+    title: "Scaling long-running autonomous coding"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "With no hierarchy, agents became risk-averse."
+    claim_ids: [C3]
+  - id: S8
+    url: https://arxiv.org/html/2601.13295
+    title: "CooperBench"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "none of the models effectively leverage communication tool to achieve higher cooperation success"
+    claim_ids: [C4]
+  - id: S9
+    url: https://www.anthropic.com/engineering/building-c-compiler
+    title: "Building a C compiler with parallel agents"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "I don't use an orchestration agent."
+    claim_ids: [C3]
+  - id: S10
+    url: https://arxiv.org/abs/2311.10054
+    title: "Personas in system prompts do not improve performance"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "adding personas in system prompts does not improve model performance across a range of questions"
+    claim_ids: [C5]
+  - id: S11
+    url: https://arxiv.org/html/2603.18507
+    title: "PRISM: expert personas"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "overall accuracy: 68.0% vs. 71.6% base model"
+    claim_ids: [C5]
+  - id: S12
+    url: https://arxiv.org/html/2411.00006v2
+    title: "Personality-guided code generation"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "improved pass rates in 23 out of 28 LLM-dataset combinations"
+    claim_ids: [C5]
+  - id: S13
+    url: https://arxiv.org/abs/2603.12123
+    title: "Cross-context review"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "paraphrased only"
+    claim_ids: [C6]
+  - id: S14
+    url: https://arxiv.org/html/2603.16244v1
+    title: "Multi-turn review and its limits"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "The optimal number of review rounds is one."
+    claim_ids: [C6]
+  - id: S15
+    url: https://www.scrum.org/resources/blog/do-wip-limits-still-make-sense-when-agents-write-code
+    title: "Do WIP limits still make sense when agents write code?"
+    tier: T2
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "That is why WIP limits should still mainly reflect human capacity and attention."
+    claim_ids: [C7]
+  - id: S16
+    url: https://kanbanguides.org/english/
+    title: "The Kanban Guide"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Kanban system members must explicitly control the number of work items in a workflow from started to finished."
+    claim_ids: [C7]
+  - id: S17
+    url: https://dora.dev/capabilities/working-in-small-batches/
+    title: "DORA: working in small batches"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "working in small batches amplifies the positive impact of AI adoption on product performance"
+    claim_ids: [C7]
+  - id: S18
+    url: https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html
+    title: "Spec-driven development: three tools"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "To be honest, I'd rather review code than all these markdown files."
+    claim_ids: [C8]
+  - id: S19
+    url: https://docs.github.com/en/rest/issues/issues
+    title: "REST API: issues"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Can be `Draft`, `Backlog`, `Todo`, `In progress`, `In review`, `Done`, `Not planned`, or `Duplicate`."
+    claim_ids: [C9]
+  - id: S20
+    url: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets
+    title: "Available rules for rulesets"
+    tier: T0
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "Required approvals can be set from 0 (zero) to 10."
+    claim_ids: [C10]
+  - id: S21
+    url: https://docs.github.com/en/rest/commits/statuses
+    title: "REST API: commit statuses"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Users with push access in a repository can create commit statuses for a given SHA."
+    claim_ids: [C10]
+  - id: S22
+    url: https://github.com/DeusData/codebase-memory-mcp
+    title: "codebase-memory-mcp"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "paraphrased only"
+    claim_ids: [C11]
+  - id: S23
+    url: https://arxiv.org/html/2603.27277v1
+    title: "codebase-memory-mcp preprint"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "ten times fewer tokens"
+    claim_ids: [C11]
+  - id: S24
+    url: https://github.com/Graphify-Labs/graphify
+    title: "Graphify"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Commit or share the graph so your whole team queries the same context"
+    claim_ids: [C11]
+  - id: S25
+    url: https://arxiv.org/abs/2602.11988
+    title: "Evaluating AGENTS.md"
+    tier: T1
+    fetch_status: verified
+    checked_by: lead
+    accessed_date: "2026-12-23"
+    excerpt: "providing context files does not generally improve task success rates"
+    claim_ids: [C12]
+  - id: S26
+    url: https://arxiv.org/abs/2602.12670
+    title: "SkillsBench"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Self-generated Skills land below the no-Skills baseline on all three configurations."
+    claim_ids: [C13]
+  - id: S27
+    url: https://code.claude.com/docs/en/best-practices
+    title: "Best practices for Claude Code"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "If you keep adding emphasis to a `CLAUDE.md` line and Claude still misses it, that's a sign the line belongs in a hook."
+    claim_ids: [C12, C13]
+  - id: S28
+    url: https://arxiv.org/abs/2607.14611
+    title: "Agent memory poisoning"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "payloads already planted in those files can successfully attack current and future sessions"
+    claim_ids: [C13]
+  - id: S29
+    url: https://github.com/googleapis/release-please
+    title: "release-please"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "Release Please also supports releasing multiple artifacts from the same repository."
+    claim_ids: [C14]
+  - id: S30
+    url: https://github.com/googleapis/release-please-action
+    title: "release-please-action"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "events triggered by the `GITHUB_TOKEN` will not create a new workflow run"
+    claim_ids: [C14]
+  - id: S31
+    url: https://coolify.io/docs/applications/deployments/rollbacks
+    title: "Coolify rollbacks"
+    tier: T0
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "It does not reverse database migrations, restore persistent storage, or change external services."
+    claim_ids: [C15]
+  - id: S32
+    url: https://github.com/thedotmack/claude-mem
+    title: "claude-mem"
+    tier: T1
+    fetch_status: verified
+    checked_by: helper
+    accessed_date: "2026-12-23"
+    excerpt: "paraphrased only"
+    claim_ids: [C11]
+
+claims:
+  - id: C1
+    text: "Project threads load a repository's root instructions, skills and agents, but not its hooks, permission rules or MCP servers."
+    source_ids: [S1]
+    confidence: {headline: 87, SQ: 95, EC: 60, CG: 95, CO: 85, VR: 95}
+  - id: C2
+    text: "Crew members fit subagent definitions; agent teams do not fit our cloud threads today."
+    source_ids: [S1, S2, S3]
+    confidence: {headline: 76, SQ: 90, EC: 60, CG: 75, CO: 70, VR: 80}
+  - id: C3
+    text: "Few agents split by context, with one writer per area, beat many agents split by job title."
+    source_ids: [S2, S4, S5, S6, S7, S9]
+    confidence: {headline: 67, SQ: 75, EC: 65, CG: 65, CO: 55, VR: 70}
+  - id: C4
+    text: "Free chat between coding agents does not by itself raise success."
+    source_ids: [S8]
+    confidence: {headline: 61, SQ: 75, EC: 40, CG: 80, CO: 45, VR: 60}
+  - id: C5
+    text: "Personality prompts have mixed effects, so they should not carry quality."
+    source_ids: [S10, S11, S12]
+    confidence: {headline: 68, SQ: 80, EC: 55, CG: 80, CO: 45, VR: 75}
+  - id: C6
+    text: "One fresh review is a sensible default, and it misses many defects."
+    source_ids: [S13, S14]
+    confidence: {headline: 64, SQ: 75, EC: 50, CG: 75, CO: 45, VR: 70}
+  - id: C7
+    text: "Flow with limits set by human attention suits an AI crew better than sprints."
+    source_ids: [S15, S16, S17]
+    confidence: {headline: 60, SQ: 65, EC: 55, CG: 60, CO: 50, VR: 65}
+  - id: C8
+    text: "Written specs help only when the work is risky enough to justify reading them."
+    source_ids: [S18]
+    confidence: {headline: 57, SQ: 60, EC: 45, CG: 65, CO: 50, VR: 60}
+  - id: C9
+    text: "GitHub issues can hold our state through the REST API."
+    source_ids: [S19]
+    confidence: {headline: 81, SQ: 90, EC: 60, CG: 85, CO: 80, VR: 85}
+  - id: C10
+    text: "With one shared account, CI is a real gate and a review mark is only a record."
+    source_ids: [S20, S21]
+    confidence: {headline: 81, SQ: 90, EC: 60, CG: 85, CO: 80, VR: 85}
+  - id: C11
+    text: "No memory tool now: the two named candidates index code rather than remember lessons."
+    source_ids: [S22, S23, S24, S32]
+    confidence: {headline: 66, SQ: 70, EC: 55, CG: 75, CO: 65, VR: 65}
+  - id: C12
+    text: "Instruction files should stay short and hold only what is not obvious."
+    source_ids: [S25, S27]
+    confidence: {headline: 71, SQ: 80, EC: 60, CG: 75, CO: 60, VR: 75}
+  - id: C13
+    text: "Lessons need review and should move into enforced checks."
+    source_ids: [S26, S27, S28]
+    confidence: {headline: 65, SQ: 75, EC: 55, CG: 70, CO: 55, VR: 65}
+  - id: C14
+    text: "release-please fits our versioning if three trial checks pass."
+    source_ids: [S29, S30]
+    confidence: {headline: 65, SQ: 85, EC: 45, CG: 65, CO: 60, VR: 65}
+  - id: C15
+    text: "Migrations must work with the previous version of the app."
+    source_ids: [S31]
+    confidence: {headline: 70, SQ: 85, EC: 45, CG: 75, CO: 70, VR: 70}
