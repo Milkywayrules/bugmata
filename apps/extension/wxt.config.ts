@@ -38,6 +38,11 @@ export default defineConfig({
       : { key: CHROME_KEY, minimum_chrome_version: "126" }),
   }),
   hooks: {
+    "zip:extension:start": ({ config }) => {
+      if (config.browser === "firefox" && config.mode !== "test" && !process.env["FIREFOX_ID"]) {
+        throw new Error("Set FIREFOX_ID to the id of the store. See docs/decisions/.");
+      }
+    },
     // What people install must not get more rights by accident, such as those of a test build.
     "build:manifestGenerated": ({ config }, manifest) => {
       if (config.command !== "build" || config.mode === "test") return;
