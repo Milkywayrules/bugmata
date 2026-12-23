@@ -126,10 +126,10 @@ stateDiagram-v2
 
 | Step | Points at | Says |
 | --- | --- | --- |
-| 1. Watch it happen | Timeline | Each mark is something that happened. Pick one to jump to it |
-| 2. See what broke | Events | Clicks, console and network stay in step with the video |
+| 1. Watch it happen | Timeline | Each mark is something that happened. Pick one to jump to it, in the video when there is one |
+| 2. See what broke | Events | Clicks, console and network share one clock, and the video joins in when there is one |
 | 3. Fix it, or hand it to AI | Fix panel | Both get the full report and hand it back the same way |
-| 4. You make the final call | Check panel | Whoever fixed it, a person compares and confirms |
+| 4. You make the final call | Confirm panel | Whoever fixed it, someone with the QA role compares and confirms |
 
 Rules:
 
@@ -158,9 +158,9 @@ No highlight tour over other people's websites. It would cover the page under te
 | Screen | What matters |
 | --- | --- |
 | Capture | One main button for recording, and one for a screenshot. Video and voice are off until QA turns them on. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike) |
-| Check before sending | QA fills in a title, what they expected and what happened. The filter hides passwords and tokens, but it cannot spot people's names, such as a button that says "Deliver to" and a customer. So the screen lists the name of every clicked element, each with a button to hide it. Nothing leaves the browser before this |
-| Report | Video, events, console and network share one clock. Pick an event and the video jumps [S32]. The fix panel offers "Fix it myself", "Hand to AI" and "Assign a teammate" as equals |
-| Confirm | Three recordings side by side, moved by one slider: the original capture, the bug before the fix and the result after it, as in the [first release](../../decisions/2026-12-23-position-and-first-release.md#release-1). Three answers: fixed, still broken, or cannot check. The last two ask for one line, open the report again and leave it without an assignee. The previous fixer is suggested, and anyone can take it. "Cannot check" does not count as a failed attempt. A new recording is offered after "still broken" and can be skipped |
+| Check before sending | QA fills in a title, what they expected and what happened. The filter hides passwords and tokens that it recognizes. It can miss a secret, and it cannot spot people's names, such as a button that says "Deliver to" and a customer. So the screen lists the name of every clicked element, and QA can hide a name or remove any step, message, request, screenshot, video or sound. Nothing leaves the browser before QA presses Submit |
+| Report | Video, events, console and network share one clock. Pick an event and the video jumps, if there is one [S32]. The fix panel offers "Fix it myself", "Hand to AI" and "Assign a teammate" as equals |
+| Confirm | Original, before and after, side by side, as in the [first release](../../decisions/2026-12-23-position-and-first-release.md#release-1). Before and after can each be a capture, attached files or a reason why there is none, and the screen says which. One slider moves the recordings. The rules are in [when QA rejects a fix](../../decisions/2026-12-23-when-qa-rejects-a-fix.md). Three answers: fixed, still broken, or cannot check. The last two ask for one line, open the report again and leave it without an assignee. The previous fixer is suggested, and anyone can take it. "Cannot check" does not count as a failed attempt. A new recording is offered after "still broken" and can be skipped |
 
 This follows the decision that [an engineer or an AI can fix a report](../../decisions/2026-12-23-human-or-ai-fixer.md). The states are the same for both, and only the name, the icon and the color differ. AI setup is an optional step at first run. Text shows separately what AI proposed, what it changed and what a person confirmed, with who and when.
 
@@ -194,16 +194,16 @@ These sit inside the range that Nielsen Norman Group recommends [S26]. The keybo
 | State | What it shows |
 | --- | --- |
 | Empty | What will be here, one action, and the sample report |
-| Loading | The layout at once, then the video, then the logs |
+| Loading | The layout at once, then the video if there is one, then the logs |
 | Error | What failed, what is safe, and what to do |
-| Offline | The capture is saved on this device and goes out when the connection is back |
+| Offline | The capture is saved on this device. After QA presses Submit, it goes out when the connection is back |
 
 ### Accessibility
 
 WCAG 2.2 AA is the target [S21]. The new European standard, EN 301 549 v4.1.1, includes it and adds more, so meeting WCAG alone is not the same as meeting that standard [S22]. We should not claim more than WCAG.
 
 1. **On every change:** automatic checks on each component. They find at most about 57% of the problems, by their maker's own count [S18].
-2. **On every change:** a keyboard run through capture, report, fix and check.
+2. **On every change:** a keyboard run through capture, report, fix and confirm.
 3. **Before each release:** a pass with NVDA and with VoiceOver, at 200% zoom and at 320 px width.
 
 The player needs real buttons, a slider that speaks the time, and the event list as its text form. A recording never starts by itself.
@@ -315,7 +315,7 @@ Decided since this was written: [the look](../../decisions/2026-12-23-look-and-c
 Then build in this order:
 
 1. The theme and about ten base components in Storybook, with automatic accessibility checks.
-2. The report view with the fix panel and the check screen.
+2. The report view with the fix panel and the confirm screen.
 3. First run with the sample report, then the tour.
 4. The extension welcome page, after testing the shortcuts on Windows, macOS and Linux.
 
