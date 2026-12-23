@@ -15,14 +15,19 @@ export async function codeFor(email: string): Promise<string> {
 }
 
 /** Signs in through the page, like a person who reads the code in their mail. */
-export async function signIn(page: Page, email = `${crypto.randomUUID()}@example.test`) {
+export async function signIn(
+  page: Page,
+  email = `${crypto.randomUUID()}@example.test`,
+  /** What the page after the sign-in shows. */
+  arrived = page.getByRole("navigation", { name: "Projects" }),
+) {
   await rm(mailFor(email), { force: true });
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByLabel("Code")).toBeFocused();
   await page.getByLabel("Code").fill(await codeFor(email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible();
+  await expect(arrived).toBeVisible();
 }
 
 /** Calls the API as the person on this page, or with a token. */
