@@ -1,6 +1,6 @@
 # Working in UseRepro
 
-UseRepro captures bug reproductions that an AI coding agent can act on. We are in the planning phase: product code and the stack choice wait until the owner approves the proposals.
+UseRepro captures bug reproductions that a human engineer or an AI coding agent can act on. We are in the planning phase: product code and the stack choice wait until the owner approves the proposals.
 
 ## Start of a session
 

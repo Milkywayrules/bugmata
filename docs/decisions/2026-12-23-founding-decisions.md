@@ -12,7 +12,7 @@ These come from the founding brief and the question rounds that followed it.
 | Decision | Basis |
 | --- | --- |
 | UseRepro is an open source web app for capturing and sharing reproductions of issues. | Owner |
-| It serves the whole loop: human QA captures a bug, AI reproduces and fixes it, human QA confirms the fix. | Owner |
+| It serves the whole loop: human QA captures a bug, AI reproduces and fixes it, human QA confirms the fix. Replaced by [a human engineer or an AI can fix it](2026-12-23-human-or-ai-fixer.md). | Owner |
 | The main reference is Jam (jam.dev). | Owner |
 | The second reference is [Clipy](https://github.com/clipy-recorder/clipy), with one "p". | Unopposed |
 | We observe, imitate and modify. This is not a full clone, and we stay within laws, licenses, terms and intellectual property. | Owner |
@@ -57,7 +57,7 @@ These come from the founding brief and the question rounds that followed it.
 | --- | --- |
 | The theme takes its colors and mood from the reference image: bold yellow, deep indigo, red-orange, cream and near-black. Its logo is not reused. | Owner |
 | Shades may change where readability needs it. | Unopposed |
-| We have our own mascot, an animal that can be real or mythical, and not a cat. Concepts go to the owner to iterate on. | Owner; "not a cat" is unopposed |
+| We have our own mascot, an animal that can be real or mythical, and not a cat. Concepts go to the owner to iterate on. The animal is now chosen: [a tarsier](2026-12-23-tarsier-mascot.md). | Owner; "not a cat" is unopposed |
 
 ## Who decides what
 
