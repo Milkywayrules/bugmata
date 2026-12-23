@@ -1,0 +1,28 @@
+# Web app
+
+Where people read reports, fix them and have the last word. React, TanStack Router and Query, and the components from `packages/ui`. AGPL-3.0.
+
+| Path | What it holds |
+| --- | --- |
+| `src/routes/` | One file for each page. The file name is the address, and `routeTree.gen.ts` is made from them |
+| `src/routes/_app.tsx` | The frame around every page that needs a signed-in person |
+| `src/lib/queries.ts` | Every question that the app asks the API |
+| `src/lib/auth.ts` | Sign-in and sign-out |
+| `src/components/actions.tsx` | What a person may do with a report. The server decides, and this only shows it |
+
+## Run and test
+
+`bun run dev` in the root folder starts everything. Sign in with any address, and read the code in `.dev/mail/`.
+
+`bun run test:browser` here needs `bun ../../scripts/dev-services.ts` and `bun run build` first. It uses ports 4600 and 4601, so stop the development servers.
+
+## Rules
+
+- Whatever serves the built files must send the headers in `security-headers.ts`.
+- Everything under `untrusted` in a report is drawn as plain text. Never as HTML, and never as a link that a person can open without seeing where it leads.
+- The API is on the same address under `/api`. The app holds no token.
+- A page asks the API through `queries.ts`, so that one place knows how long an answer stays fresh.
+
+## Not here yet
+
+The full report screens (timeline, comparing before and after, assigning, handing over), a place to set your name, invitations, connecting the extension and the CLI, settings and the first-run tour.

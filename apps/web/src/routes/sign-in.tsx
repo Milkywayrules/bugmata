@@ -1,0 +1,115 @@
+import { useMutation } from "@tanstack/react-query";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { Button } from "@usetarsee/ui/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
+import { Input } from "@usetarsee/ui/input";
+import { type FormEvent, useState } from "react";
+import { sendCode, signIn } from "../lib/auth.ts";
+import { meQuery } from "../lib/queries.ts";
+
+/** Only a path on this site, so that a link cannot send people somewhere else. */
+function safePath(next: unknown): string | undefined {
+  if (typeof next !== "string") return undefined;
+  const url = URL.parse(next, location.origin);
+  if (url?.origin !== location.origin || url.pathname.startsWith("//")) return undefined;
+  return url.pathname + url.search + url.hash;
+}
+
+export const Route = createFileRoute("/sign-in")({
+  // Always name `next`: the router keeps the raw value of a field that is left out.
+  validateSearch: (search): { next?: string } => ({ next: safePath(search["next"]) }),
+  beforeLoad: async ({ context, search }) => {
+    if (await context.queryClient.fetchQuery(meQuery)) {
+      throw redirect({ href: search.next ?? "/" });
+    }
+  },
+  head: () => ({ meta: [{ title: "Sign in · usetarsee" }] }),
+  component: SignIn,
+});
+
+function SignIn() {
+  const router = useRouter();
+  const { next } = Route.useSearch();
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const send = useMutation({ mutationFn: () => sendCode(email) });
+  const enter = useMutation({
+    mutationFn: () => signIn(email, code),
+    onSuccess: () => router.navigate({ href: next ?? "/", replace: true }),
+  });
+  const step = send.isSuccess ? enter : send;
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!step.isPending) step.mutate();
+  };
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 p-6">
+      <header className="space-y-2">
+        <h1 className="text-3xl font-semibold">Sign in to usetarsee</h1>
+        <p className="text-muted-foreground">
+          {send.isSuccess
+            ? `We sent a code to ${email}. It works for 10 minutes.`
+            : "We send you a code by email. If you are new, this also makes your account."}
+        </p>
+      </header>
+      <form onSubmit={submit}>
+        <FieldGroup>
+          {send.isSuccess ? (
+            <Field data-invalid={enter.isError || undefined}>
+              <FieldLabel htmlFor="code">Code</FieldLabel>
+              <Input
+                key="code"
+                id="code"
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                pattern="\d{6}"
+                required
+                // The person just asked for this field.
+                // oxlint-disable-next-line jsx-a11y/no-autofocus
+                autoFocus
+                aria-invalid={enter.isError || undefined}
+                aria-describedby="code-help"
+              />
+              <FieldDescription id="code-help">Six digits, from the email.</FieldDescription>
+              {enter.isError && <FieldError>{enter.error.message}</FieldError>}
+            </Field>
+          ) : (
+            <Field data-invalid={send.isError || undefined}>
+              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <Input
+                key="email"
+                id="email"
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value.trim())}
+                autoComplete="email"
+                required
+                aria-invalid={send.isError || undefined}
+              />
+              {send.isError && <FieldError>{send.error.message}</FieldError>}
+            </Field>
+          )}
+          <Button type="submit" aria-disabled={step.isPending || undefined}>
+            {send.isSuccess ? "Sign in" : "Send me a code"}
+          </Button>
+          {send.isSuccess && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                send.reset();
+                enter.reset();
+                setCode("");
+              }}
+            >
+              Use another email or ask for a new code
+            </Button>
+          )}
+        </FieldGroup>
+      </form>
+    </main>
+  );
+}

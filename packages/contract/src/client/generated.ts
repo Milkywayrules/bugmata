@@ -279,9 +279,8 @@ export const ReportStatus = {
 
 /**
  * Why nobody can accept an open report: QA has to answer a proposal to close it, or a person has to allow another attempt
- * @nullable
  */
-export type Block = typeof Block[keyof typeof Block] | null;
+export type Block = typeof Block[keyof typeof Block];
 
 
 export const Block = {
@@ -748,10 +747,7 @@ export const ActionName = {
   reopen: 'reopen',
 } as const;
 
-/**
- * @nullable
- */
-export type CloseReason = typeof CloseReason[keyof typeof CloseReason] | null;
+export type CloseReason = typeof CloseReason[keyof typeof CloseReason];
 
 
 export const CloseReason = {
@@ -970,23 +966,6 @@ export type ReportUntrustedPage = {
 };
 
 /**
- * From a fixer, waiting for QA
- * @nullable
- */
-export type ReportUntrustedCloseProposal = {
-  reason: CloseReason | null;
-  note: string;
-  /**
-     * Id of a person in the workspace
-     * @maxLength 64
-     */
-  by: string;
-  /** Came through the CLI or the extension, so an AI may have done it for this person */
-  via_token: boolean;
-  at: string;
-} | null;
-
-/**
  * A capture from our extension, attached images or video, or the reason why there is neither
  */
 export type Evidence = {
@@ -1035,10 +1014,7 @@ export const VerdictResult = {
   cannot_check: 'cannot_check',
 } as const;
 
-/**
- * @nullable
- */
-export type Verdict = {
+export interface Verdict {
   result: VerdictResult;
   /**
      * Id of a person in the workspace
@@ -1049,7 +1025,7 @@ export type Verdict = {
   note?: string;
   /** @maxLength 64 */
   recheck_capture_id?: string;
-} | null;
+}
 
 export type AttemptFixer = {
   /**
@@ -1070,6 +1046,19 @@ export interface Attempt {
   verdict: Verdict | null;
 }
 
+export interface CloseProposal {
+  reason: CloseReason;
+  note: string;
+  /**
+     * Id of a person in the workspace
+     * @maxLength 64
+     */
+  by: string;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
+  at: string;
+}
+
 export type ReportUntrusted = {
   people: Person[];
   /** Written by the reporter */
@@ -1078,11 +1067,8 @@ export type ReportUntrusted = {
   page: ReportUntrustedPage;
   /** Oldest first. Each handover is from a fixer and each verdict is from QA */
   attempts: Attempt[];
-  /**
-     * From a fixer, waiting for QA
-     * @nullable
-     */
-  close_proposal: ReportUntrustedCloseProposal;
+  /** From a fixer, waiting for QA */
+  close_proposal: CloseProposal | null;
 };
 
 export type CaptureInfoKind = typeof CaptureInfoKind[keyof typeof CaptureInfoKind];
@@ -1203,7 +1189,7 @@ export type Action = {
   action: 'hand_back';
   /** @maxLength 1000 */
   reason: string;
-  propose_close?: CloseReason | null;
+  propose_close?: CloseReason;
 } | {
   action: 'hand_over';
   handover: Handover;
@@ -1242,7 +1228,7 @@ export type Action = {
   note: string;
 } | {
   action: 'close';
-  reason: CloseReason | null;
+  reason: CloseReason;
   /** @maxLength 1000 */
   note?: string;
 } | {
