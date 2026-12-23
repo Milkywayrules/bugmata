@@ -67,7 +67,7 @@ An audience takes time to build, so research, a content plan and content about b
 - **Sales first:** the first paying teams come from conversations, so Maya's goals outrank Rio's content in the first eight weeks.
 - **Many channels, few ideas:** Rio starts with four ideas a week and adapts each to the channels where it fits, as text with an attachment or as a short video with a caption. The owner gets one weekly package. Everything is generated, and the owner does not appear on camera.
 - **One language per account:** English or Indonesian, set in the marketing plan.
-- **Sounds like a person:** Anya, Rio and Maya load the `userepro-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Natural wording never hides that AI helped.
+- **Sounds like a person:** Anya, Rio and Maya load the `usetarsee-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Natural wording never hides that AI helped.
 - **The owner posts by hand at first:** the crew prepares the final text, the files and the link for each channel, and the owner posts them. Automatic posting is added per channel only when it saves enough time to be worth its setup and cost.
 - **No automated replies or comments** on any network. A reply is drafted by the crew and approved like a post.
 - **One console:** a private web app for approvals, the content calendar, publishing, results and the crew's work. GitHub stays the record of work, and the console shows a dated copy of it. The Captain refreshes that copy when an item changes stage or starts waiting for the owner. Only the owner's own click approves a post. The first version cannot enforce this, because any crew member can write to its data, so it is a rule the crew follows and the retrospective checks. No passwords or tokens go in the console's data or in this repository.
@@ -344,7 +344,7 @@ The owner approves every move up. One real mistake moves it down a level. Money,
 | Rules that every thread needs | `AGENTS.md`, under 200 lines |
 | Decisions | `docs/decisions/` |
 | Lessons from mistakes | `docs/lessons/` |
-| Procedures | `.claude/skills/userepro-*` |
+| Procedures | `.claude/skills/usetarsee-*` |
 | State of the work | GitHub issues and milestones |
 | Private facts | The project's own instructions, never this public repository |
 
