@@ -1,0 +1,18 @@
+# secrets and local settings
+.env
+.env.*
+!.env.example
+.github-agent.local
+.claude/settings.local.json
+CLAUDE.local.md
+
+# dependencies, build output and logs
+node_modules/
+dist/
+coverage/
+*.log
+
+# system and editor files
+.DS_Store
+.idea/
+.vscode/
