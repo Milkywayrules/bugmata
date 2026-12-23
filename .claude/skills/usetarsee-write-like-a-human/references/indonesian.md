@@ -7,6 +7,7 @@ Translated Indonesian is easy to spot: the grammar is right, but nobody talks li
 | Place | Reader is | We are | Tone |
 | --- | --- | --- | --- |
 | TikTok, Instagram, Threads, Facebook | kamu | kami, or nobody | Casual: udah, nggak, banget, sih, kok |
+| LinkedIn, X, Bluesky, Reddit | kamu, kalian | kami, or aku for a person | Casual, with fewer jokes and full sentences on LinkedIn |
 | Message to someone we know | kamu, or their name | aku | Casual and short |
 | Message to a community or company | Kak, Bapak/Ibu, or the team's name | kami | Polite, but not a letter from an office |
 | App and website | kamu | kami | Neutral: sudah, tidak. No slang |
@@ -55,6 +56,7 @@ The first rows come from our own first drafts. Add every correction from the own
 | Kata terakhir tetap di tangan manusia. | Yang nge-close tetap orang. | English idiom |
 | Akar masalahnya ketemu! | Ketemu root cause-nya! | People keep the English term |
 | Tes hijau belum tentu bug-nya hilang. | Test-nya ijo semua, soalnya test-nya yang diganti. | Lesson replaced by the situation |
+| Baru fix | Beneran fix | "Baru" also reads as "just now" |
 | siapa yang berhak bilang bug udah beres? | siapa yang boleh nge-close tiket: dev atau QA? | A question that people can answer |
 
 ## Where this comes from

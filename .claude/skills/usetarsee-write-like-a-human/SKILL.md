@@ -24,6 +24,7 @@ People will read this text in a feed, a chat or the app. It has to sound like a 
 
 ## Rules
 
+- Every post, caption, picture and video comes in both English and Indonesian. If one language is missing, the piece is not finished.
 - Never invent an experience, a customer or a number to sound personal.
 - Keep names, numbers and quotes exactly as they are.
 - Jokes are about the situation, never about QA, developers or beginners as people.
