@@ -155,14 +155,16 @@ flowchart LR
 
 The OWASP Top 10:2025 [S36] and ASVS level 2 for sign-in, access control, files and data protection are the checklist.
 
-**Masking needs two settings.** rrweb masks only password fields by default [S1]. Masking all text is safest, but it hides wrong-text bugs. So all text is masked by default, and a project owner can show text for a test site. **Tested:** typed values stayed out of our reports, but a customer's name leaked through a button label, so labels need the same rule.
+**A filter does not find names.** In release 1, typed values are masked and the names of clicked elements pass a filter for secrets. **Tested:** typed values stayed out of our reports, but a customer's name leaked through a button label. A filter for secrets would not catch that, so QA sees these names and can remove a step before upload.
+
+**A page recording would need more.** rrweb masks only password fields by default [S1]. Masking all text is safest, but it hides wrong-text bugs. So all text would be masked by default, and a project owner could show it for a test site.
 
 **Prompt injection cannot be solved in the report itself.** Labels work against simple attacks, but adaptive attacks beat them more than 95% of the time in one study [S25]. A security vendor reports 85% success against coding agents with planted error reports, without giving the number of trials [S24]. What holds up is to make sure that untrusted input cannot trigger important actions [S26]. Therefore:
 
 1. Tokens read one project by default.
 2. The CLI never runs steps from a report.
 3. Reports from anonymous people do not exist in the first release.
-4. A human QA member confirms every fix.
+4. A human QA member confirms every fix, in the web app. The server refuses this from every CLI token, because it cannot tell a person from an AI there.
 
 We cannot make someone else's AI agent safe, and the documentation must say so.
 
