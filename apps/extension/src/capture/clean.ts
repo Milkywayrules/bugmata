@@ -1,0 +1,182 @@
+/**
+ * Removes secrets from what a page wrote, before it is stored or sent. It runs
+ * inside the page's tab. It cannot know a person's name from a label, so QA also
+ * looks at everything before it goes out.
+ */
+import { MASKED, maskAddress } from "@usetarsee/contract/text";
+
+export interface Cleaned {
+  text: string;
+  /** How many parts of addresses were hidden. */
+  urls: number;
+  /** How many secrets were hidden in other text. */
+  secrets: number;
+}
+
+// Every rule has an upper limit for repeated parts. A page can log anything, and
+// a rule without a limit would freeze the tab on some texts.
+const EMAIL =
+  /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]{1,64}(?:@|%40)[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63}){1,8}/giu;
+const JWT = /\beyJ[\w-]{8,}(?:\.[\w-]*)*/g;
+const PRIVATE_KEY = /-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]{0,40}-----|$)/g;
+/** Keys of common services, which start in a way that nothing else does. */
+const KNOWN_KEY =
+  /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{16,}|\bgithub_pat_\w{16,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bnpm_\w{20,}|\bSG\.[\w-]{10,}(?:\.[\w-]+)?|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|\b(?:AKIA|ASIA)[A-Z0-9]{12,}/g;
+const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
+/** `password: x`, `"access_token":"x"`, `sessionId=x`. The name stays, and the value goes. */
+const NAMED =
+  /(?<![\w-])((?:(?:api|access|private) )?[\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/gi;
+/** The same with a value in quotes, which may hold spaces. */
+const QUOTED =
+  /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)[^\n]){1,5000})/gi;
+const SECRET_NAME =
+  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|^(?:pwd|auth|otp|pin|cvv|cvc|sid)$/i;
+const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
+const ADDRESS = /\b(?:https?|wss?|ftp|blob:https?):\/\/[^\s"'<>`)\]}]+/gi;
+/** `/orders?q=x`, without a site in front. */
+const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
+const LONG_WORD = /[\w+/=-]{20,}/g;
+const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
+
+function isCard(text: string): boolean {
+  const digits = [...text.replace(/\D/g, "")].map(Number).toReversed();
+  const sum = digits.reduce((total, digit, at) => {
+    const value = at % 2 ? digit * 2 : digit;
+    return total + (value > 9 ? value - 9 : value);
+  }, 0);
+  return digits.length >= 13 && sum % 10 === 0 && new Set(digits).size > 1;
+}
+
+/** Looks made by a machine: long, and letters mixed with digits. */
+export function looksRandom(word: string): boolean {
+  if (word.length < 20 || UUID.test(word)) return false;
+  const digits = word.replace(/\D/g, "").length;
+  if (/^(?:[\da-f]+|[\dA-F]+)$/.test(word)) return word.length >= 32 && digits > 0 && digits < word.length;
+  if (!/[a-z]/i.test(word) || word.split("/").length > 3) return false;
+  // Words joined by dashes, such as a class name or a readable address.
+  if (/^[a-z]+(?:[-_][a-z]+)*[-_]?\d{0,3}$/i.test(word)) return false;
+  return digits >= (word.length >= 40 ? 1 : 3) && /[a-z]/.test(word) && /[A-Z_/+=-]|\d/.test(word);
+}
+
+const TELLS_A_SECRET =
+  /^(?:reset|reset-password|password|token|tokens|invite|invites|invitation|join|verify|confirm|activate|magic|magic-link|unsubscribe|share|shared|secret|auth|session|otp)$/i;
+/** Ordinary words that follow those, such as in `/password/new`. */
+const PLAIN_WORD = /^[a-z]{1,12}(?:[-_.][a-z]{1,12})*$/i;
+
+function decoded(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
+/** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
+export class TypedValues {
+  #values = new Map<object, { value: string; secret: boolean }>();
+
+  set(field: object, value: string, secret: boolean): void {
+    // The last value of each field is enough, and a page can have endless fields.
+    this.#values.delete(field);
+    this.#values.set(field, { value: value.trim(), secret });
+    if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
+  }
+
+  /** Short words are left out. Otherwise "test" in a field would hide half of the page. */
+  #worth(): string[] {
+    return [...this.#values.values()]
+      .filter(({ value, secret }) => {
+        const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
+        return value.length >= least && value.length <= 5000;
+      })
+      .map(({ value }) => value)
+      .toSorted((a, b) => b.length - a.length);
+  }
+
+  hideIn(text: string): { text: string; count: number } {
+    let count = 0;
+    let result = text;
+    for (const value of this.#worth()) {
+      const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
+      for (const form of forms) {
+        const pattern = new RegExp(form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+        result = result.replace(pattern, () => {
+          count += 1;
+          return MASKED;
+        });
+      }
+    }
+    return { text: result, count };
+  }
+}
+
+/** An address without its values, and without path parts that look like secrets. */
+export function cleanAddress(address: string, typed?: TypedValues): { text: string; urls: number } {
+  const masked = maskAddress(address);
+  let urls = masked.split(MASKED).length - address.split(MASKED).length;
+  const end = masked.search(/[?#]/);
+  const place = end === -1 ? masked : masked.slice(0, end);
+  const start = /^[a-z][a-z0-9+.-]*:\/*[^/]*/i.exec(place)?.[0].length ?? 0;
+  const parts = place.slice(start).split("/");
+  const cleaned = parts.map((part, at) => {
+    // A file name of a script, perhaps with a line number behind it.
+    if (!part || part === MASKED || /\.(?:m?js|css|map)(?::\d+)*$/i.test(part)) return part;
+    const [, word = "", line = ""] = /^(.*?)((?::\d+)*)$/.exec(part)!;
+    const plain = decoded(word);
+    const secret =
+      cleanWords(plain).secrets > 0 ||
+      (typed?.hideIn(plain).count ?? 0) > 0 ||
+      (TELLS_A_SECRET.test(parts[at - 1] ?? "") && plain.length >= 4 && !PLAIN_WORD.test(plain));
+    if (!secret) return part;
+    urls += 1;
+    return MASKED + line;
+  });
+  return {
+    text: place.slice(0, start) + cleaned.join("/") + (end === -1 ? "" : masked.slice(end)),
+    urls: Math.max(0, urls),
+  };
+}
+
+function cleanWords(text: string): { text: string; secrets: number } {
+  let secrets = 0;
+  const hide = () => {
+    secrets += 1;
+    return MASKED;
+  };
+  const named = (whole: string, name: string, middle: string, quote = "", value: string) =>
+    SECRET_NAME.test(name) && value !== MASKED && value !== MASKED.slice(0, -1)
+      ? name + middle + quote + hide()
+      : whole;
+  const result = text
+    .replace(PRIVATE_KEY, hide)
+    .replace(JWT, hide)
+    .replace(KNOWN_KEY, hide)
+    .replace(SCHEME, (_, scheme: string, space: string) => scheme + space + hide())
+    .replace(QUOTED, named)
+    .replace(NAMED, named)
+    .replace(EMAIL, hide)
+    .replace(CARD, (digits) => (isCard(digits) ? hide() : digits))
+    .replace(LONG_WORD, (word) => (looksRandom(word) ? hide() : word));
+  return { text: result, secrets };
+}
+
+/** Text from the page, such as the name of a button or a console message. */
+export function cleanText(text: string, typed?: TypedValues): Cleaned {
+  let urls = 0;
+  // Addresses are taken out first, so that the other rules do not see half of one.
+  const addresses: string[] = [];
+  const keep = (address: string) => {
+    const cleaned = cleanAddress(address, typed);
+    urls += cleaned.urls;
+    return `\u0000${addresses.push(cleaned.text) - 1}\u0000`;
+  };
+  const without = text.replaceAll("\u0000", "\ufffd").replace(ADDRESS, keep).replace(SHORT_ADDRESS, keep);
+  const words = cleanWords(without);
+  const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };
+  return {
+    // oxlint-disable-next-line no-control-regex -- our own mark, which no text from outside can hold
+    text: hidden.text.replace(/\u0000(\d+)\u0000/g, (_, at: string) => addresses[Number(at)] ?? ""),
+    urls,
+    secrets: words.secrets + hidden.count,
+  };
+}

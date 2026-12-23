@@ -17,7 +17,9 @@
   "dependencies": {
     "@usetarsee/contract": "workspace:*",
     "@usetarsee/ui": "workspace:*",
+    "dom-accessibility-api": "0.7.1",
     "lucide-react": "catalog:",
+    "mediabunny": "1.66.8",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

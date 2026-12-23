@@ -1,0 +1,97 @@
+import { expect, test } from "bun:test";
+import { cleanAddress, cleanText, looksRandom, TypedValues } from "./clean.ts";
+
+// Put together here, so that no scanner takes them for real ones.
+const jwt = ["eyJhbGciOiJub25lIn0", "eyJzdWIiOiJwcmFjdGljZSJ9", "made-up-signature"].join(".");
+const key = `ghp_${"a1B2".repeat(9)}`;
+
+test.each([
+  [`signed in with ${jwt}`, "signed in with [masked]"],
+  [`half of one: ${jwt.slice(0, 15)}`, "half of one: [masked]"],
+  [`uses ${key} now`, "uses [masked] now"],
+  ["Authorization: Bearer abc.def-123456", "Authorization: [masked] [masked]"],
+  ['{"access_token":"a b c","user":7}', '{"access_token":"[masked]","user":7}'],
+  ["password = hunter2; next", "password = [masked]; next"],
+  ['{\\"password\\":\\"x1\\"}', '{\\"password\\":\\"[masked]\\"}'],
+  ["Kata sandi: rahasia1", "Kata sandi: [masked]"],
+  ["PIN: 1234", "PIN: [masked]"],
+  ["Mail to siti.rahma+qa@example.co.id today", "Mail to [masked] today"],
+  ["Card 4000 0000 0000 7319 again", "Card 4000 0000 0000 7319 again"],
+  ["Card 4111 1111 1111 1111 again", "Card [masked] again"],
+  [`id ${"0f9a".repeat(8)}`, "id [masked]"],
+  ["GET /api/users?email=x@y.id&page=2 failed", "GET /api/users?email=[masked]&page=[masked] failed"],
+  [
+    "at pay (http://localhost:4700/checkout.js?v=3f:12:5)",
+    "at pay (http://localhost:4700/checkout.js?v=[masked])",
+  ],
+  ["see https://me:pw@x.example/a#t", "see https://[masked]@x.example/a#[masked]"],
+])("hides secrets in %j", (text, expected) => {
+  expect(cleanText(text).text).toBe(expected);
+});
+
+test.each([
+  "TypeError: Cannot read properties of null (reading 'code')",
+  "Order 1003 was placed on 2027-01-12 at 10:15:30.123",
+  "at handleSubmitCustomerForm (http://localhost:4700/assets/index-Bf3kD9aQ.js:12:5)",
+  "request 123e4567-e89b-12d3-a456-426614174000 failed",
+  "Total Rp200,000",
+  "author: Sari, pinned: yes, tokenizer",
+  "node_modules/react-dom/cjs/react-dom-client.development.js",
+  "btn-primary-large-with-icon-left-2",
+  "Phone +62 812 3456 7890",
+])("leaves %j as it is", (text) => {
+  expect(cleanText(text)).toEqual({ text, urls: 0, secrets: 0 });
+});
+
+test.each([
+  ["https://x.example/orders/1003?tab=notes#top", "https://x.example/orders/1003?tab=[masked]#[masked]"],
+  ["https://x.example/reset/k3J9-a", "https://x.example/reset/[masked]"],
+  ["https://x.example/password/new", "https://x.example/password/new"],
+  ["https://x.example/users/siti%40example.id/edit", "https://x.example/users/[masked]/edit"],
+  [`https://x.example/files/${"aB3d".repeat(6)}`, "https://x.example/files/[masked]"],
+  ["http://localhost:4700/customers", "http://localhost:4700/customers"],
+  ["about:blank", "about:blank"],
+])("cleans the address %s", (address, expected) => {
+  expect(cleanAddress(address).text).toBe(expected);
+  // The server masks again, and that must not change anything.
+  expect(cleanAddress(expected)).toEqual({ text: expected, urls: 0 });
+});
+
+test("hides what was typed, wherever the page shows it again", () => {
+  const typed = new TypedValues();
+  const [name, note, password, word] = [{}, {}, {}, {}];
+  typed.set(name, "Siti Rahma", false);
+  typed.set(note, "gate 8842", false);
+  typed.set(password, "abc", true);
+  typed.set(word, "test", false);
+  expect(cleanText("Delete siti rahma?", typed).text).toBe("Delete [masked]?");
+  expect(cleanAddress("https://x.example/n/gate%208842", typed).text).toBe(
+    "https://x.example/n/[masked]",
+  );
+  expect(cleanText("you sent abc", typed).text).toBe("you sent [masked]");
+  // Too short and too common to be worth hiding.
+  expect(cleanText("Run test", typed).text).toBe("Run test");
+  // Only the last value of a field counts.
+  typed.set(name, "Budi Santoso", false);
+  expect(cleanText("Siti Rahma", typed).text).toBe("Siti Rahma");
+});
+
+test("counts what it hid", () => {
+  expect(cleanText(`${jwt} and a@b.example at https://x.example/?q=1`)).toMatchObject({
+    urls: 1,
+    secrets: 2,
+  });
+});
+
+test("knows a random word from a long name", () => {
+  expect(looksRandom("handleSubmitCustomerFormV2")).toBe(false);
+  expect(looksRandom("xK9mP2qR7tY4wZ8nB3vC")).toBe(true);
+});
+
+test("is fast on hostile text", () => {
+  const started = performance.now();
+  for (const piece of ["a", "eyJ", "1 ", "a@", "/?", "password", '"\\', "-", "a.", "token="]) {
+    cleanText(piece.repeat(5000 / piece.length));
+  }
+  expect(performance.now() - started).toBeLessThan(500);
+});
