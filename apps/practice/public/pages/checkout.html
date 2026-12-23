@@ -1,0 +1,15 @@
+<h1>Checkout</h1>
+<p>To pay: <strong id="total"></strong></p>
+<label
+  >Delivery day
+  <select id="day">
+    <option value="" disabled selected>Choose a day</option>
+    <option value="2027-01-11">Monday 11 January 2027</option>
+    <option value="2027-01-12">Tuesday 12 January 2027</option>
+    <option value="2027-01-13">Wednesday 13 January 2027</option>
+  </select></label
+>
+<p id="arrival" aria-live="polite"></p>
+<button id="place">Place order</button>
+<p role="status"></p>
+<script type="module" src="/checkout.js"></script>
