@@ -157,7 +157,7 @@ No highlight tour over other people's websites. It would cover the page under te
 
 | Screen | What matters |
 | --- | --- |
-| Capture | One main button. Save the last minutes, record, or screenshot. A check before sending, with a way to hide private parts |
+| Capture | One main button. Record or screenshot in release 1. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike). A check before sending, with a way to hide private parts |
 | Report | Video, events, console and network share one clock. Pick an event and the video jumps [S32]. The fix panel offers "Fix it myself", "Hand to AI" and "Assign a teammate" as equals |
 | Check | Before and after side by side, moved by one slider. Two answers: it is fixed, or it still breaks. The second sends both recordings back to whoever fixed it |
 
@@ -306,7 +306,7 @@ Not checked: screen readers, real browsers other than Chromium, and real users. 
 
 ## recommendation
 
-One decision for the owner: **agree to Storybook on GitHub Pages** as the public playground.
+Decided since this was written: [the look](../../decisions/2026-12-23-look-and-colors.md), and [Storybook on GitHub Pages](../../decisions/2026-12-23-storybook-playground.md) as the playground.
 
 Then build in this order:
 
