@@ -3,7 +3,7 @@ name: usetarsee-write-like-a-human
 description: Writes or fixes text so it sounds like a person, in English or Indonesian. Use when writing or reviewing posts, captions, video text, customer messages, the website or app text, and always before turning English into Indonesian.
 ---
 
-People will read this text in a feed, a chat or the app. It has to sound like a colleague wrote it. It still says honestly who made it and that AI helped: the goal is natural text, not hidden AI.
+People will read this text in a feed, a chat or the app. It has to sound like a colleague wrote it. Posts do not announce that AI helped, because that reads as a disclaimer. When someone asks, we say yes, and we turn on a platform's AI label where its rules ask for it.
 
 1. **Name the reader and the place.** One person, one place, such as "a QA in a Jakarta startup, on Threads".
 2. **Write each language from the idea, never from the other text.** For Indonesian, read [references/indonesian.md](references/indonesian.md) first, put the English text away, and write what that reader would say to a colleague. The two versions may have different jokes, examples and lengths. Only the facts must match.
