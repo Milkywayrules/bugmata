@@ -313,19 +313,19 @@ flowchart LR
 
 ## 9. Crew and operations
 
-- **9.1 Teams** `crew`
+- **9.1 [Teams](research/crew-and-workflow/operating-model.md#1-the-crew)** `settled`
   - 9.1.1 Structure that suits an all-AI crew
   - 9.1.2 Modular members: role plus personalities
   - 9.1.3 Working in parallel and talking to each other directly
   - 9.1.4 Form: agent definitions or something else
-- **9.2 Workflow** `crew`
+- **9.2 [Workflow](research/crew-and-workflow/operating-model.md#3-workflow-continuous-flow)** `settled`
   - 9.2.1 Project management, states and complex cases
   - 9.2.2 Proposals and approvals
   - 9.2.3 ➕ Use of the Claude plan, and slowing down near its limits
-- **9.3 Learning loop** `crew`
+- **9.3 [Learning loop](research/crew-and-workflow/operating-model.md#6-learning-loop)** `settled`
   - 9.3.1 Capturing decisions, mistakes and lessons
   - 9.3.2 Retrospectives, and where each lesson belongs
-- **9.4 Tooling** `crew`
+- **9.4 [Tooling](research/crew-and-workflow/operating-model.md#5-memory)** `settled`
   - 9.4.1 Whether we need a memory tool
   - 9.4.2 Whether we need a reverse engineering tool `rivals`
 - **9.5 Repository** `settled`

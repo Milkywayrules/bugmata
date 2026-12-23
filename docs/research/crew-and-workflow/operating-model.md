@@ -1,6 +1,6 @@
-# Proposed operating model
+# Operating model
 
-- Status: proposed. Nothing here is set up until the owner approves it.
+- Status: [accepted](../../decisions/2026-12-23-crew-and-workflow.md). Section 8 lists the setup steps.
 - Evidence: [deep-research-brief.md](deep-research-brief.md), with sources in [source-ledger.yaml](source-ledger.yaml).
 
 ## 1. The crew
