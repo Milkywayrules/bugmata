@@ -66,7 +66,7 @@ An audience takes time to build, so research, a content plan and content about b
 
 - **Sales first:** the first paying teams come from conversations, so Maya's goals outrank Rio's content in the first eight weeks.
 - **Many channels, few ideas:** Rio starts with four ideas a week and adapts each to the channels where it fits, as text with an attachment or as a short video with a caption. The owner gets one weekly package. Everything is generated, and the owner does not appear on camera.
-- **One language per account:** English or Indonesian, set in the marketing plan.
+- **Two languages:** every post appears in English and in Indonesian on the same account, including the words inside videos and pictures. The marketing plan says how.
 - **Sounds like a person:** Anya, Rio and Maya load the `usetarsee-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Natural wording never hides that AI helped.
 - **The owner posts by hand at first:** the crew prepares the final text, the files and the link for each channel, and the owner posts them. Automatic posting is added per channel only when it saves enough time to be worth its setup and cost.
 - **No automated replies or comments** on any network. A reply is drafted by the crew and approved like a post.
