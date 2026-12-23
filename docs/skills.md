@@ -28,7 +28,7 @@ What we take from the two reference repositories:
 
 | From | Pattern |
 | --- | --- |
-| Both | One folder per skill. The folder name is the command name, with a shared prefix. Ours is `userepro-`. |
+| Both | One folder per skill. The folder name is the command name, with a shared prefix. Ours is `usetarsee-`. |
 | Both | `disable-model-invocation: true` for a command that only a person should start. Leave it out when an agent must find the skill by itself. |
 | dioilham-skills | A short skill is one screen: one line on the situation, then the exact shape of the answer. |
 | dioilham-skills | The name says what the person means, such as `dio-stop-exploring-pick-one`. |
@@ -43,7 +43,7 @@ We leave out their integrity hashes and version file for each skill. Those prote
 
 ```markdown
 ---
-name: userepro-<what-it-does>
+name: usetarsee-<what-it-does>
 description: <What it does>. Use when <the situations that should start it>.
 ---
 
