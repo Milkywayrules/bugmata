@@ -2,6 +2,7 @@ import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Alert, AlertDescription } from "@usetarsee/ui/alert";
 import { Button, buttonVariants } from "@usetarsee/ui/button";
+import { cn } from "@usetarsee/ui/cn";
 import {
   Empty,
   EmptyContent,
@@ -11,6 +12,7 @@ import {
 } from "@usetarsee/ui/empty";
 import { ReportStatus } from "@usetarsee/ui/report-status";
 import { emptyText } from "@usetarsee/ui/text";
+import { FirstSteps } from "../../components/first-steps.tsx";
 import { When } from "../../components/when.tsx";
 import { reportsQuery } from "../../lib/queries.ts";
 
@@ -29,12 +31,13 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
 });
 
 function Reports() {
-  const { project } = Route.useRouteContext();
+  const { project, me } = Route.useRouteContext();
   const query = useSuspenseInfiniteQuery(reportsQuery(project.id));
   const reports = query.data.pages.flatMap((page) => page.reports);
   return (
     <>
       <h1 className="mb-6 text-2xl font-bold">{project.name}</h1>
+      <FirstSteps key={project.id} projectId={project.id} personId={me.person.id} />
       {reports.length === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -42,7 +45,7 @@ function Reports() {
             <EmptyDescription>{emptyText.noReports.text}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Link to="/sample" className={buttonVariants()}>
+            <Link to="/sample" className={cn(buttonVariants({ variant: "outline" }))}>
               {emptyText.noReports.action}
             </Link>
           </EmptyContent>

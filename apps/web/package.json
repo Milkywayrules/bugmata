@@ -9,6 +9,7 @@
     "routes": "tsr generate",
     "build": "vite build",
     "typecheck": "tsr generate && tsc -p .",
+    "test": "bun test src",
     "test:browser": "playwright test --trace off"
   },
   "dependencies": {

@@ -358,6 +358,49 @@ test("leaving the page in the middle of the tour counts as an answer", async ({ 
   expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
 });
 
+test("a new person sees the first steps until the first bug is in", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const list = page.getByRole("region", { name: "Send your first bug" });
+  const step = (title: string) => list.getByRole("listitem").filter({ hasText: title });
+  await expect(step("Create your account")).toContainText("Done");
+  await expect(step("Add the browser extension")).not.toContainText("Done");
+  await list.getByRole("button", { name: "Show the command" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "usetarsee sign-in --server http://localhost",
+  );
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+
+  const token = { name: "Chrome extension", scopes: ["reports:create" as const] };
+  await api.createToken(projectOf(page), token, { client: clientOf(page) });
+  await page.reload();
+  await expect(step("Add the browser extension")).toContainText("Done");
+  await expect(step("Record a bug")).not.toContainText("Done");
+
+  await newReport(page);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Your first bug is in" })).toBeVisible();
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Total is wrong" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide this list" })).toBeHidden();
+});
+
+test("a person who hides the first steps never sees them again", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const hide = page.getByRole("button", { name: "Hide this list" });
+  const saved = page.waitForResponse("**/me/tours/first-steps");
+  await hide.click();
+  await expect(hide).toBeHidden();
+  await expect(page.locator("#main")).toBeFocused();
+  await saved;
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(hide).toBeHidden();
+});
+
 test("the timeline and the events show one moment, also past the first page", async ({ page }) => {
   await page.goto("/");
   await signIn(page);

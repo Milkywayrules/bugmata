@@ -8,6 +8,7 @@ import {
   listNetwork,
   listReports,
   listSteps,
+  listTokens,
 } from "@usetarsee/contract/client";
 import {
   infiniteQueryOptions,
@@ -69,6 +70,23 @@ export const reportQuery = (reportId: string) =>
   queryOptions({
     queryKey: ["report", reportId],
     queryFn: ({ signal }) => getReport(reportId, undefined, { signal }),
+  });
+
+/** Which of the first steps this person took in a project. */
+export const firstStepsQuery = (projectId: string, personId: string) =>
+  queryOptions({
+    queryKey: ["first-steps", projectId, personId],
+    queryFn: async ({ signal }) => {
+      const [{ reports }, { tokens }] = await Promise.all([
+        listReports(projectId, { limit: 100 }, { signal }),
+        listTokens(projectId, { signal }),
+      ]);
+      const report = reports.some(({ reporter }) => reporter === personId);
+      const isFor = (scope: "reports:create" | "reports:work") =>
+        tokens.some(({ scopes }) => scopes.includes(scope));
+      // Somebody who sent a report had the extension, also if they disconnected it since.
+      return { report, extension: report || isFor("reports:create"), ai: isFor("reports:work") };
+    },
   });
 
 export const historyQuery = (reportId: string) =>
