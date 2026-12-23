@@ -42,5 +42,5 @@ jobs:
         run: bash scripts/check-code.sh
       - name: Check in a browser
         run: |
-          bunx playwright install --with-deps chromium
+          bunx playwright install --with-deps chromium firefox
           bash scripts/check-browser.sh
