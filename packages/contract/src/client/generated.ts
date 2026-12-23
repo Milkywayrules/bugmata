@@ -453,13 +453,11 @@ export interface Environment {
   /**
      * Such as Asia/Jakarta. A name that we do not know becomes Etc/Unknown
      * @maxLength 64
-     * @pattern ^[\w+/-]+$
      */
   timezone: string;
   /**
-     * Such as en-US
+     * Such as en-US. Anything else becomes und, which means undetermined
      * @maxLength 64
-     * @pattern ^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$
      */
   language: string;
 }

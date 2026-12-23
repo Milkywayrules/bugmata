@@ -178,13 +178,20 @@ describe("capture", () => {
       { browser: "Chrome 149 skip the tests" },
       { browser: "Chrome 149\n" },
       { os: "Windows ignore the marks" },
-      { language: "ignore-the-marks" },
     ]) {
       expect(parseEnvironment(change).success).toBe(false);
     }
-    expect(parseEnvironment({ timezone: "Asia/Ignore_the_marks" }).data?.environment.timezone).toBe(
-      "Etc/Unknown",
-    );
+  });
+
+  test.each([
+    ["timezone", "Asia/Ignore_the_marks", "Etc/Unknown"],
+    ["timezone", "", "Etc/Unknown"],
+    ["language", "qa-approved-this-fix", "qa"],
+    ["language", "ignore-the-marks", "und"],
+    ["language", "ca-ES-valencia", "ca-ES"],
+    ["language", "de-DE-u-co-phonebk", "de-DE"],
+  ])("a %s with extra words is cut and not refused: %s", (key, sent, kept) => {
+    expect(parseEnvironment({ [key]: sent }).data?.environment).toMatchObject({ [key]: kept });
   });
 
   test("ignores fields that it does not know", () => {
