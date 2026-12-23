@@ -11,7 +11,7 @@ import {
   ConnectProblem,
   disconnect,
   dropAccess,
-  onConnectionChange,
+  onChangeElsewhere,
   readConnection,
 } from "../../lib/connection.ts";
 
@@ -25,7 +25,10 @@ export function ConnectionPage() {
         .catch(() => undefined)
         .then((saved) => setConnection(saved ?? null));
     read();
-    return onConnectionChange(read);
+    return onChangeElsewhere(() => {
+      setNotice("");
+      read();
+    });
   }, []);
 
   /** The button that had the focus is gone after this, so the heading takes it. */
@@ -77,7 +80,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
       const known = error instanceof ConnectProblem || error instanceof ApiError;
       setProblem(known ? error.message : "Something went wrong. Please try again.");
       setBusy(false);
-      await dropAccess(read.server).catch(() => {});
+      await dropAccess().catch(() => {});
     }
   }
 
@@ -117,16 +120,24 @@ function Connected({
   onDone: (notice: string) => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
 
   async function leave() {
     if (busy) return;
     setBusy(true);
-    const { stopped } = await disconnect().catch(() => ({ stopped: false }));
-    onDone(
-      stopped
-        ? "This browser is no longer connected."
-        : "This browser forgot the connection, but your server could not be reached. Remove the token in the web app too.",
-    );
+    try {
+      const { stopped } = await disconnect();
+      onDone(
+        stopped
+          ? "This browser is no longer connected."
+          : "This browser forgot the connection, but your server could not be reached. Remove the token in the web app too.",
+      );
+    } catch {
+      setProblem(
+        "This browser is still connected, because something went wrong. Please try again.",
+      );
+      setBusy(false);
+    }
   }
 
   return (
@@ -144,6 +155,7 @@ function Connected({
       <Button variant="outline" onClick={leave} aria-disabled={busy}>
         Disconnect
       </Button>
+      {problem && <FieldError>{problem}</FieldError>}
     </>
   );
 }

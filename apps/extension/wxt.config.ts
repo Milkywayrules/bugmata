@@ -3,6 +3,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "wxt";
 import { CHROME_KEY, FIREFOX_ID } from "./ids.ts";
 
+const SERVERS = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"];
+
 export default defineConfig({
   srcDir: "src",
   // Every import is written out, as in the other packages.
@@ -16,7 +18,7 @@ export default defineConfig({
     name: "usetarsee",
     permissions: ["identity"],
     // Asked for one address at a time: the server that this person connects to.
-    optional_host_permissions: ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+    optional_host_permissions: SERVERS,
     // No test can press a button in the browser's own permission question.
     ...(mode === "test" && { host_permissions: ["http://localhost/*"] }),
     icons: { 16: "icon-16.png", 32: "icon-32.png", 48: "icon-48.png", 128: "icon-128.png" },
@@ -39,8 +41,16 @@ export default defineConfig({
     // What people install must not get more rights by accident, such as those of a test build.
     "build:manifestGenerated": ({ config }, manifest) => {
       if (config.command !== "build" || config.mode === "test") return;
-      const rights = [manifest.permissions, manifest.host_permissions, manifest.content_scripts];
-      if (JSON.stringify(rights.map((list) => list ?? [])) !== '[["identity"],[],[]]') {
+      const { permissions, optional_host_permissions, ...others } = manifest;
+      const more = [
+        "host_permissions",
+        "optional_permissions",
+        "content_scripts",
+        "externally_connectable",
+        "web_accessible_resources",
+      ].filter((key) => key in others);
+      const rights = [permissions, optional_host_permissions, more];
+      if (JSON.stringify(rights) !== JSON.stringify([["identity"], SERVERS, []])) {
         throw new Error("The rights of the extension changed. Get a review and update this check.");
       }
     },

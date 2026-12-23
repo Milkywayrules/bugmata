@@ -17,12 +17,11 @@ export interface Connection {
 /** Something that the person can read and act on. */
 export class ConnectProblem extends Error {}
 
-/** Tells the other open pages of the extension to read the connection again. */
-const CHANGES = "connection";
-export function onConnectionChange(read: () => void): () => void {
-  const channel = new BroadcastChannel(CHANGES);
-  channel.addEventListener("message", read);
-  return () => channel.close();
+// A channel does not hear itself, so only the other open pages get the news.
+const changes = new BroadcastChannel("connection");
+export function onChangeElsewhere(read: () => void): () => void {
+  changes.addEventListener("message", read);
+  return () => changes.removeEventListener("message", read);
 }
 
 // Kept in IndexedDB and not in `storage.local`: code that we put into a web page
@@ -56,10 +55,8 @@ async function inStore<T>(
 async function save(connection: Connection | undefined): Promise<void> {
   if (connection) await inStore("readwrite", (store) => store.put(connection, "current"));
   else await inStore("readwrite", (store) => store.delete("current"));
-  const channel = new BroadcastChannel(CHANGES);
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- only for windows
-  channel.postMessage("changed");
-  channel.close();
+  changes.postMessage("changed");
 }
 
 export async function readConnection(): Promise<Connection | undefined> {
@@ -127,7 +124,9 @@ export async function connect(
   };
   const earlier = await readConnection();
   await save(connection);
-  return { connection, earlierStopped: !earlier || (await revoke(earlier)) };
+  const earlierStopped = !earlier || (await revoke(earlier));
+  await dropAccess();
+  return { connection, earlierStopped };
 }
 
 export const clientFor = ({ server, token }: Connection): ClientSettings => ({ server, token });
@@ -135,7 +134,8 @@ export const clientFor = ({ server, token }: Connection): ClientSettings => ({ s
 /** Says whether the token no longer works. */
 async function revoke(connection: Connection): Promise<boolean> {
   try {
-    await revokeThisToken({ client: clientFor(connection) });
+    // Goes on when the person closes the tab.
+    await revokeThisToken({ client: clientFor(connection), keepalive: true });
     return true;
   } catch (error) {
     // The token had already stopped working, which is what we want.
@@ -151,12 +151,15 @@ const originsOf = (server: string) => {
 /** The browser only asks right after a click, so nothing may wait before this. */
 export const askForAccess = (server: string) => browser.permissions.request(originsOf(server));
 
-/** Gives the permission back, unless the saved connection needs it. */
-export async function dropAccess(server: string): Promise<void> {
+/** Gives back the permission for every server except the saved one. */
+export async function dropAccess(): Promise<void> {
   const current = await readConnection();
-  if (current && new URL(current.server).hostname === new URL(server).hostname) return;
-  // Fails in the test build, where this permission is not optional.
-  await browser.permissions.remove(originsOf(server)).catch(() => {});
+  const needed = current ? originsOf(current.server).origins : [];
+  const { origins = [] } = await browser.permissions.getAll();
+  for (const origin of origins.filter((each) => !needed.includes(each))) {
+    // Fails in the test build, where this permission is not optional.
+    await browser.permissions.remove({ origins: [origin] }).catch(() => {});
+  }
 }
 
 /** Forgets the connection here in any case. Says whether the server stopped the token too. */
@@ -167,6 +170,6 @@ export async function disconnect(): Promise<{ stopped: boolean }> {
   await save(undefined);
   if (!current) return { stopped: true };
   const stopped = await revoke(current);
-  await dropAccess(current.server);
+  await dropAccess();
   return { stopped };
 }
