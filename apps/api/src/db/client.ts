@@ -35,6 +35,10 @@ export function asPerson<T>(
   });
 }
 
+/** Holds back other changes to who is in this workspace. Read the memberships after it. */
+export const lockWorkspace = (tx: Transaction, workspaceId: string) =>
+  tx.execute(sql`select app.lock_workspace(${workspaceId})`);
+
 /** Row security does not apply to superusers and owners, so refuse to run as one. */
 export async function assertLimitedRole(db: Database): Promise<void> {
   const { rows } = await db.execute<{ unlimited: boolean }>(sql`

@@ -7,6 +7,7 @@ import { readCursor } from "../cursor.ts";
 import { assets, captures, events, projects, reports } from "../db/schema.ts";
 import { Failure, notFound } from "../failure.ts";
 import { newId } from "../id.ts";
+import { takeOrFail } from "../limits.ts";
 import { act } from "../reports/act.ts";
 import {
   findReport,
@@ -20,6 +21,8 @@ import {
 } from "../reports/show.ts";
 import { signUploads, storeCapture, storeFiles, writeEvent } from "../reports/store.ts";
 import type { Services } from "../services.ts";
+
+const TOO_MANY_ADDED = "You have added many captures and files today. Try again tomorrow.";
 
 const readList = async <T>(
   { run }: Session,
@@ -92,6 +95,12 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
       }
 
       if (follows) await findReport(tx, follows);
+      await takeOrFail(
+        tx,
+        "reportsByPerson",
+        actor.userId,
+        "You have sent many reports today. Try again tomorrow.",
+      );
       const [report] = await tx
         .insert(reports)
         .values({
@@ -155,6 +164,24 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
     return c.json(await run((tx) => showReport(tx, actor, reportId, capture_id)), 200);
   });
 
+  app.openapi(routes.deleteReport, async (c) => {
+    const { reportId } = c.req.valid("param");
+    const { run } = await enter(c, db, "person");
+    await run(async (tx) => {
+      await findReport(tx, reportId, true);
+      const { rows } = await tx.execute<{ id: string | null }>(
+        sql`select app.delete_report(${reportId}) as id`,
+      );
+      if (!rows[0]?.id) {
+        throw new Failure(
+          "not_allowed",
+          "Only the person who reported it, or an owner or admin, can delete a report.",
+        );
+      }
+    });
+    return c.json({ deleted: true as const }, 200);
+  });
+
   app.openapi(routes.listSteps, async (c) => {
     const session = await enter(c, db, "reports:read");
     const { captureId } = c.req.valid("param");
@@ -212,6 +239,7 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           .orderBy(asc(assets.position));
         return { capture: before, files };
       }
+      await takeOrFail(tx, "addedCapturesByPerson", actor.userId, TOO_MANY_ADDED);
       const result = await storeCapture(tx, actor, report, role, capture);
       await writeEvent(tx, actor, report, {
         what: "captured",
@@ -228,9 +256,11 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
     const { reportId } = c.req.valid("param");
     const { files } = c.req.valid("json");
     const { actor, run } = await enter(c, db, "reports:work");
-    const stored = await run(async (tx) =>
-      storeFiles(tx, actor, await findReport(tx, reportId), files),
-    );
+    const stored = await run(async (tx) => {
+      const report = await findReport(tx, reportId, true);
+      await takeOrFail(tx, "addedCapturesByPerson", actor.userId, TOO_MANY_ADDED);
+      return storeFiles(tx, actor, report, files);
+    });
     const uploads = await signUploads(storage, stored);
     return c.json({ files: stored.map(showAsset), uploads }, 201);
   });

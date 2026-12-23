@@ -4,6 +4,7 @@ import type {
   CaptureRole,
   CloseProposal,
   CloseReason,
+  ConnectionClient,
   Handover,
   ReportStatus,
   TokenScope,
@@ -99,7 +100,7 @@ export const rateLimits = pgTable("rate_limits", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-// The product. Every table below has row security: see migrations/0001_access.sql.
+// The product. Every table below has row security: see the *_access.sql migrations.
 
 export const workspaces = pgTable("workspaces", {
   id: text().primaryKey(),
@@ -175,6 +176,55 @@ export const accessTokens = pgTable(
   (table) => [projectKey(table as never), index().on(table.projectId, table.userId)],
 );
 
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: text().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    email: text().notNull(),
+    role: text().$type<"admin" | "member">().notNull(),
+    isQa: boolean("is_qa").notNull(),
+    invitedBy: text("invited_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    expiresAt: moment("expires_at").notNull(),
+  },
+  (table) => [
+    unique().on(table.workspaceId, table.email),
+    index().on(table.email),
+    check("invitations_role", sql`${table.role} in ('admin', 'member')`),
+    check("invitations_email", sql`${table.email} = lower(${table.email})`),
+  ],
+);
+
+/** What a browser hands to the CLI or the extension, to trade for a token. */
+export const connectionCodes = pgTable(
+  "connection_codes",
+  {
+    codeHash: text("code_hash").primaryKey(),
+    ...inProject(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    client: text().$type<ConnectionClient>().notNull(),
+    name: text().notNull(),
+    redirectUri: text("redirect_uri").notNull(),
+    codeChallenge: text("code_challenge").notNull(),
+    expiresAt: moment("expires_at").notNull(),
+  },
+  (table) => [projectKey(table as never)],
+);
+
+/** How often something happened since `startedAt`. Only app.take changes it. */
+export const counters = pgTable("counters", {
+  key: text().primaryKey(),
+  startedAt: moment("started_at").notNull(),
+  count: integer().notNull(),
+});
+
 export const reports = pgTable(
   "reports",
   {
@@ -198,11 +248,16 @@ export const reports = pgTable(
     follows: text(),
     createdAt: createdAt(),
     updatedAt: moment("updated_at").notNull().defaultNow(),
+    /** Hidden from everyone since then. The worker erases it a little later. */
+    deletedAt: moment("deleted_at"),
   },
   (table) => [
     projectKey(table as never),
     unique().on(table.projectId, table.number),
     unique().on(table.id, table.projectId),
+    index()
+      .on(table.deletedAt)
+      .where(sql`${table.deletedAt} is not null`),
     check(
       "reports_status",
       sql`${table.status} in ('open', 'in_progress', 'fix_ready', 'confirmed', 'closed')`,
