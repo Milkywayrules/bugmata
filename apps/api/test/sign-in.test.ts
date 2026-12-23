@@ -1,7 +1,9 @@
 import { expect, spyOn, test } from "bun:test";
+import * as api from "@usetarsee/contract/client";
+import { sampleCapture } from "@usetarsee/contract/samples";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { readApiConfig, readWorkerConfig } from "../src/config.ts";
-import { startApi } from "./setup.ts";
+import { failureOf, startApi } from "./setup.ts";
 
 const server = await startApi();
 const ask = (email: string) =>
@@ -73,7 +75,7 @@ test("a name is one short clean line, because strangers and an AI read it", asyn
 });
 
 test("an empty name or a zero byte is refused, not a crash", async () => {
-  const { client } = await server.signIn("odd@example.test");
+  const { client, project } = await server.signIn("odd@example.test");
   const rename = (name: unknown) =>
     client.fetch!("/api/auth/update-user", {
       method: "POST",
@@ -83,7 +85,19 @@ test("an empty name or a zero byte is refused, not a crash", async () => {
   for (const name of [null, "", "  "]) expect((await rename(name)).status).toBe(400);
   expect((await rename("Ayu")).status).toBe(200);
 
-  expect((await client.fetch!("/api/v1/reports/rep_%00", {})).status).toBe(404);
+  expect((await client.fetch!("/api/v1/reports/rep_%00", {})).status).toBe(400);
+  const follows = api.createReport(
+    project.id,
+    {
+      title: "x",
+      expected: "x",
+      actual: "x",
+      follows: "rep_\u0000",
+      capture: { ...sampleCapture, client_id: crypto.randomUUID() } as never,
+    },
+    { client },
+  );
+  expect((await failureOf(follows)).code).toBe("invalid_request");
   for (const path of ["email-otp/send-verification-otp", "sign-in/email-otp"]) {
     const body = { email: "a\u0000@example.test", type: "sign-in", otp: "123456" };
     expect((await server.post(`/api/auth/${path}`, body)).status).toBe(400);

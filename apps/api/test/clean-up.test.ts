@@ -103,6 +103,31 @@ test("one file that cannot be removed stops no other", async () => {
   expect((await cleanUp(server.worker, server.storage, later)).deleted).toBe(1);
 });
 
+test("many files go in one run, and a storage that is down ends it early", async () => {
+  const { uploads } = await newReport(qa.client, qa.project.id, { assets: image });
+  const later = new Date(Date.now() + 2 * DAY);
+  await server.asOwner(
+    `insert into assets select (jsonb_populate_record(a, jsonb_build_object(
+      'id', a.id || n, 'storage_key', 'copy/' || n))).* from assets a, generate_series(1, 150) n where a.id = $1`,
+    [uploads[0]!.asset_id],
+  );
+  const tries: string[] = [];
+  const run = (fails: () => boolean) => {
+    tries.length = 0;
+    const remove = async (key: string) => {
+      tries.push(key);
+      if (fails()) throw new Error("no answer");
+    };
+    return cleanUp(server.worker, { ...server.storage, remove }, later);
+  };
+  await expect(run(() => true)).rejects.toThrow("25 could");
+  expect(tries).toHaveLength(25);
+  await expect(run(() => tries.length % 2 === 0)).rejects.toThrow("75 could");
+  expect(tries).toHaveLength(151);
+  expect(new Set(tries).size).toBe(151);
+  expect((await run(() => false)).never_arrived).toBe(75);
+});
+
 test("the worker cannot read reports, people or limits", async () => {
   const { report } = await newReport(qa.client, qa.project.id);
   const seen = await server.worker.execute(sql`select id from reports where id = ${report.id}`);
@@ -114,6 +139,10 @@ test("the worker cannot read reports, people or limits", async () => {
     sql`select email from invitations`,
     sql`select user_id from connection_codes`,
     sql`select key from counters`,
+    sql`select name from users`,
+    sql`select token from sessions`,
+    sql`select identifier from verifications`,
+    sql`select secret_hash from access_tokens`,
   ];
   for (const query of closed) {
     const { cause } = await server.worker.execute(query).then(

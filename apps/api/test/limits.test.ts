@@ -44,10 +44,10 @@ test("one caller at their limit leaves codes for another", () => {
 
 test("a caller cannot guess without end, and others can still sign in", async () => {
   const email = "guessed@example.test";
-  const tryCode = (otp: string, ip: string) =>
-    server.post("/api/auth/sign-in/email-otp", { email, otp }, { "x-real-ip": ip });
+  const tryCode = (otp: string, ip: string, to = email) =>
+    server.post("/api/auth/sign-in/email-otp", { email: to, otp }, { "x-real-ip": ip });
   await setCount(`triesByCaller:${email} 10.0.5.1`, LIMITS.triesByCaller.most - 1);
-  expect((await tryCode("000000", "10.0.5.1")).status).toBe(400);
+  expect((await tryCode("000000", "10.0.5.1", "Guessed@Example.test")).status).toBe(400);
   expect((await tryCode("000000", "10.0.5.1")).status).toBe(429);
   await setCount(`triesByCallerInADay:${email} 10.0.5.2`, LIMITS.triesByCallerInADay.most);
   expect((await tryCode("000000", "10.0.5.2")).status).toBe(429);

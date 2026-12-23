@@ -419,6 +419,19 @@ describe("deleting a report", () => {
     await api.deleteReport(second.report.id, { client: owner.client });
   });
 
+  test("a file that is added during the deletion is refused", async () => {
+    const owner = await someone("owner");
+    const { report } = await newReport(owner.client, owner.project.id);
+    const files = [{ kind: "screenshot" as const, media_type: "image/png" as const, bytes: 1 }];
+    const { answer } = await asPerson(server.db, { userId: owner.me.person.id }, async (tx) => {
+      await tx.execute(sql`select app.delete_report(${report.id})`);
+      const early = errorOf(api.addFiles(report.id, { files }, { client: owner.client }));
+      await Bun.sleep(300);
+      return { answer: early };
+    });
+    expect(await answer).toBe("not_found");
+  });
+
   test("no token can, not even the reporter's", async () => {
     const owner = await someone("owner");
     const token = await server.tokenFor(owner.client, owner.project.id, [

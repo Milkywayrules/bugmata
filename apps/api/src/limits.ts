@@ -12,7 +12,7 @@ export const LIMITS = {
   codesToAddressByCaller: { most: 5, seconds: 15 * MINUTE },
   codesToAddressByCallerInADay: { most: 20, seconds: DAY },
   codesToAddressInAnHour: { most: 25, seconds: 60 * MINUTE },
-  codesToAddressInADay: { most: 60, seconds: DAY },
+  codesToAddressInADay: { most: 100, seconds: DAY },
   // Each code allows three guesses, and a caller gets no more than these.
   triesByCaller: { most: 6, seconds: 15 * MINUTE },
   triesByCallerInADay: { most: 20, seconds: DAY },

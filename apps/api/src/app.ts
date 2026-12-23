@@ -36,6 +36,9 @@ const OPEN_TO_ALL = new Set(
   ["/openapi.json", "/meta", "/connections/token"].map((path) => API_PREFIX + path),
 );
 
+// What PostgreSQL answers to a zero byte, in text and in JSON.
+const ZERO_BYTE = new Set(["22021", "22P05"]);
+
 type Log = (entry: Record<string, unknown>) => void;
 const toStdout: Log = (entry) => console.log(JSON.stringify(entry));
 
@@ -76,8 +79,6 @@ export function createApp(services: Services, log: Log = toStdout) {
       strictTransportSecurity: false,
     }),
   );
-  // PostgreSQL cannot hold a zero byte, so nothing with one in its address exists.
-  app.use(async (c, next) => (c.req.url.includes("%00") ? c.notFound() : next()));
   // Reading a body costs memory, so a large one has to wait until we know who sends it.
   app.use((c, next) => (isCapture(c.req) ? next() : smallBody(c, next)));
 
@@ -89,6 +90,10 @@ export function createApp(services: Services, log: Log = toStdout) {
     }
     // Drizzle puts the values of a query into the message, so log its cause.
     const cause = error.cause instanceof Error ? error.cause : error;
+    if (ZERO_BYTE.has(String((cause as { code?: unknown }).code))) {
+      const failure = new Failure("invalid_request", "This request holds a character we refuse.");
+      return c.json(failure.body, failure.status);
+    }
     log({
       level: "error",
       what: "crash",

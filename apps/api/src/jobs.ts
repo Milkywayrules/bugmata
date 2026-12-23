@@ -16,6 +16,8 @@ import type { Storage } from "./storage.ts";
 
 const CLEAN_UP = "clean-up";
 const BATCH = 100;
+// So many in a row means that storage is down, and the rest would fail as well.
+const GIVE_UP_AFTER = 25;
 const DAY = 24 * 60 * 60 * 1000;
 // An upload may start for 15 minutes, and a large video takes a while.
 const UPLOAD_SETTLES = 60 * 60 * 1000;
@@ -40,15 +42,25 @@ const messageOf = (error: unknown) => {
   return cause instanceof Error ? cause.message : String(cause);
 };
 
-/** Goes through all rows once. A row that fails waits for the next run and stops no other. */
+/** Goes through the rows once. A row that fails waits for the next run and stops no other. */
 async function forEach<T extends { id: string }>(
   rowsAfter: (id: string) => Promise<T[]>,
   remove: (row: T) => Promise<void>,
   failures: string[],
 ) {
+  let inARow = 0;
   for (let last = ""; ;) {
     const rows = await rowsAfter(last);
-    for (const row of rows) await remove(row).catch((error) => failures.push(messageOf(error)));
+    for (const row of rows) {
+      try {
+        await remove(row);
+        inARow = 0;
+      } catch (error) {
+        failures.push(messageOf(error));
+        inARow += 1;
+        if (inARow === GIVE_UP_AFTER) return;
+      }
+    }
     if (rows.length < BATCH) return;
     last = rows.at(-1)!.id;
   }
