@@ -42,7 +42,7 @@ Mark a breaking change with `!`, such as `feat(cli)!: rename the export command`
 
 They live in `.github/verasic-governance/hooks/` and are copies from [verasic-skills](https://github.com/Milkywayrules/verasic-skills). Fix a problem there first, then copy the new version here. We point git at that folder instead of using lefthook, so that a fresh cloud container needs no install step.
 
-In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block. Say why in the next pull request.
+In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block of the local hook. Once `main` is protected on GitHub, the owner also has to turn the ruleset off first. Say why in the next pull request.
 
 ## Versions and releases
 
