@@ -1,11 +1,12 @@
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
-import type { ErrorComponentProps } from "@tanstack/react-router";
+import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { queryClient } from "../lib/queries.ts";
 
 /** Shown in place of a page that could not load. */
-export function Problem({ error, reset }: ErrorComponentProps) {
+export function Problem({ error }: ErrorComponentProps) {
+  const router = useRouter();
   return (
     <Alert variant="destructive" className="mx-auto my-10 max-w-lg">
       <TriangleAlert aria-hidden />
@@ -16,7 +17,7 @@ export function Problem({ error, reset }: ErrorComponentProps) {
           variant="outline"
           onClick={async () => {
             await queryClient.resetQueries();
-            reset();
+            await router.invalidate();
           }}
         >
           Try again

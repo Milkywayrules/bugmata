@@ -141,6 +141,7 @@ function AssetView({
   name: string;
   recording?: Recording;
 }) {
+  const resumeAt = useRef(0);
   const link = useQuery({ ...assetLinkQuery(asset.id), enabled: asset.state === "ready" });
   if (asset.gone) {
     return (
@@ -162,6 +163,15 @@ function AssetView({
       preload="metadata"
       aria-label={name}
       className="w-full rounded-lg border"
+      onError={(event) => {
+        // The link has run out. Get a new one, and go on from the same moment.
+        if (Date.parse(link.data.expires_at) > Date.now()) return;
+        resumeAt.current = event.currentTarget.currentTime;
+        void link.refetch();
+      }}
+      onLoadedMetadata={(event) => {
+        event.currentTarget.currentTime = resumeAt.current;
+      }}
       onTimeUpdate={(event) => recording.follow(event.currentTarget.currentTime)}
     />
   ) : (

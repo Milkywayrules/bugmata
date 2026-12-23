@@ -14,7 +14,8 @@ import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { actionText, closeReasonText, confirmText, doneText } from "@usetarsee/ui/text";
 import { Textarea } from "@usetarsee/ui/textarea";
 import { toast } from "@usetarsee/ui/toast";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
+import { findStatus } from "./report-view.tsx";
 
 type Name = Action["action"];
 interface Look {
@@ -23,6 +24,8 @@ interface Look {
   /** Whether the person also picks a reason to close. */
   reason?: boolean;
 }
+
+const VERDICTS: readonly Name[] = ["confirm", "still_broken", "cannot_check"];
 
 // Assigning and handing over need forms of their own, which are not built yet.
 const LOOK: Partial<Record<Name, Look>> = {
@@ -42,13 +45,24 @@ const MAIN: readonly Name[] = ["accept", "allow_attempt", "confirm"];
 /** Which of these a person may do now. The server decides, and this only shows it. */
 export function Actions({ report, only }: { report: Report; only: readonly Name[] }) {
   const client = useQueryClient();
-  const [asking, setAsking] = useState<Name>();
-  // Names the attempt on screen, so a verdict cannot land on a newer one.
+  // Holds the attempt that was on screen when the form opened. The report behind
+  // it can change, and a verdict must not land on an attempt that QA did not see.
+  const [asking, setAsking] = useState<{ name: Name; attempt: number | undefined }>();
   const attempt = report.untrusted.attempts.at(-1)?.number;
+  const done = useRef(false);
   const act = useMutation({
-    mutationFn: (action: Action) => actOnReport(report.report.id, action),
-    onSuccess: (_, { action }) => {
+    mutationFn: async (action: Action) => {
+      await actOnReport(report.report.id, action);
+      return { action: action.action };
+    },
+    onMutate: () => {
+      done.current = false;
+    },
+    onSuccess: ({ action }) => {
+      done.current = true;
       setAsking(undefined);
+      // The button that was pressed often goes away.
+      findStatus()?.focus();
       toast.add({ title: doneText[action] });
     },
     // Also after a refusal, because it often means that someone was faster.
@@ -58,14 +72,15 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
         client.invalidateQueries({ queryKey: ["reports", report.report.project_id] }),
       ]),
   });
-  const run = (name: Name, more: object = {}) => {
-    const verdict = name === "confirm" || name === "still_broken" || name === "cannot_check";
-    act.mutate({ action: name, ...(verdict && { attempt }), ...more } as Action);
-  };
+  const run = (name: Name, seen: number | undefined, more: object = {}) =>
+    act.mutate({
+      action: name,
+      ...(VERDICTS.includes(name) && { attempt: seen }),
+      ...more,
+    } as Action);
   const names = report.report.possible_actions.filter((name) => LOOK[name] && only.includes(name));
-  const look = asking && LOOK[asking];
+  const look = asking && LOOK[asking.name];
 
-  if (names.length === 0) return null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -78,8 +93,8 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
             focusableWhenDisabled
             onClick={() => {
               act.reset();
-              if (LOOK[name]?.ask) setAsking(name);
-              else run(name);
+              if (LOOK[name]?.ask) setAsking({ name, attempt });
+              else run(name, attempt);
             }}
           >
             {actionText[name]}
@@ -94,13 +109,20 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
       <Dialog open={asking !== undefined} onOpenChange={(open) => !open && setAsking(undefined)}>
         {asking && look && (
           <ReasonForm
-            label={actionText[asking]}
+            label={actionText[asking.name]}
             look={look}
+            title={
+              VERDICTS.includes(asking.name)
+                ? `${actionText[asking.name]}: attempt ${asking.attempt}`
+                : actionText[asking.name]
+            }
+            proposed={report.untrusted.close_proposal?.reason}
+            focusAfter={() => (done.current && findStatus()) || true}
             pending={act.isPending}
             error={act.error?.message}
             onSubmit={(note, reason) =>
-              run(asking, {
-                [asking === "hand_back" ? "reason" : "note"]: note,
+              run(asking.name, asking.attempt, {
+                [asking.name === "hand_back" ? "reason" : "note"]: note,
                 ...(look.reason && { reason }),
               })
             }
@@ -114,28 +136,34 @@ export function Actions({ report, only }: { report: Report; only: readonly Name[
 function ReasonForm({
   label,
   look,
+  title,
+  proposed = "not_a_bug",
+  focusAfter,
   pending,
   error,
   onSubmit,
 }: {
   label: string;
   look: Look;
+  title: string;
+  proposed: keyof typeof closeReasonText | undefined;
+  focusAfter: () => HTMLElement | true;
   pending: boolean;
   error: string | undefined;
   onSubmit: (note: string, reason: string) => void;
 }) {
   const id = useId();
   const [note, setNote] = useState("");
-  const [reason, setReason] = useState("not_a_bug");
+  const [reason, setReason] = useState<string>(proposed);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!pending) onSubmit(note, reason);
   };
   return (
-    <DialogContent>
+    <DialogContent finalFocus={focusAfter}>
       <form onSubmit={submit} className="space-y-4">
         <DialogHeader>
-          <DialogTitle>{label}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {look.reason && (
           <Field>

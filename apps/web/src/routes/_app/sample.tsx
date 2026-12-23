@@ -5,10 +5,13 @@ import { sampleReport, sampleReportWithFix } from "@usetarsee/ui/sample-report";
 import { actionText } from "@usetarsee/ui/text";
 import { TourOffer } from "@usetarsee/ui/tour";
 import { useState } from "react";
-import { ReportView } from "../../components/report-view.tsx";
+import { findStatus, ReportView } from "../../components/report-view.tsx";
 import { answerTourOffer, isTourOffered, openTour } from "../../lib/tour.ts";
 
-export const Route = createFileRoute("/_app/sample")({ component: Sample });
+export const Route = createFileRoute("/_app/sample")({
+  head: () => ({ meta: [{ title: "Sample report · usetarsee" }] }),
+  component: Sample,
+});
 
 const confirmed: typeof sampleReport = {
   ...sampleReportWithFix,
@@ -19,6 +22,10 @@ const confirmed: typeof sampleReport = {
 function Sample() {
   const [data, setData] = useState(sampleReport);
   const [offered, setOffered] = useState(isTourOffered);
+  const change = (next: typeof sampleReport) => {
+    setData(next);
+    findStatus()?.focus();
+  };
   const hideOffer = () => {
     answerTourOffer();
     setOffered(false);
@@ -47,16 +54,16 @@ function Sample() {
         fixActions={
           <>
             <p>In the sample, the fix is ready right after you take it.</p>
-            <Button onClick={() => setData(sampleReportWithFix)}>{actionText.accept}</Button>
+            <Button onClick={() => change(sampleReportWithFix)}>{actionText.accept}</Button>
           </>
         }
         confirmActions={
           data !== sampleReport && (
             <div className="flex flex-wrap gap-2">
               {data === sampleReportWithFix && (
-                <Button onClick={() => setData(confirmed)}>{actionText.confirm}</Button>
+                <Button onClick={() => change(confirmed)}>{actionText.confirm}</Button>
               )}
-              <Button variant="outline" onClick={() => setData(sampleReport)}>
+              <Button variant="outline" onClick={() => change(sampleReport)}>
                 {data === confirmed ? "Start over" : actionText.still_broken}
               </Button>
             </div>

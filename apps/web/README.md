@@ -8,6 +8,8 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | `src/routes/_app.tsx` | The frame around every page that needs a signed-in person |
 | `src/lib/queries.ts` | Every question that the app asks the API |
 | `src/lib/auth.ts` | Sign-in and sign-out |
+| `src/components/report-view.tsx` | One report on screen. The real page and the sample both use it |
+| `src/lib/tour.ts` | Whether the tour is open. Help starts it, and `data-tour` marks what it points at |
 | `src/components/actions.tsx` | What a person may do with a report. The server decides, and this only shows it |
 
 ## Run and test
@@ -18,10 +20,11 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Rules
 
+- Whatever serves the built files must send the headers in `security-headers.ts`.
 - Everything under `untrusted` in a report is drawn as plain text. Never as HTML, and never as a link that a person can open without seeing where it leads.
 - The API is on the same address under `/api`. The app holds no token.
 - A page asks the API through `queries.ts`, so that one place knows how long an answer stays fresh.
 
 ## Not here yet
 
-The full report screens (timeline, comparing before and after, assigning, handing over), a place to set your name, invitations, connecting the extension and the CLI, settings and the first-run tour.
+Comparing before and after, assigning and handing over, a place to set your name, invitations, connecting the extension and the CLI, settings, a list of first steps, and remembering for each person if they took the tour.

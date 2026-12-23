@@ -8,17 +8,22 @@ import { sendCode, signIn } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
 
 /** Only a path on this site, so that a link cannot send people somewhere else. */
-const safePath = (next: unknown) =>
-  typeof next === "string" && /^\/(?![/\\])[^\\\s]*$/.test(next) ? next : undefined;
+function safePath(next: unknown): string | undefined {
+  if (typeof next !== "string") return undefined;
+  const url = URL.parse(next, location.origin);
+  if (url?.origin !== location.origin || url.pathname.startsWith("//")) return undefined;
+  return url.pathname + url.search + url.hash;
+}
 
 export const Route = createFileRoute("/sign-in")({
   // Always name `next`: the router keeps the raw value of a field that is left out.
   validateSearch: (search): { next?: string } => ({ next: safePath(search["next"]) }),
   beforeLoad: async ({ context, search }) => {
-    if (await context.queryClient.ensureQueryData(meQuery)) {
+    if (await context.queryClient.fetchQuery(meQuery)) {
       throw redirect({ href: search.next ?? "/" });
     }
   },
+  head: () => ({ meta: [{ title: "Sign in · usetarsee" }] }),
   component: SignIn,
 });
 

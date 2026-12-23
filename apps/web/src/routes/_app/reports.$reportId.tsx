@@ -9,12 +9,16 @@ import { reportQuery } from "../../lib/queries.ts";
 export const Route = createFileRoute("/_app/reports/$reportId")({
   loader: async ({ context, params }) => {
     try {
-      await context.queryClient.ensureQueryData(reportQuery(params.reportId));
+      const { report } = await context.queryClient.ensureQueryData(reportQuery(params.reportId));
+      return { number: report.number };
     } catch (error) {
       if (error instanceof ApiError && error.code === "not_found") throw notFound();
       throw error;
     }
   },
+  head: ({ loaderData }) => ({
+    meta: [{ title: loaderData ? `Report #${loaderData.number} · usetarsee` : "usetarsee" }],
+  }),
   component: ReportPage,
 });
 

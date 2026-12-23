@@ -2,12 +2,16 @@ import type { Report } from "@usetarsee/contract/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
 import { ReportStatus } from "@usetarsee/ui/report-status";
 import { reportTour } from "@usetarsee/ui/report-tour";
-import { blockText, confirmText, fixText } from "@usetarsee/ui/text";
+import { blockText, closeReasonText, confirmText, fixText } from "@usetarsee/ui/text";
 import { Tour } from "@usetarsee/ui/tour";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { closeTour, useTourOpen } from "../lib/tour.ts";
 import { Events, Player, useRecording } from "./recording.tsx";
 import { When } from "./when.tsx";
+
+const STATUS = "report-status";
+/** Where the focus goes when a pressed button goes away. */
+export const findStatus = () => document.getElementById(STATUS);
 
 /**
  * One report. The sample uses it too, so it draws only what it is given, and
@@ -35,14 +39,13 @@ export function ReportView({
   const { qa, attempts, close_proposal: proposal } = untrusted;
   const recording = useRecording(data);
   const touring = useTourOpen();
-  const status = useRef<HTMLParagraphElement>(null);
   const help = useRef<HTMLElement>(null);
-  useFocusAfterChange(`${report.status} ${report.possible_actions.join()}`, status);
   useEffect(() => {
     help.current = document.querySelector<HTMLElement>("[data-help]");
   }, []);
 
   const nameOf = (id: string) =>
+    // First, because someone else could call themselves "you".
     id === meId
       ? "you"
       : untrusted.people.find((person) => person.id === id)?.name || "someone without a name";
@@ -55,12 +58,7 @@ export function ReportView({
         <h1 className="text-3xl leading-tight font-bold wrap-anywhere">
           <span className="text-muted-foreground">#{report.number}</span> {qa.title}
         </h1>
-        <p
-          ref={status}
-          tabIndex={-1}
-          className="flex w-fit flex-wrap items-center gap-3 text-sm"
-          data-slot="status"
-        >
+        <p id={STATUS} tabIndex={-1} className="flex w-fit flex-wrap items-center gap-3 text-sm">
           <ReportStatus status={report.status} viaToken={report.assignee?.via_token} />
           <span>
             Reported by {nameOf(report.reporter)}, <When at={report.created_at} />
@@ -69,13 +67,12 @@ export function ReportView({
         </p>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr]">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid items-start gap-6 lg:grid-cols-[3fr_2fr] lg:grid-rows-[auto_1fr]">
+        <div className="min-w-0">
           <Player report={data} recording={recording} />
-          <Details data={data} />
-          {attempts.length > 0 && <Attempts attempts={attempts} nameOf={nameOf} />}
         </div>
-        <div className="grid min-w-0 gap-6">
+        {/* Comes before the details, so that a phone shows what to do first. */}
+        <div className="grid min-w-0 gap-6 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <Events recording={recording} />
           {(report.status === "open" || report.status === "in_progress") && (
             <Card data-tour="fix">
@@ -107,7 +104,8 @@ export function ReportView({
             <CardContent className="space-y-3">
               {proposal && (
                 <p className="wrap-anywhere">
-                  Proposed to close by {nameOf(proposal.by)}: {proposal.note}
+                  {nameOf(proposal.by)} proposes to close this report as{" "}
+                  {closeReasonText[proposal.reason]}: {proposal.note}
                 </p>
               )}
               {report.status === "fix_ready" && latest ? (
@@ -120,12 +118,16 @@ export function ReportView({
                 </>
               ) : (
                 <>
-                  <p>{WAITING[report.status]}</p>
+                  {!proposal && <p>{WAITING[report.status]}</p>}
                   {confirmActions}
                 </>
               )}
             </CardContent>
           </Card>
+        </div>
+        <div className="grid min-w-0 gap-6">
+          <Details data={data} />
+          {attempts.length > 0 && <Attempts attempts={attempts} nameOf={nameOf} />}
         </div>
       </div>
 
@@ -149,30 +151,6 @@ const WAITING: Record<Report["report"]["status"], string> = {
   confirmed: "Yes. QA confirmed the fix.",
   closed: "This report is closed, so there is nothing to confirm.",
 };
-
-/**
- * The pressed button goes away when the report changes. Without this, focus goes with it.
- * It never takes focus from a person who did not have it on something that went away.
- */
-function useFocusAfterChange(value: string, place: RefObject<HTMLElement | null>) {
-  const last = useRef<Element | null>(null);
-  useEffect(() => {
-    const remember = (event: FocusEvent) => (last.current = event.target as Element);
-    // A press on plain text means that the person left the button.
-    const forget = () => (last.current = null);
-    document.addEventListener("focusin", remember);
-    document.addEventListener("pointerdown", forget, true);
-    return () => {
-      document.removeEventListener("focusin", remember);
-      document.removeEventListener("pointerdown", forget, true);
-    };
-  }, []);
-  useEffect(() => {
-    if (document.activeElement === document.body && last.current && !last.current.isConnected) {
-      place.current?.focus();
-    }
-  }, [value, place]);
-}
 
 const words = (name: string) => name.replaceAll("_", " ");
 
