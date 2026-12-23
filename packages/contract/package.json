@@ -1,0 +1,28 @@
+{
+  "name": "@usetarsee/contract",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client/index.ts",
+    "./routes": "./src/routes.ts",
+    "./samples": "./src/samples.ts",
+    "./openapi.json": "./openapi.json"
+  },
+  "scripts": {
+    "generate": "bun scripts/generate.ts",
+    "typecheck": "tsc -p .",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@hono/zod-openapi": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "orval": "8.54.0"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "name": "usetarsee",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "workspaces": {
+    "packages": [
+      "apps/*",
+      "packages/*"
+    ],
+    "catalog": {
+      "@base-ui/react": "1.10.0",
+      "@hono/zod-openapi": "1.6.4",
+      "@playwright/test": "1.63.0",
+      "@tailwindcss/vite": "4.3.5",
+      "@types/bun": "1.4.5",
+      "@types/react": "19.3.4",
+      "@types/react-dom": "19.3.0",
+      "@vitejs/plugin-react": "6.3.1",
+      "hono": "4.13.27",
+      "lucide-react": "1.94.0",
+      "react": "19.3.1",
+      "react-dom": "19.3.1",
+      "tailwindcss": "4.3.5",
+      "vite": "8.4.4",
+      "zod": "4.6.7"
+    }
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "generate": "bun run --filter '*' generate",
+    "build": "bun run --filter '*' build",
+    "typecheck": "bun run --filter '*' typecheck",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "bun run --filter '*' test",
+    "check": "bash scripts/check.sh && bash scripts/check-code.sh",
+    "storybook": "bun run --filter '@usetarsee/ui' storybook",
+    "test:browser": "bun run --filter '*' test:browser"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@types/bun": "catalog:",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "typescript": "7.1.2"
+  },
+  "packageManager": "bun@1.4.5"
+}

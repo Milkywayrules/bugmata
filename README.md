@@ -4,7 +4,7 @@
 
 usetarsee will be an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the fix counts as confirmed.
 
-> **Status: planning.** There is nothing to install or try yet. What you read here is the plan.
+> **Status: we are building the first release.** There is nothing to install or try yet. What you read here is the plan.
 
 ## How it will work
 

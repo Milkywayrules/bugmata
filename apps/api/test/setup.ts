@@ -1,0 +1,140 @@
+import { afterAll } from "bun:test";
+import type { ClientSettings } from "@usetarsee/contract/client";
+import * as api from "@usetarsee/contract/client";
+import { sampleCapture } from "@usetarsee/contract/samples";
+import { Client } from "pg";
+import { devEnv } from "../../../scripts/dev-env.ts";
+import { createApp } from "../src/app.ts";
+import { createAuth } from "../src/auth.ts";
+import { readApiConfig, readMigrateConfig, readWorkerConfig } from "../src/config.ts";
+import { connect } from "../src/db/client.ts";
+import { migrate } from "../src/db/migrate.ts";
+import type { Mail } from "../src/mail.ts";
+import { createStorage } from "../src/storage.ts";
+
+/** Sends the sample capture as a new report. */
+export const newReport = (client: ClientSettings, projectId: string, change: object = {}) =>
+  api.createReport(
+    projectId,
+    {
+      title: "Total is wrong",
+      expected: "The total is zero",
+      actual: "The discount stays",
+      capture: { ...sampleCapture, client_id: crypto.randomUUID(), ...change } as never,
+    },
+    { client },
+  );
+
+/** Bytes that start like a real file of this type, and are as long as asked. */
+export function fileOf(type: "image/png" | "video/webm", bytes: number) {
+  const starts = {
+    "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "video/webm": [0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d],
+  };
+  const file = new Uint8Array(bytes);
+  file.set(starts[type]);
+  return file;
+}
+
+/** A real server on its own new database. Needs `bun scripts/dev-services.ts`. */
+export async function startApi(change: Record<string, string> = {}) {
+  const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
+  const env = { ...devEnv(name), ...change };
+  const admin = new Client({ connectionString: devEnv("postgres").DATABASE_ADMIN_URL });
+  await admin.connect();
+  await admin.query(`create database ${name}`);
+  await migrate(readMigrateConfig(env));
+
+  const config = readApiConfig(env);
+  const { pool, db } = connect(config.DATABASE_URL);
+  const worker = connect(readWorkerConfig(env).DATABASE_WORKER_URL, 2);
+  const mails: Mail[] = [];
+  const logs: Record<string, unknown>[] = [];
+  const storage = createStorage(config);
+  const auth = createAuth(config, db, async (mail) => void mails.push(mail));
+  const app = createApp({ config, db, auth, storage }, (entry) => void logs.push(entry));
+
+  afterAll(async () => {
+    await pool.end();
+    await worker.pool.end();
+    // Give PostgreSQL a moment to notice that the connections are closed.
+    await Bun.sleep(50);
+    await admin.query(`drop database ${name} with (force)`);
+    await admin.end();
+  });
+
+  const send = async (path: string, init: RequestInit = {}) => app.request(path, init);
+  const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+    send(path, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: config.PUBLIC_URL, ...headers },
+      body: JSON.stringify(body),
+    });
+
+  /** Signs in the way a person does: asks for a code and types it. */
+  async function signIn(email: string) {
+    await post("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
+    const code = /\d{6}/.exec(mails.findLast((mail) => mail.to === email)?.text ?? "")?.[0];
+    const answer = await post("/api/auth/sign-in/email-otp", { email, otp: code });
+    if (!answer.ok) throw new Error(`Sign-in failed: ${await answer.text()}`);
+    const cookie = answer.headers
+      .getSetCookie()
+      .map((line) => line.split(";")[0])
+      .join("; ");
+    const client: ClientSettings = {
+      server: "",
+      fetch: (url, init) => {
+        const headers = new Headers(init.headers);
+        headers.set("cookie", cookie);
+        headers.set("origin", config.PUBLIC_URL);
+        return send(url, { ...init, headers });
+      },
+    };
+    const me = await api.getMe({ client });
+    return { client, me, project: me.workspaces[0]!.projects[0]!, workspace: me.workspaces[0]! };
+  }
+
+  async function tokenFor(
+    client: ClientSettings,
+    projectId: string,
+    scopes: ("reports:read" | "reports:create" | "reports:work")[],
+  ): Promise<ClientSettings> {
+    const { secret } = await api.createToken(projectId, { name: "test", scopes }, { client });
+    return { server: "", token: secret, fetch: send };
+  }
+
+  return {
+    app,
+    config,
+    db,
+    worker: worker.db,
+    storage,
+    mails,
+    logs,
+    send,
+    post,
+    signIn,
+    tokenFor,
+    /** Runs SQL as the owner of the database, past all row security. */
+    async asOwner(sql: string, values: unknown[] = []) {
+      const client = new Client({ connectionString: env.DATABASE_ADMIN_URL });
+      await client.connect();
+      try {
+        return (await client.query(sql, values)).rows;
+      } finally {
+        await client.end();
+      }
+    },
+  };
+}
+
+/** The error of a call that should fail. */
+export async function failureOf(call: Promise<unknown>): Promise<api.ApiError> {
+  try {
+    await call;
+  } catch (error) {
+    if (error instanceof api.ApiError) return error;
+    throw error;
+  }
+  throw new Error("The call should have failed");
+}

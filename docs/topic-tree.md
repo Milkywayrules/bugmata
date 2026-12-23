@@ -122,7 +122,7 @@ flowchart LR
 - **1.5 Handoff to the fixer**
   - 1.5.1 CLI: commands, sign-in and output that an agent can read `rivals`
   - 1.5.2 Whether MCP is needed too `rivals`
-  - 1.5.3 ➕ The report format: documented, versioned and small enough for a model's context `stack`
+  - 1.5.3 ➕ The report format: documented, versioned and small enough for a model's context `settled`: [the contract](../packages/contract/README.md)
   - 1.5.4 ➕ Turning a report into an automated test, such as a Playwright script `open`
   - 1.5.5 ➕ Hostile text inside a report that tries to instruct the AI (prompt injection) `open`
   - 1.5.6 ➕ Reporting back: how the fixer says "fixed in this commit", in the web app or the CLI `open`
@@ -146,7 +146,7 @@ flowchart LR
 ## 2. Engineering
 
 - **2.1 Architecture** `stack`
-  - 2.1.1 Language, frameworks and repository layout
+  - 2.1.1 Language, frameworks and repository layout `settled`: [code layout](decisions/2026-12-23-code-layout.md)
   - 2.1.2 API style, and types shared by web, extension and CLI
   - 2.1.3 ➕ Compatibility between versions of the extension, CLI and self-hosted servers
   - 2.1.4 ➕ Background jobs, such as video processing and expiry
@@ -289,7 +289,7 @@ flowchart LR
 - **7.1 Licenses**
   - 7.1.1 AGPL-3.0 for the app, Apache-2.0 for the CLI `settled`
   - 7.1.2 ➕ Contributor terms, which decide whether we may ever offer another license `open`
-  - 7.1.3 ➕ Code shared by the app and the CLI: which license it carries `stack`
+  - 7.1.3 ➕ Code shared by the app and the CLI: which license it carries `settled`: [Apache-2.0](decisions/2026-12-23-code-layout.md)
   - 7.1.4 ➕ Licenses of our dependencies, fonts and images `open`
 - **7.2 Privacy law** ➕ `open`
   - 7.2.1 Indonesia's personal data law (UU PDP) and the GDPR
