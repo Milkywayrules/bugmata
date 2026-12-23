@@ -81,7 +81,7 @@ export function Tour({
   open: boolean;
   /**
    * Gets the focus when the button that started the tour is gone, such as the one
-   * in the offer. Use the button that starts the tour again.
+   * in the offer. It has to stay on the page: for an item in a menu, use the button that opens it.
    */
   returnFocusTo: React.RefObject<HTMLElement | null>;
   /** Called once per run. Save the result, so that the offer does not come back. */
@@ -225,6 +225,12 @@ function TourRun({
             data-slot="tour-card"
             initialFocus={nextButton}
             finalFocus={false}
+            onKeyDownCapture={(event) => {
+              // Held down, Enter would press Next until the tour ends, and then start it again.
+              if (event.repeat && (event.key === "Enter" || event.key === " ")) {
+                event.preventDefault();
+              }
+            }}
             onKeyDown={(event) => {
               if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
               if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;

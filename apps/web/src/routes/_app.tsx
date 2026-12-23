@@ -8,11 +8,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
+import { emptyText } from "@usetarsee/ui/text";
 import { ChevronDown, LogOut } from "lucide-react";
-import { useEffect } from "react";
+import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
+import { closeTour, openTour } from "../lib/tour.ts";
 
 /** Everything below this needs a person who is signed in. */
 export const Route = createFileRoute("/_app")({
@@ -28,6 +30,7 @@ export const Route = createFileRoute("/_app")({
 function Shell() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
+  const help = useRef<HTMLButtonElement>(null);
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => router.navigate({ to: "/sign-in" }),
@@ -40,6 +43,24 @@ function Shell() {
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);
+
+  // A tour that is open must not wait on the next page. Its page is gone by then,
+  // so the focus goes back to Help from here.
+  useEffect(() => {
+    let left = false;
+    const stop = [
+      router.subscribe("onBeforeNavigate", ({ pathChanged }) => {
+        if (pathChanged) left = closeTour();
+      }),
+      router.subscribe("onRendered", () => {
+        if (left && document.activeElement === document.body) help.current?.focus();
+        left = false;
+      }),
+    ];
+    return () => {
+      for (const unsubscribe of stop) unsubscribe();
+    };
+  }, [router]);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -66,9 +87,10 @@ function Shell() {
             )),
           )}
         </nav>
+        <Help ref={help} />
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>
-            {me.person.name || me.person.email}
+            <span className="max-w-48 truncate">{me.person.name || me.person.email}</span>
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -85,9 +107,35 @@ function Shell() {
           <AlertDescription>{leave.error.message}</AlertDescription>
         </Alert>
       )}
-      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
+      <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">
         <Outlet />
       </main>
     </div>
+  );
+}
+
+function Help({ ref }: { ref: Ref<HTMLButtonElement> }) {
+  const router = useRouter();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger ref={ref} data-help render={<Button variant="ghost" />}>
+        Help
+        <ChevronDown aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuItem
+          onClick={async () => {
+            // A report that did not load has nothing to point at either.
+            if (!document.querySelector("[data-tour]")) await router.navigate({ to: "/sample" });
+            openTour();
+          }}
+        >
+          Show me around
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => router.navigate({ to: "/sample" })}>
+          {emptyText.noReports.action}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
