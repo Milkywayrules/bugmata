@@ -20,7 +20,7 @@ Say a checkout button does nothing on the second click. QA captures it, and some
 
 ## Planned for the first release
 
-- **A browser extension** for Chrome and Firefox that captures the bug: a screenshot or video, the steps QA took, and what the browser's console and network were doing. Video options will differ between the two browsers. The extension is designed to remove secrets before anything is uploaded.
+- **A browser extension** for Chrome and Firefox that captures the bug: a screenshot or video, the steps QA took, and what the browser's console and network were doing. Video options will differ between the two browsers. It will be designed to remove secrets before anything is uploaded; how to handle secrets that are visible in a video is still open.
 - **A web app** where a team reads reports, assigns them and confirms fixes.
 - **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
 
