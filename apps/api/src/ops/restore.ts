@@ -36,8 +36,8 @@ export async function restore(from: S3File, key: string, adminUrl: string): Prom
 }
 
 /**
- * An older backup would bring back sessions and tokens that someone has ended
- * since. So everyone signs in again, and connects their tools again.
+ * An older backup would bring back sessions, tokens and invitations that someone
+ * has ended since. So all of them end, and people start them again.
  */
 export const endAllAccess = (adminUrl: string) =>
   withClient(adminUrl, (client) =>
@@ -45,6 +45,7 @@ export const endAllAccess = (adminUrl: string) =>
       delete from public.sessions;
       delete from public.verifications;
       delete from public.connection_codes;
+      delete from public.invitations;
       update public.access_tokens set revoked_at = now() where revoked_at is null;`),
   );
 

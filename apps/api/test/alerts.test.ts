@@ -36,13 +36,13 @@ test("an error that nobody heard of is told again", async () => {
 });
 
 /** A mail server that says no at one step. */
-async function refusedAt(step: string): Promise<string> {
+async function refusedAt(step: string, answer: string): Promise<string> {
   const server = createServer((socket) => {
     socket.on("error", () => {});
     socket.write("220 hi\r\n");
     socket.on("data", (data) => {
       const no = data.toString().startsWith(step);
-      socket.write(no ? "550 5.7.1 qa@example.test no\r\n" : "250 ok\r\n");
+      socket.write(no ? `${answer} qa@example.test\r\n` : "250 ok\r\n");
     });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -53,14 +53,21 @@ async function refusedAt(step: string): Promise<string> {
   return (error as Error).message;
 }
 
-test("only a refused address is no reason to call us", async () => {
-  const address = await refusedAt("RCPT TO");
-  const sender = await refusedAt("MAIL FROM");
-  expect([address, isRefusedAddress(address)]).toEqual([
-    "The mail server refused this address: 550",
-    true,
-  ]);
-  expect([sender, isRefusedAddress(sender)]).toEqual(["The mail server refused: 550", false]);
+test("only a mailbox that does not exist is no reason to call us", async () => {
+  const mailbox = await refusedAt("RCPT TO", "550 5.1.1");
+  expect(mailbox).toBe("The mail server refused this address: 550");
+  expect(isRefusedAddress(mailbox)).toBeTrue();
+
+  for (const [step, answer] of [
+    ["MAIL FROM", "550 5.1.1"],
+    ["RCPT TO", "553 5.7.1"],
+    ["RCPT TO", "554 5.1.8"],
+    ["RCPT TO", "530"],
+  ] as const) {
+    const us = await refusedAt(step, answer);
+    expect(us).toBe(`The mail server refused: ${answer.slice(0, 3)}`);
+    expect(isRefusedAddress(us)).toBeFalse();
+  }
 });
 
 const file = (key: string, day: number) => ({

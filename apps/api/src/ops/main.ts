@@ -9,7 +9,7 @@ import { createHeartbeat } from "../heartbeat.ts";
 import { log } from "../log.ts";
 import { retry } from "../retry.ts";
 import { onStop } from "../stop.ts";
-import { backUp, clearTempFolders, storedBackup } from "./backup.ts";
+import { backUp, clearMyTempFolders, clearTempFolders, storedBackup } from "./backup.ts";
 import { countRows, withClient } from "./postgres.ts";
 import { endAllAccess, restore } from "./restore.ts";
 
@@ -52,9 +52,9 @@ async function run() {
 }
 
 const [command, file] = process.argv.slice(2);
+onStop(clearMyTempFolders);
 if (command === undefined) {
   await clearTempFolders();
-  onStop(clearTempFolders);
   await run();
 } else if (command === "backup") {
   await backUp(readOpsConfig());

@@ -44,7 +44,7 @@ Staging and production each get their own domain, database, buckets, keys and se
 2. Create two private buckets, one for files and one for backups, each with a key that opens only that bucket. Give the bucket for files the rule in [bucket-cors.json](bucket-cors.json). It allows uploads from any origin, because Firefox gives each installed extension a random address. The signed link is what protects an upload: it fits one file and lasts 15 minutes.
 3. Make the key for backups with `docker run --rm <ops image> backup-key`. Save it in a password manager too. Without it, no backup can be read.
 4. Create one Docker Image application for each image, with the variables below. Do not map ports to the host or set a container name, because Coolify could then not replace a version without a pause. Under **Ports Exposes**, enter 4600 for `web` and 4601 for `api`, because Coolify assumes 80.
-   - Turn on the health check of Coolify for these two, or it stops the old version before the new one works: path `/` and port 4600 for `web`, path `/api/health`, port 4601 and a start period of 300 seconds for `api`.
+   - Turn on the health check of Coolify for these two, or it stops the old version before the new one works: host `127.0.0.1` for both, path `/` and port 4600 for `web`, path `/api/health`, port 4601 and a start period of 300 seconds for `api`.
    - Leave it off for `worker` and `ops`, which have no port.
 5. Give `web` the domain `https://<domain>` and `api` the domain `https://<domain>/api`. For `api`, choose **Advanced > Proxy > Path prefixes > Keep paths as-is**.
 6. Start `worker`, then the other three.
@@ -120,4 +120,4 @@ Only the name of the part, and which kinds of errors it had, leave our server. T
    ```
 
 5. Put the new database into the variables of all parts. Start `worker`, then the others.
-6. Go through what happened after the backup. Members who were removed and reports that were deleted since then are back, so remove them again. Everyone has to sign in again, and connect the extension and the CLI again.
+6. Go through what happened after the backup. Members who were removed, roles that were taken away and reports that were deleted since then are back, so change them again. Everyone has to sign in again, and connect the extension and the CLI again. Open invitations are gone, so send them again.

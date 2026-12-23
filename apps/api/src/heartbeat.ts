@@ -41,7 +41,8 @@ export function onCrash(heartbeat: Heartbeat, part: string): void {
   const handle = async (error: unknown) => {
     // Only the kind, because a message can quote captured data.
     const kind = error instanceof Error ? error.name : typeof error;
-    log({ level: "error", what: "crash", part, kind });
+    const at = error instanceof Error ? error.stack?.match(/^\s+at .+$/gm)?.slice(0, 5) : undefined;
+    log({ level: "error", what: "crash", part, kind, at: at?.map((line) => line.trim()) });
     await tellErrors(heartbeat, part);
     process.exit(1);
   };

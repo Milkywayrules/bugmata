@@ -12,6 +12,7 @@ const KEEP_HOURLY = 7 * DAY;
 const KEEP_WEEKLY = 35 * DAY;
 
 const TEMP = "ops-";
+const mine = new Set<string>();
 
 /** A process that was stopped halfway leaves its folder behind. */
 export async function clearTempFolders(): Promise<void> {
@@ -20,13 +21,20 @@ export async function clearTempFolders(): Promise<void> {
   }
 }
 
+/** For a process that is asked to stop, because it then never reaches its `finally`. */
+export async function clearMyTempFolders(): Promise<void> {
+  for (const folder of mine) await rm(folder, { recursive: true, force: true });
+}
+
 /** A folder of our own that is gone afterwards, because it holds data without encryption. */
 export async function inTempFolder<T>(work: (folder: string) => Promise<T>): Promise<T> {
   const folder = await mkdtemp(`${tmpdir()}/${TEMP}`);
+  mine.add(folder);
   try {
     return await work(folder);
   } finally {
     await rm(folder, { recursive: true, force: true });
+    mine.delete(folder);
   }
 }
 

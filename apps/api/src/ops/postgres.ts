@@ -20,7 +20,9 @@ export async function runTool(command: string[], url?: string): Promise<void> {
   const code = await run.exited;
   if (code === 0) return;
   // pg_restore quotes the row that failed, and this ends up in the log.
-  const why = command[0] === "pg_restore" ? `code ${code}` : problem.trim().slice(-500);
+  const table = /^pg_restore: .*COPY failed for table "(\w+)"/m.exec(problem)?.[1];
+  const short = `code ${code}${table ? `, at the table ${table}` : ""}`;
+  const why = command[0] === "pg_restore" ? short : problem.trim().slice(-500);
   throw new Error(`${command[0]} failed: ${why}`);
 }
 

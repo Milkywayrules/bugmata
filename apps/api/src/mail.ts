@@ -10,8 +10,8 @@ export interface Mail {
 export type SendMail = (mail: Mail) => Promise<void>;
 
 /**
- * The mail server says that this mailbox does not exist or takes no mail. The same
- * numbers at another step mean that it refuses us, and someone must look at that.
+ * The mail server says that this mailbox does not exist or takes no mail. Any other
+ * refusal, such as of our own address, is about us, and someone must look at it.
  */
 export const isRefusedAddress = (message: string) => /refused this address: 5\d\d$/.test(message);
 
@@ -27,12 +27,20 @@ export function createMailer(
       } catch (error) {
         // The server's own words often quote the address, and this ends up in the log.
         // So the original error is left out on purpose.
-        const { code, responseCode, command } = error as {
+        const {
+          code,
+          responseCode,
+          command,
+          response = "",
+        } = error as {
           code?: string;
           responseCode?: number;
           command?: string;
+          response?: string;
         };
-        const what = command === "RCPT TO" ? "refused this address" : "refused";
+        // Servers refuse a sender at this step too. Only the second number tells them apart.
+        const isMailbox = /^5\d\d[ -]5\.(1\.([123]|10)|2\.\d+)\b/.test(response);
+        const what = command === "RCPT TO" && isMailbox ? "refused this address" : "refused";
         // oxlint-disable-next-line preserve-caught-error
         throw new Error(`The mail server ${what}: ${responseCode ?? code ?? "no reason given"}`);
       }

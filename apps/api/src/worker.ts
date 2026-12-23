@@ -1,7 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { readWorkerConfig } from "./config.ts";
 import { connect } from "./db/client.ts";
-import { createHeartbeat, onCrash } from "./heartbeat.ts";
+import { createHeartbeat, onCrash, tellErrors } from "./heartbeat.ts";
 import { startJobs } from "./jobs.ts";
 import { log } from "./log.ts";
 import { onStop } from "./stop.ts";
@@ -26,4 +26,5 @@ log({ level: "info", what: "started", part: "worker", env: config.APP_ENV });
 onStop(async () => {
   await boss.stop();
   await pool.end();
+  await tellErrors(heartbeat, "worker");
 });
