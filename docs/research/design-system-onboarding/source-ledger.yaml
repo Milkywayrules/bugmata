@@ -48,7 +48,7 @@ sources:
     published_date: "2012"
     accessed_date: "2026-12-23"
     domain_tags: [technical]
-    notes: "Peer reviewed, over 45,000 players. Older than the recency window; the only controlled study at this scale we found."
+    notes: "Peer reviewed, over 45,000 players. Play time rose by as much as 29% in the most complex game and not significantly in the two simpler ones. Older than the recency window; the only controlled study at this scale we found."
     claim_ids: [C1, C2]
 
   - id: S4
@@ -77,7 +77,7 @@ sources:
     published_date: "2026-08-13"
     accessed_date: "2026-12-23"
     domain_tags: [technical]
-    notes: "Vendor of tour software."
+    notes: "Vendor of tour software. Tours with one or two steps complete at a median of 73%, with nine or more at 8%."
     claim_ids: [C1]
 
   - id: S6
@@ -91,7 +91,7 @@ sources:
     author: "Hacker News commenters"
     accessed_date: "2026-12-23"
     domain_tags: [technical]
-    notes: "Mostly hostile to tours; this excerpt is from the minority side."
+    notes: "Mostly hostile to tours; this excerpt is from the minority side. One commenter prefers a checklist with sample data."
     claim_ids: [C1, C2]
 
   - id: S7
@@ -412,7 +412,7 @@ sources:
     published_date: "1993-01-01"
     accessed_date: "2026-12-23"
     domain_tags: [technical]
-    notes: "Updated in 2014."
+    notes: "Updated in 2014. Also gives 1.0 second as the limit for an uninterrupted flow of thought."
     claim_ids: [C11]
 
   - id: S30
@@ -498,6 +498,51 @@ sources:
     notes: "Read from the OFL.txt files in the google/fonts repository."
     claim_ids: [C15]
 
+  - id: S36
+    url: "https://www.pkgpulse.com/guides/storybook-8-vs-ladle-vs-histoire-2026"
+    title: "Storybook 8 vs Ladle vs Histoire"
+    tier: T3
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "React support is experimental (Vue/Svelte are primary)"
+    excerpt_word_count: 7
+    author: "PkgPulse"
+    published_date: "2026-03-08"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Compares Storybook 8, not 11. Cold start about 8 s for Storybook with Vite, 2 s for Histoire and 1.2 s for Ladle. Lists no add-ons for Ladle."
+    claim_ids: [C7]
+
+  - id: S37
+    url: "https://www.npmjs.com/package/@ladle/react"
+    title: "@ladle/react 5.1.1 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: the package registry lists 5.1.1 as the latest version, last changed on 2025-11-04."
+    excerpt_word_count: 14
+    author: "Ladle"
+    published_date: "2025-11"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the package registry."
+    claim_ids: [C7]
+
+  - id: S38
+    url: "https://www.npmjs.com/package/histoire"
+    title: "histoire 1.0.0-beta.7 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: the package registry lists 1.0.0-beta.7 as the latest version, last changed on 2026-12-14."
+    excerpt_word_count: 14
+    author: "Histoire"
+    published_date: "2026-12"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the package registry."
+    claim_ids: [C7]
+
 claims:
   - id: C1
     text: "A tour should be short, offered and replayable; four steps is our choice, not a proven best length."
@@ -573,7 +618,7 @@ claims:
 
   - id: C7
     text: "Storybook as a static website is the best playground for us."
-    source_ids: [S17, S18, S19, S20]
+    source_ids: [S17, S18, S19, S20, S36, S37, S38]
     confidence:
       headline: 72
       SQ: 85
@@ -599,7 +644,7 @@ claims:
     text: "Single-letter shortcuts must be avoidable, and Alt+Shift shortcuts will sometimes conflict."
     source_ids: [S23, S24, S25]
     confidence:
-      headline: 83
+      headline: 84
       SQ: 94
       EC: 82
       CG: 88
@@ -668,7 +713,7 @@ claims:
     verify_status: verified
 
   - id: C15
-    text: "The chosen fonts and the reference palette can be used in the product."
+    text: "The chosen fonts can be used in the product."
     source_ids: [S35]
     confidence:
       headline: 82

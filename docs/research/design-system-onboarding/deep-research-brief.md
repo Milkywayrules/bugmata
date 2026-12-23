@@ -4,19 +4,19 @@
 - Covers topics 1.7, 5.1, 5.2, 5.3 and 6.2.2 of the [topic tree](../../topic-tree.md)
 - Depth: standard research with a skeptic pass. Public sources only, in English and Chinese, plus Indonesian searches that found nothing usable
 - Files: [source-ledger.yaml](source-ledger.yaml) and [theme.css](theme.css), which is the one source for color values
-- Status: the owner approved the look. The rest is a proposal
+- Status: the look and the playground are decided. The rest is a proposal
 
 The product name is "usetarsee": one word, always lowercase, never shortened. The repository keeps its old name for now.
 
 ## answer
 
-**Look.** Take the yellow, indigo, red-orange and cream of the reference image and give each strong color one job: yellow for a person's turn, indigo for AI, red-orange for the bug. A word and an icon always say the same thing, so nobody has to know the colors.
+**Look.** Take the yellow, indigo, red-orange and cream of the reference image and give each strong color one meaning: yellow for a person's turn, indigo for AI, red-orange for the bug. A word and an icon always say the same thing, so nobody has to know the colors.
 
 **Base.** Use shadcn/ui with Base UI primitives and Tailwind CSS variables [S12][S13][S14]. The full light and dark theme is in [theme.css](theme.css).
 
 **Playground.** Publish Storybook as a static website, so that the owner can open every component in a browser without a local machine [S17].
 
-**Onboarding.** Open with a ready-made sample report and a short checklist. Offer the highlight tour instead of starting it by itself, keep it to four steps, and make it replayable from Help [S1][S2][S3].
+**Onboarding.** Open with a ready-made sample report and a short checklist. Offer the highlight tour instead of starting it by itself, keep it to four steps, and make it replayable from Help [S4][S7].
 
 **Extension.** Give it its own single welcome page: pin it, try the shortcut, record a practice bug [S33].
 
@@ -47,11 +47,11 @@ Only the color families and the mood come from the reference image. Every value 
 | Main color | Contrast | What we do with it |
 | --- | --- | --- |
 | Yellow `#fccf08` | 1.49 on white, 11.97 under dark ink | A fill with dark text on it. Never text on white |
-| Indigo `#2f1da9` | 11.23 under white | AI actions, links and the focus ring in the light theme |
-| Red-orange `#f64b2b` | 3.52 on white | Marks on the timeline. Text uses the darker `#c1330f` |
+| Indigo `#2f1da9` | 11.23 under white | AI actions. As a thin line or underlined text, also links and the focus ring in the light theme |
+| Red-orange `#f64b2b` | 3.52 on white | Marks on the timeline, on white or cream only, because it falls below 3 on sand. Text uses the darker `#c1330f` |
 | Cream `#fef9f2` | background only | Panels, with white for the page |
 
-We computed 26 pairs of text or lines on their backgrounds. Text reaches at least 4.5:1, and input borders and focus rings at least 3:1, in both themes. The tightest is error text on its tinted background, at 4.77 in the light theme.
+We computed 26 pairs of text or lines on their backgrounds. Text reaches at least 4.5:1, and input borders and focus rings at least 3:1, in both themes. The focus ring keeps a gap of 3 px, so that it stays visible around a yellow button in the dark theme. The tightest text pair is error text on its tinted background, at 4.77 in the light theme.
 
 We also simulated the three kinds of color blindness. Yellow, indigo and red-orange stay apart in all of them. The green for success and the red for errors come close together for people who lack red cones, so a status must never be a colored dot alone.
 
@@ -91,8 +91,8 @@ Inside a page that is being recorded, our interface sits in a shadow root. Three
 | Option | For | Against |
 | --- | --- | --- |
 | **Storybook 11** | Documentation, accessibility panel, tests from the same examples, any static host [S17][S18] | Heavier and slower to start. Version 11 is very new |
-| Ladle | Faster to start in one published comparison, simple | Fewer add-ons, last release over a year ago |
-| Histoire | Light | Its focus is Vue, and version 1 is still in beta |
+| Ladle | Starts in about 1.2 seconds, against 8 for Storybook 8 in the same comparison [S36] | No add-ons [S36], last release in November 2025 [S37] |
+| Histoire | Starts in about 2 seconds [S36] | React support is experimental [S36], and version 1 is still in beta [S38] |
 
 GitHub Pages fits the playground of an open source repository. Its rules forbid running an online business on it, so the hosted service must live elsewhere [S19].
 
@@ -107,7 +107,7 @@ Take the screenshots for visual tests in one fixed container, because rendering 
 | Length | One vendor sees 74% completion at four steps and 16% at seven or more [S4]. Another sees a median of 29%, 73% for one or two steps and 8% for nine or more [S5] |
 | Who starts it | Tours that a person starts finish more often than ones that appear after a delay [S4] |
 
-A report view with video, console and network is closer to the complex case, so a tour is worth having. It is not worth forcing. A sample report with a checklist comes first because it gives people something real to touch. Practitioners like this approach [S6][S7], but we found no experiment that proves it, so treat it as a bet to test.
+A report view with video, console and network is closer to the complex case, so a tour is worth having. It is not worth forcing. A sample report with a checklist comes first because it gives people something real to touch. A practitioner guide recommends sample data [S7], and one commenter in a thread that mostly dislikes tours prefers a checklist with sample data [S6]. We found no experiment that proves it, so treat it as a bet to test.
 
 ### Highlight tour
 
@@ -157,9 +157,9 @@ No highlight tour over other people's websites. It would cover the page under te
 
 | Screen | What matters |
 | --- | --- |
-| Capture | One main button. Record or screenshot in release 1. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike). A check before sending, with a way to hide private parts |
+| Capture | One main button for recording, and one for a screenshot. What a recording contains in release 1 is still open. Saving the last two minutes joins in [release 2](../../decisions/2026-12-23-position-and-first-release.md#three-things-that-sound-alike). A check before sending, with a way to hide private parts |
 | Report | Video, events, console and network share one clock. Pick an event and the video jumps [S32]. The fix panel offers "Fix it myself", "Hand to AI" and "Assign a teammate" as equals |
-| Check | Before and after side by side, moved by one slider. Two answers: it is fixed, or it still breaks. The second sends both recordings back to whoever fixed it |
+| Check | Three recordings side by side, moved by one slider: the original capture, the bug before the fix and the result after it, as in the [first release](../../decisions/2026-12-23-position-and-first-release.md#release-1). Two answers: it is fixed, or it still breaks. The second sends the recordings back to whoever fixed it |
 
 This follows the decision that [an engineer or an AI can fix a report](../../decisions/2026-12-23-human-or-ai-fixer.md). The states are the same for both, and only the name, the icon and the color differ. AI setup is an optional step at first run. Text shows separately what AI proposed, what it changed and what a person confirmed, with who and when.
 
@@ -239,13 +239,13 @@ Not checked: screen readers, real browsers other than Chromium, and real users. 
 | C6 | In-page extension interface needs a shadow root, and that alone is not enough isolation. | 80 | 68 | 82 | 65 | 75 | **75** | CO: not tested on real pages yet |
 | C7 | Storybook as a static website is the best playground for us. | 85 | 60 | 72 | 62 | 78 | **72** | EC: the comparison with lighter tools is ours |
 | C8 | WCAG 2.2 AA is the right target, and automatic checks find only part of the problems. | 92 | 78 | 85 | 75 | 82 | **83** | CO: legal use of the EU standard read second-hand |
-| C9 | Single-letter shortcuts must be avoidable, and Alt+Shift shortcuts will sometimes conflict. | 94 | 82 | 88 | 65 | 84 | **83** | CO: not tried on each operating system |
+| C9 | Single-letter shortcuts must be avoidable, and Alt+Shift shortcuts will sometimes conflict. | 94 | 82 | 88 | 65 | 84 | **84** | CO: not tried on each operating system |
 | C10 | Motion of 120, 200 and 300 ms, and none for keyboard actions. | 78 | 62 | 74 | 60 | 78 | **71** | CO: the keyboard rule rests on one designer |
 | C11 | Skeleton screens do not reliably feel faster than a spinner. | 68 | 50 | 70 | 50 | 72 | **55** | EC: sources disagree |
 | C12 | A fixed color for people, AI and the bug helps, as long as words and icons carry the meaning. | 75 | 45 | 55 | 50 | 75 | **55** | EC: two large design systems disagree |
 | C13 | The report should keep video, events, console and network on one clock. | 84 | 60 | 82 | 58 | 80 | **74** | EC: one product documents it in detail |
 | C14 | The extension needs its own one-page welcome, with one practice action. | 90 | 65 | 84 | 65 | 80 | **78** | EC: browser vendors only |
-| C15 | The chosen fonts and the reference palette can be used in the product. | 92 | 70 | 85 | 75 | 86 | **82** | CO: not legal advice |
+| C15 | The chosen fonts can be used in the product. | 92 | 70 | 85 | 75 | 86 | **82** | EC: each license comes from its own project only |
 
 ## conflicts
 
@@ -303,6 +303,9 @@ Not checked: screen readers, real browsers other than Chromium, and real users. 
 - [S33] Firefox Extension Workshop, "Onboard, upboard, and offboard users," 2022-10-18, <https://extensionworkshop.com/documentation/develop/onboard-upboard-offboard-users/> (accessed 2026-12-23).
 - [S34] Chrome for Developers, "chrome.action," <https://developer.chrome.com/docs/extensions/reference/api/action> (accessed 2026-12-23).
 - [S35] Braille Institute, "Atkinson Hyperlegible Next licence," <https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegiblenext/OFL.txt> (accessed 2026-12-23).
+- [S36] PkgPulse, "Storybook 8 vs Ladle vs Histoire," 2026-03-08, <https://www.pkgpulse.com/guides/storybook-8-vs-ladle-vs-histoire-2026> (accessed 2026-12-23).
+- [S37] Ladle, "@ladle/react 5.1.1 package," 2025-11, <https://www.npmjs.com/package/@ladle/react> (accessed 2026-12-23).
+- [S38] Histoire, "histoire 1.0.0-beta.7 package," 2026-12, <https://www.npmjs.com/package/histoire> (accessed 2026-12-23).
 
 ## recommendation
 
