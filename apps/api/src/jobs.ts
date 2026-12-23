@@ -11,8 +11,8 @@ import {
   sessions,
   verifications,
 } from "./db/schema.ts";
-import type { Heartbeat } from "./heartbeat.ts";
-import { log, takeErrors } from "./log.ts";
+import { type Heartbeat, tellErrors } from "./heartbeat.ts";
+import { log } from "./log.ts";
 import { UPLOAD_GRACE } from "./reports/store.ts";
 import type { Storage } from "./storage.ts";
 
@@ -171,7 +171,7 @@ export async function startJobs(
       log({ level: "error", what: "clean-up", message });
       throw error;
     } finally {
-      await heartbeat("worker", takeErrors());
+      await tellErrors(heartbeat, "worker");
     }
   });
   await boss.schedule(CLEAN_UP, "7 * * * *");

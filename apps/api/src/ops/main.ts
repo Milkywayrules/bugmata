@@ -9,9 +9,9 @@ import { createHeartbeat } from "../heartbeat.ts";
 import { log } from "../log.ts";
 import { retry } from "../retry.ts";
 import { onStop } from "../stop.ts";
-import { backUp, storedBackup } from "./backup.ts";
+import { backUp, clearTempFolders, storedBackup } from "./backup.ts";
 import { countRows, withClient } from "./postgres.ts";
-import { restore } from "./restore.ts";
+import { endAllAccess, restore } from "./restore.ts";
 
 const MINUTE = 60_000;
 
@@ -53,7 +53,8 @@ async function run() {
 
 const [command, file] = process.argv.slice(2);
 if (command === undefined) {
-  onStop(async () => {});
+  await clearTempFolders();
+  onStop(clearTempFolders);
   await run();
 } else if (command === "backup") {
   await backUp(readOpsConfig());
@@ -66,6 +67,7 @@ if (command === undefined) {
   const stored = storedBackup(config, file);
   if (!stored) throw new Error("No second place for backups is set.");
   await restore(stored, config.BACKUP_KEY, admin);
+  await endAllAccess(admin);
   console.log("Restored. Now start the worker, which gives the roles their passwords.");
 } else {
   console.error("Use: main.ts [backup | restore <file> | backup-key]");

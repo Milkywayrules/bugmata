@@ -87,14 +87,27 @@ try {
   const files = await compose("exec", "-T", "files", "ls", "/data/backups/hourly").text();
   const file = files.trim().split("\n").toSorted().at(-1);
   await sql("postgres", "create database restored");
-  await compose("run", "--rm", "-T", "restore", "restore", `hourly/${file}`).quiet();
+  const restored = "DATABASE_ADMIN_URL=postgres://postgres:owner@postgres:5432/restored";
+  const restore = () =>
+    compose(
+      "exec",
+      "-T",
+      "-e",
+      restored,
+      "ops",
+      "bun",
+      "src/ops/main.ts",
+      "restore",
+      `hourly/${file}`,
+    );
+  await restore().quiet();
   await compose("run", "--rm", "-T", "migrate-restored").quiet();
   assert.equal((await sql("restored", "select id from reports")).trim(), reportId);
+  assert.equal((await sql("usetarsee", "select count(*) from sessions")).trim(), "1");
+  assert.equal((await sql("restored", "select count(*) from sessions")).trim(), "0");
   const asApp = await sql("restored", "set role usetarsee_app; select count(*) from reports");
   assert.equal(asApp.trim().split("\n").at(-1), "0");
-  const again = await compose("run", "--rm", "-T", "restore", "restore", `hourly/${file}`)
-    .nothrow()
-    .quiet();
+  const again = await restore().nothrow().quiet();
   assert.notEqual(again.exitCode, 0);
   step("a backup restores into a new database, with its row security, and never into a used one");
 

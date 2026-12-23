@@ -52,7 +52,7 @@ services:
   ops:
     <<: *ours
     image: usetarsee-ops:test
-    environment: &ops
+    environment:
       <<: *env
       DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
       BACKUP_KEY: ${BACKUP_KEY}
@@ -67,14 +67,7 @@ services:
       BACKUP_COPY_S3_ACCESS_KEY_ID: test
       BACKUP_COPY_S3_SECRET_ACCESS_KEY: testtest
 
-  # Only started by hand, for `restore`.
-  restore:
-    <<: *ours
-    image: usetarsee-ops:test
-    profiles: ["by-hand"]
-    environment:
-      <<: *ops
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/restored
+  # Only started by hand, after a restore.
   migrate-restored:
     <<: *ours
     image: usetarsee-worker:test

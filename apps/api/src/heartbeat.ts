@@ -1,4 +1,4 @@
-import { log } from "./log.ts";
+import { log, takeErrors } from "./log.ts";
 
 /**
  * Tells a service outside our server that a part still works. It writes to us
@@ -8,8 +8,8 @@ import { log } from "./log.ts";
  * part and the kind of error leave our server.
  */
 export function createHeartbeat(config: { APP_ENV: string; HEARTBEAT_URL?: string }) {
-  return async (part: string, failure?: string): Promise<void> => {
-    if (!config.HEARTBEAT_URL) return;
+  return async (part: string, failure?: string): Promise<boolean> => {
+    if (!config.HEARTBEAT_URL) return true;
     const address = `${config.HEARTBEAT_URL}/${config.APP_ENV}-${part}${failure ? "/fail" : ""}`;
     try {
       const answer = await fetch(`${address}?create=1`, {
@@ -18,11 +18,33 @@ export function createHeartbeat(config: { APP_ENV: string; HEARTBEAT_URL?: strin
         signal: AbortSignal.timeout(10_000),
       });
       if (!answer.ok) throw new Error(`Answer ${answer.status}`);
+      return true;
     } catch (error) {
       // The address holds a key, so it stays out of the log.
       const { name } = error as Error;
       log({ level: "warn", what: "heartbeat", part, reason: name });
+      return false;
     }
   };
 }
 export type Heartbeat = ReturnType<typeof createHeartbeat>;
+
+/** Says that a part works, or which errors it logged since the last time. */
+export async function tellErrors(heartbeat: Heartbeat, part: string): Promise<void> {
+  const errors = takeErrors();
+  const told = await heartbeat(part, errors?.list);
+  if (!told) errors?.putBack();
+}
+
+/** An error that nobody caught ends the process, but not before someone hears of it. */
+export function onCrash(heartbeat: Heartbeat, part: string): void {
+  const handle = async (error: unknown) => {
+    // Only the kind, because a message can quote captured data.
+    const kind = error instanceof Error ? error.name : typeof error;
+    log({ level: "error", what: "crash", part, kind });
+    await tellErrors(heartbeat, part);
+    process.exit(1);
+  };
+  process.on("uncaughtException", handle);
+  process.on("unhandledRejection", handle);
+}

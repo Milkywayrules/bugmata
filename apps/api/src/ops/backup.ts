@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { Encrypter, identityToRecipient } from "age-encryption";
 import { S3Client } from "bun";
@@ -11,9 +11,18 @@ const DAY = 24 * 60 * 60 * 1000;
 const KEEP_HOURLY = 7 * DAY;
 const KEEP_WEEKLY = 35 * DAY;
 
+const TEMP = "ops-";
+
+/** A process that was stopped halfway leaves its folder behind. */
+export async function clearTempFolders(): Promise<void> {
+  for (const name of await readdir(tmpdir())) {
+    if (name.startsWith(TEMP)) await rm(`${tmpdir()}/${name}`, { recursive: true, force: true });
+  }
+}
+
 /** A folder of our own that is gone afterwards, because it holds data without encryption. */
 export async function inTempFolder<T>(work: (folder: string) => Promise<T>): Promise<T> {
-  const folder = await mkdtemp(`${tmpdir()}/ops-`);
+  const folder = await mkdtemp(`${tmpdir()}/${TEMP}`);
   try {
     return await work(folder);
   } finally {
@@ -47,7 +56,7 @@ export function weekOf(now: Date): string {
   return monday.toISOString().slice(0, 10);
 }
 
-async function removeOlder(store: S3Client, prefix: string, before: Date): Promise<void> {
+export async function removeOlder(store: S3Client, prefix: string, before: Date): Promise<void> {
   let startAfter: string | undefined;
   for (;;) {
     const page = await store.list({ prefix, ...(startAfter && { startAfter }) });
@@ -94,8 +103,9 @@ export async function backUp(config: OpsConfig, now = new Date()) {
       await Bun.write(`${folder}/sealed`, store.file(key));
       await copies.write(copy, Bun.file(`${folder}/sealed`));
     });
-    await removeOlder(copies, "weekly/", new Date(now.getTime() - KEEP_WEEKLY));
   }
+  // Every time, because we promise when deleted data is gone from here too.
+  if (copies) await removeOlder(copies, "weekly/", new Date(now.getTime() - KEEP_WEEKLY));
 
   // A backup that nobody has restored is only a hope.
   const tested = `restore-tests/${week}`;

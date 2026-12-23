@@ -35,6 +35,19 @@ export async function restore(from: S3File, key: string, adminUrl: string): Prom
   });
 }
 
+/**
+ * An older backup would bring back sessions and tokens that someone has ended
+ * since. So everyone signs in again, and connects their tools again.
+ */
+export const endAllAccess = (adminUrl: string) =>
+  withClient(adminUrl, (client) =>
+    client.query(`
+      delete from public.sessions;
+      delete from public.verifications;
+      delete from public.connection_codes;
+      update public.access_tokens set revoked_at = now() where revoked_at is null;`),
+  );
+
 /** Restores into a database that only lives for this test, and looks at what is in it. */
 export async function testRestore(from: S3File, key: string, low: Counts, high: Counts) {
   await inTempFolder(async (folder) => {

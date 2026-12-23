@@ -9,9 +9,17 @@ export function log(entry: Entry): void {
   if (entry.level === "error") errors.set(entry.what, (errors.get(entry.what) ?? 0) + 1);
 }
 
-/** What went wrong since the last call, such as `crash 2`. Undefined when nothing did. */
-export function takeErrors(): string | undefined {
+/**
+ * What went wrong since the last call, such as `crash 2`. Undefined when nothing did.
+ * Put them back when nobody could be told.
+ */
+export function takeErrors(): { list: string; putBack: () => void } | undefined {
   const list = [...errors].map(([what, count]) => `${what} ${count}`).join(", ");
+  const taken = new Map(errors);
   errors.clear();
-  return list || undefined;
+  if (!list) return undefined;
+  const putBack = () => {
+    for (const [what, count] of taken) errors.set(what, (errors.get(what) ?? 0) + count);
+  };
+  return { list, putBack };
 }

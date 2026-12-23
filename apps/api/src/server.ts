@@ -2,8 +2,8 @@ import { createApp } from "./app.ts";
 import { createAuth } from "./auth.ts";
 import { readApiConfig } from "./config.ts";
 import { assertLimitedRole, assertMigrated, connect } from "./db/client.ts";
-import { createHeartbeat } from "./heartbeat.ts";
-import { log, takeErrors } from "./log.ts";
+import { createHeartbeat, onCrash, tellErrors } from "./heartbeat.ts";
+import { log } from "./log.ts";
 import { createMailer } from "./mail.ts";
 import { retry } from "./retry.ts";
 import { onStop } from "./stop.ts";
@@ -23,10 +23,12 @@ const server = Bun.serve({ port: config.PORT, fetch: app.fetch, idleTimeout: 30 
 log({ level: "info", what: "started", part: "api", port: server.port, env: config.APP_ENV });
 
 const heartbeat = createHeartbeat(config);
-setInterval(() => void heartbeat("api", takeErrors()), 5 * 60_000).unref();
-void heartbeat("api");
+onCrash(heartbeat, "api");
+setInterval(() => void tellErrors(heartbeat, "api"), 5 * 60_000).unref();
+void tellErrors(heartbeat, "api");
 
 onStop(async () => {
   await server.stop();
   await pool.end();
+  await tellErrors(heartbeat, "api");
 });

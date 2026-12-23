@@ -36,12 +36,16 @@ This builds the images and runs a whole staging setup with stand-ins for the pro
 
 ## Set up a server
 
+The images must be published first, see [New versions](#new-versions). When the package on GitHub is private, Coolify's server also needs a login for `ghcr.io`.
+
 Staging and production each get their own domain, database, buckets, keys and secrets, so that a mistake in one never reaches the other. Put secrets into Coolify only.
 
 1. Create a PostgreSQL 18 database. Keep it closed to the internet.
 2. Create two private buckets, one for files and one for backups, each with a key that opens only that bucket. Give the bucket for files the rule in [bucket-cors.json](bucket-cors.json). It allows uploads from any origin, because Firefox gives each installed extension a random address. The signed link is what protects an upload: it fits one file and lasts 15 minutes.
 3. Make the key for backups with `docker run --rm <ops image> backup-key`. Save it in a password manager too. Without it, no backup can be read.
-4. Create one Docker Image application for each image, with the variables below. Do not map ports to the host or set a container name, because Coolify could then not replace a version without a pause.
+4. Create one Docker Image application for each image, with the variables below. Do not map ports to the host or set a container name, because Coolify could then not replace a version without a pause. Under **Ports Exposes**, enter 4600 for `web` and 4601 for `api`, because Coolify assumes 80.
+   - Turn on the health check of Coolify for these two, or it stops the old version before the new one works: path `/` and port 4600 for `web`, path `/api/health`, port 4601 and a start period of 300 seconds for `api`.
+   - Leave it off for `worker` and `ops`, which have no port.
 5. Give `web` the domain `https://<domain>` and `api` the domain `https://<domain>/api`. For `api`, choose **Advanced > Proxy > Path prefixes > Keep paths as-is**.
 6. Start `worker`, then the other three.
 7. In the alert service, set how long each check may stay silent, see [Alerts](#alerts).
@@ -67,7 +71,8 @@ Staging and production each get their own domain, database, buckets, keys and se
 | `EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions. Leave it out in production until the first upload to a store, which gives the address. Until then only the CLI can connect |
 | `BACKUP_KEY` | | | | ✓ | From step 3 |
 | `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | | | | ✓ | Bucket for backups and its key |
-| `BACKUP_COPY_S3_…`, the same four | | | | ✓ | The second provider. Leave all four out until you have one |
+| `BACKUP_S3_REGION` | | | | ✓ | Only if the storage needs one |
+| `BACKUP_COPY_S3_…`, the same five | | | | ✓ | The second provider. Leave them all out until you have one |
 
 Passwords 1 to 3 are new, and letters and digits are enough. The worker creates these three roles, or changes their passwords. It holds the administrator's address only while it updates the database.
 
@@ -77,7 +82,7 @@ If a service such as a content delivery network stands in front of the proxy, `x
 
 `.github/workflows/images.yml` tests the images on every change. On `main` it can also publish them, as `ghcr.io/<repository>:<image>-<commit>` and `:<image>-staging`. It does that only when the repository variable `PUBLISH_IMAGES` is `true`.
 
-- **Staging** uses the `-staging` tags. When the secrets `DEPLOY_URL` and `DEPLOY_TOKEN` are set in the GitHub environment `staging`, a merge updates it. The address is `https://<coolify>/api/v1/deploy?uuid=<worker>,<api>,<web>,<ops>`, and the token may only have the permission `deploy`.
+- **Staging** uses the `-staging` tags. When the secrets `DEPLOY_URL` and `DEPLOY_TOKEN` are set in the GitHub environment `staging`, a merge updates it. Let this environment accept only the branch `main`, or anyone who can push a branch can read its secrets. The address is `https://<coolify>/api/v1/deploy?uuid=<worker>,<api>,<web>,<ops>`, and the token may only have the permission `deploy`.
 - **Production** uses the tags of one commit that worked on staging. The owner puts them into Coolify by hand.
 - **Going back** means putting in the tags of the commit before. The database stays as it is, which works because each migration also fits the version before.
 
@@ -92,21 +97,27 @@ Each part sends a sign of life to the alert service. The service writes to the o
 | `<env>-worker` | hour | 1 hour | 1 hour | Expired reports are not deleted |
 | `<env>-backup` | hour | 1 hour | 1 hour | No new backup, or a restore test failed |
 
-Only the name of the part leaves our server. The log in Coolify has the details, one line of JSON for each event. Also turn on Coolify's own notifications for failed deployments, a full disk and a server that does not answer.
+Only the name of the part, and which kinds of errors it had, leave our server. The log in Coolify has the details, one line of JSON for each event. Also turn on Coolify's own notifications for failed deployments, a full disk and a server that does not answer.
 
 ## Backups
 
 `ops` stores a full copy of the database every hour for 7 days, and one a week with the second provider for 35 days. Each is encrypted before it leaves the server. Once a week it restores the newest one into a database that exists only for the test, and compares the numbers of rows.
 
 - Files in reports are not in the backup. Keep them safe with the provider's own protection.
-- Something deleted stays in backups until these expire, 35 days at most.
+- Something deleted stays in backups until these expire after 35 days. While backups fail, nothing expires.
 - The key for the bucket can also delete. If the storage can lock files, lock `hourly/` for 6 days and `weekly/` for 34 days, so that a stolen key cannot remove them.
 - Coolify's own backups are not encrypted, so we do not use them. Coolify's `APP_KEY` is not in our backup either, so save it in the password manager.
 
 ### Restore
 
-1. Stop `api`, `worker` and `ops`.
-2. Create a new, empty PostgreSQL 18 database.
-3. Look in the bucket for the newest file under `hourly/`, such as `hourly/<time>.dump.age`. A file whose name starts with `weekly/` comes from the second provider.
-4. Run the `ops` image with its variables, plus `DATABASE_ADMIN_URL` with the new database, and the command `restore <file>`. It refuses a database that already holds something.
-5. Put the new database into the variables of all parts, and start `worker`, then the others.
+1. Stop `api` and `worker`. Leave `ops` running, because it has the key and reaches the database.
+2. Create a new, empty PostgreSQL 18 database in the same place as the old one.
+3. Look in the bucket under `hourly/` for the newest file from **before the problem**. Backups go on after data is damaged, so the newest one may hold the damage too. The times in the names are UTC. Files older than 7 days are gone from there, but the second provider has one for each week under `weekly/`.
+4. Open the terminal of `ops` in Coolify and run this. It refuses a database that already holds something.
+
+   ```sh
+   DATABASE_ADMIN_URL='<address of the new database>' bun src/ops/main.ts restore hourly/<time>.dump.age
+   ```
+
+5. Put the new database into the variables of all parts. Start `worker`, then the others.
+6. Go through what happened after the backup. Members who were removed and reports that were deleted since then are back, so remove them again. Everyone has to sign in again, and connect the extension and the CLI again.

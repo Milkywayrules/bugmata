@@ -1,7 +1,7 @@
 import { PgBoss } from "pg-boss";
 import { readWorkerConfig } from "./config.ts";
 import { connect } from "./db/client.ts";
-import { createHeartbeat } from "./heartbeat.ts";
+import { createHeartbeat, onCrash } from "./heartbeat.ts";
 import { startJobs } from "./jobs.ts";
 import { log } from "./log.ts";
 import { onStop } from "./stop.ts";
@@ -18,7 +18,9 @@ const boss = new PgBoss({
 boss.on("error", (error) => log({ level: "error", what: "jobs", message: error.message }));
 
 await boss.start();
-await startJobs(boss, db, createStorage(config), createHeartbeat(config));
+const heartbeat = createHeartbeat(config);
+onCrash(heartbeat, "worker");
+await startJobs(boss, db, createStorage(config), heartbeat);
 log({ level: "info", what: "started", part: "worker", env: config.APP_ENV });
 
 onStop(async () => {

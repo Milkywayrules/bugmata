@@ -17,9 +17,11 @@ export async function runTool(command: string[], url?: string): Promise<void> {
   }
   const run = Bun.spawn(command, { env, stdout: "ignore", stderr: "pipe" });
   const problem = await new Response(run.stderr).text();
-  if ((await run.exited) !== 0) {
-    throw new Error(`${command[0]} failed: ${problem.trim().slice(-500)}`);
-  }
+  const code = await run.exited;
+  if (code === 0) return;
+  // pg_restore quotes the row that failed, and this ends up in the log.
+  const why = command[0] === "pg_restore" ? `code ${code}` : problem.trim().slice(-500);
+  throw new Error(`${command[0]} failed: ${why}`);
 }
 
 export async function withClient<T>(url: string, work: (client: Client) => Promise<T>): Promise<T> {

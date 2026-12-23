@@ -83,5 +83,7 @@ jobs:
           DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
         run: |
           if [ -z "$DEPLOY_URL" ]; then echo "Staging is not connected yet"; exit 0; fi
-          curl --fail --silent --show-error --output /dev/null --max-time 60 --request POST \
-            --header "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL"
+          # This log is public, and the words of curl would name the server.
+          curl --fail --silent --output /dev/null --max-time 60 --request POST \
+            --header "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL" \
+            || { echo "Coolify did not take the request, curl code $?"; exit 1; }
