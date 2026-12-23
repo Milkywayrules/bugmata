@@ -1,5 +1,5 @@
 ---
-name: userepro-write-like-a-human
+name: usetarsee-write-like-a-human
 description: Writes or fixes text so it sounds like a person, in English or Indonesian. Use when writing or reviewing posts, captions, video text, customer messages, the website or app text, and always before turning English into Indonesian.
 ---
 
@@ -9,7 +9,7 @@ People will read this text in a feed, a chat or the app. It has to sound like a 
 2. **Write each language from the idea, never from the other text.** For Indonesian, read [references/indonesian.md](references/indonesian.md) first, put the English text away, and write what that reader would say to a colleague. The two versions may have different jokes, examples and lengths. Only the facts must match.
 3. **Cut what sounds generated.** Go through the list below.
 4. **Say it out loud.** Change every sentence that you would not say to a colleague.
-5. **Run the check.** `python3 .claude/skills/userepro-write-like-a-human/scripts/check_text.py <file>`, or pipe text into it. It finds known phrases only, so a clean result does not prove that the text sounds natural.
+5. **Run the check.** `python3 .claude/skills/usetarsee-write-like-a-human/scripts/check_text.py <file>`, or pipe text into it. It finds known phrases only, so a clean result does not prove that the text sounds natural.
 6. **Learn from corrections.** When the owner changes a line, add the before and after to the table in `references/indonesian.md`, or to the English one below.
 
 ## What sounds generated, in both languages
