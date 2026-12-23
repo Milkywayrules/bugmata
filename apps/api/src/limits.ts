@@ -13,9 +13,13 @@ export const LIMITS = {
   codesToAddressByCallerInADay: { most: 20, seconds: DAY },
   codesToAddressInAnHour: { most: 25, seconds: 60 * MINUTE },
   codesToAddressInADay: { most: 100, seconds: DAY },
-  // Each code allows three guesses, and a caller gets no more than these.
-  triesByCaller: { most: 6, seconds: 15 * MINUTE },
-  triesByCallerInADay: { most: 20, seconds: DAY },
+  // Strangers can use up the limits above, so browsers that have signed in to the
+  // address before share these first.
+  codesToAddressWhenKnown: { most: 5, seconds: 15 * MINUTE },
+  codesToAddressWhenKnownInADay: { most: 20, seconds: DAY },
+  codesByCallerWhenKnown: { most: 100, seconds: DAY },
+  // Longer than a code lives.
+  triesForACode: { most: 3, seconds: 60 * MINUTE },
   // A whole office can share one address on the internet.
   codesByCaller: { most: 50, seconds: DAY },
   invitationsToAddress: { most: 3, seconds: DAY },

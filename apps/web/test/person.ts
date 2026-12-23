@@ -6,15 +6,20 @@ import * as api from "@usetarsee/contract/client";
 
 export const MAIL_FOLDER = `${tmpdir()}/usetarsee-web-test-mail`;
 
+const mailFor = (email: string) => `${MAIL_FOLDER}/${encodeURIComponent(email)}.json`;
+
+export async function codeFor(email: string): Promise<string> {
+  const { text } = JSON.parse(await readFile(mailFor(email), "utf8")) as { text: string };
+  return /\d{6}/.exec(text)![0];
+}
+
 /** Signs in through the page, like a person who reads the code in their mail. */
 export async function signIn(page: Page, email = `${crypto.randomUUID()}@example.test`) {
-  const mail = `${MAIL_FOLDER}/${encodeURIComponent(email)}.json`;
-  await rm(mail, { force: true });
+  await rm(mailFor(email), { force: true });
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByLabel("Code")).toBeFocused();
-  const { text } = JSON.parse(await readFile(mail, "utf8")) as { text: string };
-  await page.getByLabel("Code").fill(/\d{6}/.exec(text)![0]);
+  await page.getByLabel("Code").fill(await codeFor(email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible();
 }
