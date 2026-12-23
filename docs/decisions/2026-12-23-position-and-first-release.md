@@ -20,7 +20,7 @@ Instant replay, Telegram, issue trackers and a small read-only MCP server follow
 | Term | Meaning | Release |
 | --- | --- | --- |
 | Instant replay | The last moments before the bug, kept by an always-on buffer | 2 |
-| Page recording | The changes on the page from the moment QA presses Start. It is not a video. | Not in release 1 |
+| Page recording | How the page's content changes from the moment QA presses Start, stored so that it can be played back. It is not a video. | Not in release 1 |
 | Reproduction test | The steps turned into a test that fails while the bug exists | 1, if the test below supports it |
 
 The owner chose window video for Firefox instead of page recording. The details are in [what a capture contains](2026-12-23-what-a-capture-contains.md) and [what happens when QA rejects a fix](2026-12-23-when-qa-rejects-a-fix.md).

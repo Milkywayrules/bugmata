@@ -103,13 +103,13 @@ flowchart LR
   - 1.2.5 Our edge: does anyone already own the whole loop?
   - 1.2.6 What we add, adjust or drop
 - **1.3 Capture** `settled` for release 1: [what a capture contains](decisions/2026-12-23-what-a-capture-contains.md)
-  - 1.3.1 Screenshot, with drawing and blur
+  - 1.3.1 Screenshot, with drawing and solid boxes over private parts
   - 1.3.2 Recording of a tab, window or screen, with microphone
-  - 1.3.3 Instant replay: the last moments before the bug, always on
-  - 1.3.4 Technical context: console, network, clicks, page address, browser, screen size and storage
-  - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions
+  - 1.3.3 Instant replay: the last moments before the bug, always on `later`
+  - 1.3.4 Technical context: console, network, clicks, page address, browser and screen size `settled`
+  - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions `settled`
   - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video `later`
-  - 1.3.7 ➕ Capture in private windows, across tabs and inside frames
+  - 1.3.7 ➕ Capture in private windows and across tabs `later`
   - 1.3.8 ➕ Bad conditions: connection lost, tab closed, very long recording `open`
 - **1.4 Report** `rivals`
   - 1.4.1 Viewer with video, console and network on one timeline
