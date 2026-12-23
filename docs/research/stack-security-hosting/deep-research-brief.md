@@ -190,7 +190,28 @@ There is no "personal" type in the database. A personal workspace is a workspace
 - **A solo user can be QA and engineer at once.** The same person may fix a bug and confirm it. An AI still may not confirm.
 - **A plan that ends** returns the workspace to the free limits. It does not delete reports at once or lock the owner out.
 
-The payment provider, prices and taxes stay open (topics 8.1 and 8.2). The provider must be able to charge a person who has no company.
+### Billing and regional prices
+
+Billing comes after the first release, but the data model allows for it now. Nothing here has been built or tested.
+
+- **A price is its own record:** plan, region, currency, amount in whole units and billing period. It is never converted from dollars at checkout.
+- **Prices are never edited.** A change adds a new record. A subscription points to the record it started with, so a workspace keeps its price.
+- **One workspace has at most one active subscription.** It stores the provider, the provider's id, the price record and the paid-until date.
+- **Providers sit behind one small interface:** start a checkout, cancel, and turn a provider's message into one of our own events. The rest of the app reads only our tables. Each message is checked for its signature and stored by its id, so a repeated message changes nothing.
+- **A subscription cannot move between providers.** To switch, the old one ends with its period and a new one starts.
+- **The region is chosen first and checked afterwards.** A checkout needs a price before we see the card. So the buyer picks a currency, and we then check the card's country. If it does not match, we cancel and refund, or renew at the full price.
+
+| Provider | Rupiah | Recurring payment in rupiah | Who is the seller |
+| --- | --- | --- | --- |
+| Dodo Payments | Yes [S53]. Fixed prices per currency exist [S54] | Card, Apple Pay and Google Pay. GoPay is not listed [S55] | Dodo |
+| Paddle | Not listed [S56] | None | Paddle |
+| Midtrans | Rupiah only [S57] | Card and GoPay [S57] | We are |
+
+**We pick Dodo over Paddle.** It lists rupiah, accepts a person in Indonesia with a government identity document as seller [S58], and returns the card's country with each payment (seen in its TypeScript package, version 2.68.0). So the first paid release could run on Dodo alone. Midtrans then adds GoPay for Indonesia at a much lower fee, but makes us the seller, with the tax work that brings.
+
+**Check before signing up:** that a fixed rupiah price also works for renewals on Dodo, since its page on fixed prices does not name rupiah; and that Midtrans accepts a seller without a company. Midtrans tries a failed renewal only three more times, one hour apart [S57], so later reminders are our job.
+
+The amounts and taxes stay open (topics 8.1 and 8.2).
 
 ### Human or AI as the fixer
 
@@ -356,6 +377,12 @@ Gaps in the research:
 - [S50] "Docker official image: PostgreSQL." [Online]. Available: <https://github.com/docker-library/docs/blob/master/postgres/content.md>. Accessed: 2026-12-23.
 - [S51] "MCP vs CLI, Scale Labs." [Online]. Available: <https://labs.scale.com/blog/mcp-vs-cli>. Accessed: 2026-12-23.
 - [S52] "MCP vs CLI vs skills, OpenRouter." [Online]. Available: <https://openrouter.ai/blog/insights/mcp-vs-cli-vs-skills>. Accessed: 2026-12-23.
+- [S53] "Adaptive currency, Dodo Payments." [Online]. Available: <https://docs.dodopayments.com/features/adaptive-currency.md>. Accessed: 2026-12-23.
+- [S54] "Localized pricing, Dodo Payments." [Online]. Available: <https://docs.dodopayments.com/features/localized-pricing.md>. Accessed: 2026-12-23.
+- [S55] "Payment methods, Dodo Payments." [Online]. Available: <https://docs.dodopayments.com/id/features/payment-methods.md>. Accessed: 2026-12-23.
+- [S56] "Supported currencies, Paddle." [Online]. Available: <https://developer.paddle.com/concepts/sell/supported-currencies.md>. Accessed: 2026-12-23.
+- [S57] "Create subscription, Midtrans." [Online]. Available: <https://docs.midtrans.com/reference/create-subscription>. Accessed: 2026-12-23.
+- [S58] "Accepted countries, Dodo Payments." [Online]. Available: <https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories.md>. Accessed: 2026-12-23.
 
 ## recommendation
 

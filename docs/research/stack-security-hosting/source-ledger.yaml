@@ -1,6 +1,6 @@
 schema_version: "1.0"
 research_slug: stack-security-hosting
-generated_at: "2026-12-23T21:05:00Z"
+generated_at: "2026-12-23T21:35:00Z"
 source_boundary: public-extended
 domain_primary: technical
 domain_secondary: [security, legal]
@@ -546,6 +546,66 @@ sources:
     accessed_date: "2026-12-23"
     claim_ids: [C13]
     notes: "Three runs per setup"
+  - id: S53
+    url: "https://docs.dodopayments.com/features/adaptive-currency.md"
+    title: "Adaptive currency, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "The system detects the customer's country based on their billing address"
+    excerpt_word_count: 11
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Indonesian rupiah listed, minimum 8,500; stored copy from 2026-10-28"
+  - id: S54
+    url: "https://docs.dodopayments.com/features/localized-pricing.md"
+    title: "Localized pricing, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Fixed amount per currency or country; subscriptions supported; rupiah not named; stored copy from 2026-10-28"
+  - id: S55
+    url: "https://docs.dodopayments.com/id/features/payment-methods.md"
+    title: "Payment methods, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "No mention of GoPay, QRIS or Indonesia; cards, Apple Pay and Google Pay support subscriptions"
+  - id: S56
+    url: "https://developer.paddle.com/concepts/sell/supported-currencies.md"
+    title: "Supported currencies, Paddle"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "34 payment currencies, rupiah not among them"
+  - id: S57
+    url: "https://docs.midtrans.com/reference/create-subscription"
+    title: "Create subscription, Midtrans"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Currently only credit_card and gopay are supported"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Rupiah only; automatic retries 3 times for every one hour"
+  - id: S58
+    url: "https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories.md"
+    title: "Accepted countries, Dodo Payments"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "Your own government-issued ID"
+    excerpt_word_count: 4
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Indonesia listed; individual accounts accepted"
 claims:
   - id: C1
     text: "One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page replay"
