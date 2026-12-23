@@ -608,7 +608,7 @@ sources:
     notes: "Indonesia listed; individual accounts accepted"
 claims:
   - id: C1
-    text: "One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page replay"
+    text: "One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page changes"
     source_ids: [S1, S12]
     confidence:
       headline: 76
@@ -663,7 +663,7 @@ claims:
       VR: 75
     verify_status: verified
   - id: C6
-    text: "Page replay must run without scripts, apart from the app's own origin"
+    text: "A page recording must play without scripts, apart from the app's own origin"
     source_ids: [S27, S28]
     confidence:
       headline: 78

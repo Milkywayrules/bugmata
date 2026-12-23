@@ -18,4 +18,4 @@ The parts work together in our own tests, one language covers the web app, API, 
 
 ## What would make us reopen this
 
-Chrome recording or the isolated replay player fails its test, or a serious new flaw appears in the parts of Better Auth that we use.
+Chrome video or the isolated player for page recordings fails its test, or a serious new flaw appears in the parts of Better Auth that we use.

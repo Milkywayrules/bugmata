@@ -10,7 +10,7 @@ Settings: `standard-research` · `public-extended` sources · English, Indonesia
 
 ## answer
 
-Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. Record **events** by default, and video only when QA asks for it. Page replay follows in release 2. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
+Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. From the moment QA presses Start, record **events and the page's changes** (a page recording), and video only when QA asks for it. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
 
 ```mermaid
 flowchart LR
@@ -95,9 +95,9 @@ This is not legal advice.
 
 ```mermaid
 flowchart TB
-  P[Page under test] --> M[Page script<br/>console, errors, requests,<br/>clicks, page replay]
+  P[Page under test] --> M[Page script<br/>console, errors, requests,<br/>clicks, page changes]
   M -- masked here --> B[Extension background]
-  B --> R[(Rolling buffer on the device<br/>last 60 seconds)]
+  B --> R[(Kept on the device<br/>from Start until Submit)]
   R --> V{QA reviews<br/>and presses Submit}
   V -- yes --> U[Upload]
   V -- no --> D[Discarded]
@@ -108,18 +108,19 @@ flowchart TB
 | Data | Chrome | Firefox |
 | --- | --- | --- |
 | Clicks, console, errors, requests | ✅ Tested in Chromium | ✅ Tested in release 162 |
-| Page replay | ✅ Tested in Chromium | ✅ Tested in release 162 |
+| Page recording | ✅ Capture tested in Chromium; playing it back is not tested | ✅ Capture tested in release 162; playing it back is not tested |
 | Screenshot | ✅ | ✅ |
 | Video of one tab | ✅ after a click on the extension [S5] | ❌ no tab capture [S6]; tab choice only in Nightly [S7] |
 | Video of a window or screen | ✅ | ⚠️ without sound [S8], and other content may be visible |
 | Video format | WebM, or MP4 in newer versions | WebM with VP8 only (tested) |
 
-- **One codebase worked in both browsers. Tested:** the same WXT project captured steps, requests, an uncaught error and page replay in Chromium and in Firefox 162. The Chromium test page had a content security policy that blocked other sources.
-- **Page replay is release 2.** The [accepted plan](../../decisions/2026-12-23-position-and-first-release.md) starts with events, screenshots and video. The replay parts of this section and of the security section apply from then on.
+- **One codebase worked in both browsers. Tested:** the same WXT project captured steps, requests, an uncaught error and page changes in Chromium and in Firefox 162. The Chromium test page had a content security policy that blocked other sources.
+- **Two features use the same recorder.** A *page recording* starts when QA presses Start. We propose it for release 1 in both browsers, because Firefox has no safe video and the confirm screen needs to show movement. *Instant replay* keeps the last moments before a bug at all times. It stays in release 2, as [already accepted](../../decisions/2026-12-23-position-and-first-release.md#release-1).
+- **The cost of page recording in release 1** is an isolated player, which has not been built or tested. Without page recording, Firefox QA would have screenshots, clicks and logs only.
 - **Jam works the same way:** its instant replay is a recording of page changes, not video [S12].
 - **We avoid `chrome.debugger`.** It would see more, but it cannot be an optional permission [S3], and Chrome shows a warning bar that users can close only by ending the session [S4]. The report lists what we could not see.
 - **Permission is asked per site.** `tabCapture` alone already warns about access to all websites [S2], so we ask for it at the first recording.
-- **Page replay has a cost.** In Sentry's test on a heavy page, blocking time rose from 2,622 to 3,037 ms [S13]. We stop the replay on pages that are too heavy and keep the rest.
+- **Page recording slows the page.** In Sentry's test on a heavy page, blocking time rose from 2,622 to 3,037 ms [S13]. We stop the page recording on pages that are too heavy and keep the rest.
 - **No video conversion on the server.** Chrome's recordings lack an index for seeking, which copying the streams into a new file can fix without re-encoding [S11]. We plan to do that in the browser. This is not tested yet.
 - **Store rules shape the build.** Firefox requires a data declaration [S9] and unmodified release versions of libraries [S10]. Chrome requires that collected data is strictly necessary [S40].
 
@@ -141,7 +142,7 @@ flowchart LR
 | Passwords and tokens in a report | Header names come from an allowed list. Cookies are never read. Bodies are off. Typed values and address parameters are masked. If masking fails, nothing is uploaded |
 | Secrets visible in video | Record one tab where the browser allows it. Cover known fields with **solid boxes**, because pixelated text has been recovered from video [S29]. QA reviews before upload. We say openly that video cannot be fully cleaned |
 | A report that instructs the AI | See below |
-| Harmful code in a replay | Replay runs in a sandbox without page scripts, on its own origin [S28]. rrweb's canvas replay stays off, because it led to a flaw in OpenPanel [S27] |
+| Harmful code in a page recording | The player runs in a sandbox without page scripts, on its own origin [S28]. rrweb's canvas replay stays off, because it led to a flaw in OpenPanel [S27] |
 | Reading another workspace's report | One permission check for every object, and PostgreSQL row security behind it. The app must not connect as a superuser or an owner, because they bypass it [S35] |
 | A hijacked extension or package | Signed uploads to the Chrome store [S39]. Delay for new package versions and blocked install scripts [S38]. 42 TanStack packages were compromised in May 2026 [S37], and we plan to use that family |
 | Leaked share links | Private by default. Links are random, stored as a hash, expire and can be revoked |
@@ -279,12 +280,12 @@ Scores are structured estimates, not statistics.
 
 | | Claim | SQ | EC | CG | CO | VR | Score | Weakest axis |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| C1 | One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page replay | 80 | 70 | 75 | 65 | 85 | **76** | CO: tested on two small apps only |
+| C1 | One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page changes | 80 | 70 | 75 | 65 | 85 | **76** | CO: tested on two small apps only |
 | C2 | Firefox release cannot record a chosen tab, or tab sound, from an extension | 95 | 85 | 90 | 80 | 90 | **89** | CO: Firefox 162, may change |
 | C3 | `debugger` should stay out of the main extension | 95 | 65 | 85 | 70 | 80 | **80** | EC: one vendor, but it is the authority |
 | C4 | Default masking in rrweb is not safe for us, so masking must be set and tested | 95 | 60 | 95 | 75 | 85 | **83** | EC: one source, the authority |
 | C5 | Labels and warnings do not stop a determined prompt injection, so report readers need little power | 85 | 80 | 85 | 65 | 75 | **79** | CO: models differ and change fast |
-| C6 | Page replay must run without scripts, apart from the app's own origin | 80 | 75 | 85 | 70 | 80 | **78** | CO: our isolated player is not built yet |
+| C6 | A page recording must play without scripts, apart from the app's own origin | 80 | 75 | 85 | 70 | 80 | **78** | CO: our isolated player is not built yet |
 | C7 | Email codes through Better Auth are acceptable for the first release, if pinned, hashed and narrowly configured | 80 | 60 | 70 | 60 | 80 | **71** | EC, CO: long record of flaws, no outside review |
 | C8 | The same Apache-2.0 contract package may be used by the AGPL app and the Apache CLI | 95 | 80 | 80 | 65 | 80 | **81** | CO: AGPL is inferred from GPLv3; not legal advice |
 | C9 | PostgreSQL alone is enough for data and jobs in the first release | 90 | 60 | 75 | 60 | 85 | **75** | CO: no load test |
@@ -309,10 +310,10 @@ Test these before we depend on them:
 
 - Whether Chrome still allows recording right after it asks for the `tabCapture` permission.
 - Adding the missing index to a 5-minute video in the browser.
-- The replay player in a sandbox on its own origin.
+- The page recording player in a sandbox on its own origin.
 - Solid boxes that follow moving fields in a video.
 - Whether R2 enforces a signed upload size.
-- The cost of page replay on a real, heavy application.
+- The cost of page recording on a real, heavy application.
 - WebM playback in Safari.
 - How our server behaves under load, and how fast it is from Indonesia.
 - Whether Coolify fetches an image again when only its tag moved.
@@ -388,8 +389,8 @@ Gaps in the research:
 ## recommendation
 
 1. **Approve the stack and the security rules above.**
-2. **Release Firefox without video at first.** QA there gets screenshots, clicks and logs, and page replay from release 2. A recording of the whole window could expose other content.
-3. **Build in this order:** report format and API → Chrome capture with masking → web app with the confirm screen → CLI → Firefox → Chrome video. That is release 1. Page replay comes in release 2.
-4. **Settle the open tests** in the first week of building, starting with Chrome recording. The replay sandbox can wait for release 2.
+2. **Release Firefox without video at first.** QA there gets page recordings, screenshots, clicks and logs. A video of the whole window could expose other content.
+3. **Build in this order:** report format and API → Chrome capture with masking → web app with the confirm screen → CLI → Firefox → Chrome video. Page recording is part of the capture and web app steps. That is release 1. Instant replay comes in release 2.
+4. **Settle the open tests** in the first week of building, starting with the page recording player and Chrome video.
 5. **Repeat the AI experiment with real bugs** before we make any public claim about it.
 6. **Get the legal check** before the hosted version opens to the public.
