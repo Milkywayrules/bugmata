@@ -26,7 +26,7 @@ const page = await fetch(`${site}/projects/x`);
 assert.match(await page.text(), /<div id="app">/);
 assert.match(
   page.headers.get("content-security-policy")!,
-  /img-src 'self' https:\/\/files\.staging\.test;/,
+  /connect-src 'self' https:\/\/files\.staging\.test\/files\/;/,
 );
 assert.ok(page.headers.get("strict-transport-security"));
 step("the web app comes with its headers");

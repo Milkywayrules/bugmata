@@ -1,74 +1,84 @@
-import type { Report } from "@usetarsee/contract/client";
+import type { LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
 import { EventList } from "@usetarsee/ui/event-list";
-import { momentAt, momentsOf } from "@usetarsee/ui/moments";
+import { clock, type Moment, momentAt, momentsOf } from "@usetarsee/ui/moments";
+import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { captureText } from "@usetarsee/ui/text";
 import { Timeline } from "@usetarsee/ui/timeline";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { assetLinkQuery, entriesQuery } from "../lib/queries.ts";
-import { When } from "./when.tsx";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { entriesQuery } from "../lib/queries.ts";
+import { Notice, Visuals } from "./asset.tsx";
 
-type Asset = Report["capture"]["assets"][number];
+interface Lists {
+  steps: Step[] | null;
+  network: NetworkRequest[] | null;
+  logs: LogEntry[] | null;
+}
 
 /** Everything in a capture, on one clock. */
 export function useRecording(report: Report) {
   const { page } = report.untrusted;
-  const lists = [page.steps, page.network, page.logs];
-  const isPart = lists.some((list) => list && list.total > list.entries.length);
+  const parts = [page.steps, page.network, page.logs];
+  const isPart = parts.some((list) => list && list.total > list.entries.length);
   const all = useQuery({ ...entriesQuery(report.capture.id), enabled: isPart });
-  const moments = useMemo(
-    () =>
-      momentsOf({
-        steps: page.steps && (all.data?.steps ?? page.steps.entries),
-        network: page.network && (all.data?.network ?? page.network.entries),
-        logs: page.logs && (all.data?.logs ?? page.logs.entries),
-      }),
-    [page, all.data],
-  );
-  const total = lists.reduce((sum, list) => sum + (list?.total ?? 0), 0);
+  const { lists, moments } = useMemo(() => {
+    const found: Lists = {
+      steps: page.steps && (all.data?.steps ?? page.steps.entries),
+      network: page.network && (all.data?.network ?? page.network.entries),
+      logs: page.logs && (all.data?.logs ?? page.logs.entries),
+    };
+    return { lists: found, moments: momentsOf(found) };
+  }, [page, all.data]);
+  const total = parts.reduce((sum, list) => sum + (list?.total ?? 0), 0);
 
   const video = useRef<HTMLVideoElement>(null);
-  const [position, setPosition] = useState<{ atMs: number; key?: string }>({ atMs: 0 });
+  const film = report.capture.assets.find(({ kind }) => kind === "video");
+  const videoStart = film?.start_ms ?? 0;
+  const [position, setPosition] = useState<{ atMs: number; key?: string }>(() => {
+    // Without a video to watch from the start, begin where it went wrong.
+    const failure = film ? undefined : moments.find(({ failed }) => failed);
+    return failure ? { atMs: failure.atMs, key: failure.key } : { atMs: 0 };
+  });
   // Where the video should be, in seconds, while it is not there on its own yet: it
   // may still load, or the person chose a moment before or after it.
   const wanted = useRef<number>(undefined);
-  const videoStart = report.capture.assets.find(({ kind }) => kind === "video")?.start_ms ?? 0;
   // Several moments can share one time, so a click has to remember which one it was.
   const selected =
     moments.find(({ key }) => key === position.key) ?? momentAt(moments, position.atMs);
 
   return {
+    lists,
     moments,
     selected,
     atMs: position.atMs,
-    recorded: lists.some(Boolean),
+    recorded: parts.some(Boolean),
     total,
     loading: isPart && all.isPending,
     failed: all.isError,
-    video,
     goTo(atMs: number, key?: string) {
       setPosition(key ? { atMs, key } : { atMs });
       wanted.current = Math.max(0, atMs - videoStart) / 1000;
       if (video.current) video.current.currentTime = wanted.current;
     },
-    /** The video plays, or somebody used its own controls. */
-    follow({ currentTime, duration, readyState }: HTMLVideoElement) {
-      if (readyState === HTMLMediaElement.HAVE_NOTHING) return;
-      if (wanted.current !== undefined) {
-        const goal = Math.min(wanted.current, duration);
-        if (Math.abs(currentTime - goal) < 0.25) return;
-        wanted.current = undefined;
-      }
-      const atMs = Math.round(videoStart + currentTime * 1000);
-      setPosition((now) => (Math.abs(now.atMs - atMs) < 250 ? now : { atMs }));
-    },
-    /** A new link starts the video again, so remember where it was. */
-    keepPlace({ currentTime }: HTMLVideoElement) {
-      wanted.current ??= currentTime;
-    },
-    restorePlace(element: HTMLVideoElement) {
-      if (wanted.current !== undefined) element.currentTime = wanted.current;
+    video: {
+      ref: video,
+      /** The video plays, or somebody used its own controls. */
+      follow({ currentTime, duration, readyState }: HTMLVideoElement) {
+        if (readyState === HTMLMediaElement.HAVE_NOTHING) return;
+        if (wanted.current !== undefined) {
+          const goal = Math.min(wanted.current, duration);
+          if (Math.abs(currentTime - goal) < 0.25) return;
+          wanted.current = undefined;
+        }
+        const atMs = Math.round(videoStart + currentTime * 1000);
+        setPosition((now) => (Math.abs(now.atMs - atMs) < 250 ? now : { atMs }));
+      },
+      /** After a new link, and after a look at a picture, which takes the video off the page. */
+      restorePlace(element: HTMLVideoElement) {
+        wanted.current ??= Math.max(0, position.atMs - videoStart) / 1000;
+        element.currentTime = wanted.current;
+      },
     },
   };
 }
@@ -77,20 +87,13 @@ type Recording = ReturnType<typeof useRecording>;
 export function Player({ report, recording }: { report: Report; recording: Recording }) {
   const { qa } = report.untrusted;
   const { assets, duration_ms } = report.capture;
-  const screenshots = assets.filter(({ kind }) => kind !== "video");
   return (
     <Card>
       <CardContent className="flex flex-col gap-5">
-        {assets.map((asset) =>
-          asset.kind === "video" ? (
-            <AssetView key={asset.id} asset={asset} name="Video" recording={recording} />
-          ) : (
-            <AssetView
-              key={asset.id}
-              asset={asset}
-              name={`Screenshot ${screenshots.indexOf(asset) + 1}`}
-            />
-          ),
+        {assets.length > 0 ? (
+          <Visuals assets={assets} label="The bug" video={recording.video} />
+        ) : (
+          <Notice>This report has no screenshot or video.</Notice>
         )}
         {recording.recorded && (
           <div data-tour="timeline">
@@ -102,104 +105,197 @@ export function Player({ report, recording }: { report: Report; recording: Recor
             />
           </div>
         )}
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="font-bold">Expected</dt>
-            <dd className="wrap-anywhere whitespace-pre-wrap">{qa.expected}</dd>
-          </div>
-          <div>
-            <dt className="font-bold">What happened</dt>
-            <dd className="wrap-anywhere whitespace-pre-wrap">{qa.actual}</dd>
-          </div>
-        </dl>
+        {recording.selected && (
+          <MomentDetails moment={recording.selected} lists={recording.lists} />
+        )}
+        <Claims qa={qa} />
       </CardContent>
     </Card>
   );
 }
 
+/** What QA expected and what they got instead. */
+export const Claims = ({ qa }: { qa: Report["untrusted"]["qa"] }) => (
+  <dl className="grid gap-4 text-base sm:grid-cols-2">
+    <Fact name="Expected">{qa.expected}</Fact>
+    <Fact name="What happened">{qa.actual}</Fact>
+  </dl>
+);
+
+export const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt className="font-bold">{name}</dt>
+    <dd className="wrap-anywhere whitespace-pre-wrap">{children}</dd>
+  </div>
+);
+
+const seconds = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+
+function stepFacts(step: Step): [string, string][] {
+  const facts: [string, string][] = [];
+  if (step.role) facts.push(["Element", step.role]);
+  if (step.nth && step.of && step.of > 1) {
+    facts.push(["Which one", `${step.nth} of ${step.of} with this name`]);
+  }
+  if (step.value) facts.push(["Value", "Hidden before it was sent"]);
+  if (step.keystrokes) facts.push(["Keys pressed", String(step.keystrokes)]);
+  if (step.until_ms) facts.push(["Took", seconds(step.until_ms - step.t_ms)]);
+  return facts;
+}
+
+const headerLines = (headers: Record<string, string> | undefined) =>
+  Object.entries(headers ?? {})
+    .map(([name, value]) => `${name}: ${value}`)
+    .join("\n");
+
+function requestFacts(request: NetworkRequest): [string, string][] {
+  return [
+    ["Started", clock(request.start_ms)],
+    [
+      "Took",
+      request.end_ms === undefined
+        ? "It never finished"
+        : seconds(request.end_ms - request.start_ms),
+    ],
+  ];
+}
+
+/** What a fixer needs to know about one moment, beyond the line in the list. */
+function MomentDetails({ moment, lists }: { moment: Moment; lists: Lists }) {
+  const id = moment.key.slice(moment.key.indexOf("-") + 1);
+  let facts: [string, string][] = [];
+  let blocks: [string, string][] = [];
+  if (moment.kind === "step") {
+    const step = lists.steps?.[Number(id)];
+    if (step) facts = stepFacts(step);
+  } else if (moment.kind === "request") {
+    const request = lists.network?.find((each) => String(each.id) === id);
+    if (request) {
+      facts = requestFacts(request);
+      blocks = [
+        ["Request headers", headerLines(request.request_headers)],
+        ["Response headers", headerLines(request.response_headers)],
+      ];
+    }
+  } else {
+    const entry = lists.logs?.[Number(id)];
+    if (entry) {
+      facts = [["Kind", entry.kind === "exception" ? "Uncaught error" : entry.kind]];
+      if (entry.truncated) facts.push(["Length", "This text was longer and is cut"]);
+      blocks = [["Stack", entry.stack ?? ""]];
+    }
+  }
+  return (
+    <section aria-label="Selected event" className="bg-muted space-y-3 rounded-lg p-4">
+      <p className="font-bold wrap-anywhere">
+        <span className="mr-3 font-mono font-normal">{clock(moment.atMs)}</span>
+        {moment.text}
+      </p>
+      {facts.length > 0 && (
+        <dl className="flex flex-wrap gap-x-6 gap-y-1">
+          {facts.map(([name, value]) => (
+            <div key={name} className="flex gap-2">
+              <dt className="text-muted-foreground">{name}</dt>
+              <dd className="wrap-anywhere">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {blocks.map(
+        ([name, text]) =>
+          text && (
+            <div key={name}>
+              <p className="text-muted-foreground">{name}</p>
+              <pre className="font-mono text-sm wrap-anywhere whitespace-pre-wrap">{text}</pre>
+            </div>
+          ),
+      )}
+    </section>
+  );
+}
+
+const FILTERS = {
+  all: { label: "Everything", fits: () => true },
+  failed: { label: "Errors", fits: (moment: Moment) => moment.failed },
+  step: { label: "Actions", fits: (moment: Moment) => moment.kind === "step" },
+  request: { label: "Requests", fits: (moment: Moment) => moment.kind === "request" },
+  log: { label: "Console", fits: (moment: Moment) => moment.kind === "log" },
+};
+type Filter = keyof typeof FILTERS;
+
 export function Events({ recording }: { recording: Recording }) {
-  const { moments, total, recorded, loading, failed, selected } = recording;
+  const { moments, recorded, loading, failed, selected } = recording;
+  const [filter, setFilter] = useState<Filter>("all");
+  const shown = useMemo(() => moments.filter(FILTERS[filter].fits), [moments, filter]);
   const list = useRef<HTMLOListElement>(null);
-  const at = selected ? moments.indexOf(selected) : -1;
-  // Scrolls the list alone. scrollIntoView would move the page too.
+
+  const selectedKey = selected?.key;
+  // Keeps the current line in view while a video plays, without moving the page.
   useEffect(() => {
-    const row = list.current?.children[at]?.getBoundingClientRect();
-    if (!list.current || !row) return;
+    const line = list.current?.querySelector<HTMLElement>("[aria-current]");
+    if (!list.current || !line || !selectedKey || shown.length === 0) return;
     const box = list.current.getBoundingClientRect();
-    if (row.top < box.top) list.current.scrollTop += row.top - box.top;
-    else if (row.bottom > box.bottom) list.current.scrollTop += row.bottom - box.bottom;
-  }, [at]);
+    const { top, bottom } = line.getBoundingClientRect();
+    if (top < box.top) list.current.scrollTop -= box.top - top;
+    else if (bottom > box.bottom) list.current.scrollTop += bottom - box.bottom;
+  }, [selectedKey, shown]);
+
   return (
     <Card data-tour="events" className="gap-3 pb-0">
       <CardHeader>
         <CardTitle level={2}>Events</CardTitle>
+        {moments.length > 0 && (
+          <CardAction>
+            <NativeSelect
+              size="sm"
+              aria-label="Show"
+              value={filter}
+              onChange={(event) => setFilter(event.target.value as Filter)}
+            >
+              {Object.entries(FILTERS).map(([value, { label, fits }]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label} ({moments.filter(fits).length})
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </CardAction>
+        )}
       </CardHeader>
-      {moments.length === 0 ? (
+      {shown.length === 0 ? (
         <CardContent className="pb-6">
-          {recorded ? "Nothing happened in this recording." : `${captureText.notRecorded}.`}
+          {!recorded
+            ? `${captureText.notRecorded}. QA sent only a screenshot.`
+            : moments.length === 0
+              ? "Nothing happened in this recording."
+              : "This recording has none of these."}
         </CardContent>
       ) : (
         <EventList
           ref={list}
-          className="max-h-[36rem] overflow-y-auto"
-          moments={moments}
+          className="max-h-[28rem] overflow-y-auto"
+          moments={shown}
           selected={selected?.key}
           onSelect={(moment) => recording.goTo(moment.atMs, moment.key)}
         />
       )}
       {(loading || failed) && (
         <CardContent className="text-muted-foreground pb-4 text-sm">
-          <output>
-            {loading
-              ? `Loading the rest. This is ${moments.length} of ${total}.`
-              : `The rest did not load. This is ${moments.length} of ${total}, and some in between are missing.`}
-          </output>
+          <Unfinished recording={recording} />
         </CardContent>
       )}
     </Card>
   );
 }
 
-function AssetView({
-  asset,
-  name,
-  recording,
-}: {
-  asset: Asset;
-  name: string;
-  recording?: Recording;
-}) {
-  const link = useQuery({ ...assetLinkQuery(asset.id), enabled: asset.state === "ready" });
-  if (asset.gone) {
-    return (
-      <p>
-        {name} is gone since <When at={asset.gone.since} />.
-      </p>
-    );
-  }
-  if (asset.state !== "ready") return <p>{name} is still being uploaded.</p>;
-  if (link.isError) return <p role="alert">{name} could not load.</p>;
-  if (!link.data) return <p>{name} is loading.</p>;
-  return recording ? (
-    // A recording of a bug has no captions that we could show. The event list is its text form.
-    // oxlint-disable-next-line jsx-a11y/media-has-caption
-    <video
-      ref={recording.video}
-      src={link.data.url}
-      controls
-      preload="metadata"
-      aria-label={name}
-      className="w-full rounded-lg border"
-      onError={(event) => {
-        // The link has run out. Get a new one, and go on from the same moment.
-        if (Date.parse(link.data.expires_at) > Date.now()) return;
-        recording.keepPlace(event.currentTarget);
-        void link.refetch();
-      }}
-      onLoadedMetadata={(event) => recording.restorePlace(event.currentTarget)}
-      onTimeUpdate={(event) => recording.follow(event.currentTarget)}
-    />
-  ) : (
-    <img src={link.data.url} alt={name} className="rounded-lg border" />
+/** Says that the list is not whole, so that nobody takes a gap for an answer. */
+export function Unfinished({ recording }: { recording: Recording }) {
+  const { moments, total, loading, failed } = recording;
+  if (!loading && !failed) return null;
+  return (
+    <output>
+      {loading
+        ? `Loading the rest. This is ${moments.length} of ${total}.`
+        : `The rest did not load. This is ${moments.length} of ${total}, and some in between are missing.`}
+    </output>
   );
 }
