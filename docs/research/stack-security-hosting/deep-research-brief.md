@@ -10,7 +10,7 @@ Settings: `standard-research` · `public-extended` sources · English, Indonesia
 
 ## answer
 
-Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. From the moment QA presses Start, record **events and the page's changes** (a page recording), and video only when QA asks for it. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
+Build one TypeScript monorepo with a static web app, a separate API, a background worker, a browser extension and a CLI. Use PostgreSQL for both data and jobs. Run everything on Bun. Record **events** from the moment QA presses Start, and video only when QA asks for it. Mask secrets in the page before anything is stored or sent. Give the person or AI who fixes the bug the same small, clearly labelled report.
 
 ```mermaid
 flowchart LR
@@ -41,8 +41,8 @@ flowchart LR
 
 | Layer | Pick | Next best | What would change it |
 | --- | --- | --- | --- |
-| Repository | pnpm workspaces, no task runner | Turborepo | CI takes more than about 5 minutes |
-| Runtime and language | Node 26, TypeScript 7.1 | Node 24, TypeScript 6 | A needed tool does not support them |
+| Repository | Bun workspaces, no task runner | Turborepo | CI takes more than about 5 minutes |
+| Runtime and language | Bun 1.4.5, TypeScript 7.1 | Node 26 | A crash, leak or missing Node feature that we can't work around |
 | API | Hono 4.13, OpenAPI from Zod, generated client | Fastify | We move to Hono 5 after it has settled |
 | Web app | Vite 8, React 19, TanStack Router | React Router | Public pages that need server rendering |
 | Interface | shadcn/ui on Base UI, Tailwind CSS 4, Storybook 10 | Storybook 11 | It has settled |
@@ -50,8 +50,8 @@ flowchart LR
 | Database | PostgreSQL 18, Drizzle 0.45 in its SQL style | Kysely | Drizzle 1.0 is too costly to adopt |
 | Jobs | pg-boss, no Redis | graphile-worker | Far more jobs than we expect |
 | Sign-in | Better Auth, email code only | A small service of our own | New serious flaws in the parts we use |
-| CLI | TypeScript on npm | A single binary | Many users without Node |
-| Tests | Vitest, Playwright, axe | | |
+| CLI | TypeScript on npm, built with Bun, runs on Node or Bun | A single binary | Many users without Node |
+| Tests | `bun test`, Playwright, axe | Vitest | A needed test tool does not work with it |
 | Checks | Oxlint and Oxfmt | Biome | We want a single tool |
 
 **Not used:** Redis, Next.js, NestJS, GraphQL, tRPC as the public API, Prisma, MinIO, Kubernetes, `chrome.debugger`, and MCP in the first release.
@@ -61,9 +61,14 @@ flowchart LR
 ### Stack
 
 - **We ran the main server parts together. Tested:** Hono, `@hono/zod-openapi`, Zod, the Orval client, Drizzle, pg-boss and Better Auth on Node 26 and PostgreSQL 18, type-checked with TypeScript 7.1. The same code ran on Hono 4.13 and Hono 5.
+- **The owner chose Bun, and it passed every check we ran. Tested on Bun 1.4.5 and 1.5.0:** the API, row security, jobs and sign-in gave the same results as on Node. The web app, Storybook and both extension builds worked, and so did Playwright and a small CLI. A server image stopped cleanly.
+- **Bun used less memory. Tested:** 20 clients read one report through the API for 40 seconds, once per runtime. Node 26 answered 2,872 requests a second and grew to 285 MB. Bun 1.4.5 answered 3,213 and stayed near 130 MB. This is one short run on one machine, not a benchmark.
+- **We pin Bun 1.4.5.** Version 1.5.0 came out five days before our test [S59]. Bun has been written in Rust only since version 1.4, from August 2026 [S60], and its maker says that all 19 known regressions are fixed [S61].
+- **The risks of Bun:** it has no stated support policy [S62], had three advisories rated high in October 2026 [S63] and is not fully compatible with Node [S60]. So we use Bun's own functions only where the server starts. Everything else stays standard code, which keeps a move to Node small. We have not run it for days, or under heavy load.
+- **The CLI does not require Bun.** Bun builds it into one JavaScript file, which ran on Node 22 and on Bun. A single binary also worked on Linux, but took about 160 MB.
 - **We still start on Hono 4.13.** Version 5 was 15 days old on the research date and sits in front of every request. The test shows that a later move should be small.
 - **The interface parts work together. Tested:** shadcn's Base UI components built with Vite 8 and TypeScript 7.1, and ran in Storybook 10. A dialog opened, closed and returned focus by keyboard. Base UI is now shadcn's default [S47].
-- **Node 22, the version in our cloud containers, reaches its end on 2027-04-30.** Node 26 is supported until 2029-04-30 [S46].
+- **Node stays the fallback.** Node 26 is supported until 2029-04-30 [S46].
 - **TypeScript 7.0 shipped without a compiler API [S48]**, which blocks `typescript-eslint`. We avoid that tool, so it does not affect us.
 - **pg-boss creates a job inside the same database transaction as the data [S49].** A report and its expiry job then exist together or not at all. We would need Redis only for loads far above ours.
 - **PostgreSQL 18 changed where its Docker image keeps data [S50].** A volume on the old path can lose data on redeploy, so the deployment guide must name the new one.
@@ -95,7 +100,7 @@ This is not legal advice.
 
 ```mermaid
 flowchart TB
-  P[Page under test] --> M[Page script<br/>console, errors, requests,<br/>clicks, page changes]
+  P[Page under test] --> M[Page script<br/>console, errors, requests,<br/>clicks]
   M -- masked here --> B[Extension background]
   B --> R[(Kept on the device<br/>from Start until Submit)]
   R --> V{QA reviews<br/>and presses Submit}
@@ -108,15 +113,16 @@ flowchart TB
 | Data | Chrome | Firefox |
 | --- | --- | --- |
 | Clicks, console, errors, requests | ✅ Tested in Chromium | ✅ Tested in release 162 |
-| Page recording | ✅ Capture tested in Chromium; playing it back is not tested | ✅ Capture tested in release 162; playing it back is not tested |
+| Page recording (not in release 1) | Capture tested in Chromium; playing it back is not tested | Capture tested in release 162; playing it back is not tested |
 | Screenshot | ✅ | ✅ |
 | Video of one tab | ✅ after a click on the extension [S5] | ❌ no tab capture [S6]; tab choice only in Nightly [S7] |
 | Video of a window or screen | ✅ | ⚠️ without sound [S8], and other content may be visible |
 | Video format | WebM, or MP4 in newer versions | WebM with VP8 only (tested) |
 
 - **One codebase worked in both browsers. Tested:** the same WXT project captured steps, requests, an uncaught error and page changes in Chromium and in Firefox 162. The Chromium test page had a content security policy that blocked other sources.
-- **Two features use the same recorder.** A *page recording* starts when QA presses Start. We propose it for release 1 in both browsers, because Firefox has no safe video and the confirm screen needs to show movement. *Instant replay* keeps the last moments before a bug at all times. It stays in release 2, as [already accepted](../../decisions/2026-12-23-position-and-first-release.md#release-1).
-- **The cost of page recording in release 1** is an isolated player, which has not been built or tested. Without page recording, Firefox QA would have screenshots, clicks and logs only.
+- **Firefox records a window in release 1, by the owner's choice.** QA puts the page under test in its own window. **Tested:** Firefox 162 recorded 6 seconds of a shared screen as playable WebM, without sound. Choosing a single window in Firefox's own dialog was not tested. Firefox also did not tell the page whether a window or the whole screen was shared. So the extension must ask QA to pick one window, and show the video before upload.
+- **Page recording is not in release 1, by the owner's choice.** It stores the page's changes from the moment QA presses Start. *Instant replay* uses the same recorder and keeps the last moments before a bug at all times. It stays in release 2, as [already accepted](../../decisions/2026-12-23-position-and-first-release.md#release-1).
+- **Both need an isolated player**, which has not been built or tested. The parts of this brief about playing a page recording apply once we add one of them.
 - **Jam works the same way:** its instant replay is a recording of page changes, not video [S12].
 - **We avoid `chrome.debugger`.** It would see more, but it cannot be an optional permission [S3], and Chrome shows a warning bar that users can close only by ending the session [S4]. The report lists what we could not see.
 - **Permission is asked per site.** `tabCapture` alone already warns about access to all websites [S2], so we ask for it at the first recording.
@@ -144,7 +150,7 @@ flowchart LR
 | A report that instructs the AI | See below |
 | Harmful code in a page recording | The player runs in a sandbox without page scripts, on its own origin [S28]. rrweb's canvas replay stays off, because it led to a flaw in OpenPanel [S27] |
 | Reading another workspace's report | One permission check for every object, and PostgreSQL row security behind it. The app must not connect as a superuser or an owner, because they bypass it [S35] |
-| A hijacked extension or package | Signed uploads to the Chrome store [S39]. Delay for new package versions and blocked install scripts [S38]. 42 TanStack packages were compromised in May 2026 [S37], and we plan to use that family |
+| A hijacked extension or package | Signed uploads to the Chrome store [S39]. Delay for new package versions and blocked install scripts, as in pnpm [S38]. Bun has both too. **Tested:** its three-day delay blocked a newer Hono. 42 TanStack packages were compromised in May 2026 [S37], and we plan to use that family |
 | Leaked share links | Private by default. Links are random, stored as a hash, expire and can be revoked |
 
 The OWASP Top 10:2025 [S36] and ASVS level 2 for sign-in, access control, files and data protection are the checklist.
@@ -258,7 +264,7 @@ The sum is (stored GB − 10 free GB) × $0.0185.
 
 ### Developing only in cloud sessions
 
-**Tested:** Node 26, PostgreSQL 18 in Docker, Chromium with our extension, Firefox release in Docker, Storybook and all builds run in the cloud container. One host is blocked: `ui.shadcn.com`, which the shadcn command needs. We used shadcn's public repository instead, and allowing the host is easier.
+**Tested:** Bun, Node 26, PostgreSQL 18 in Docker, Chromium with our extension, Firefox release in Docker, Storybook and all builds run in the cloud container. One host is blocked: `ui.shadcn.com`, which the shadcn command needs. We used shadcn's public repository instead, and allowing the host is easier.
 
 ### Law
 
@@ -385,12 +391,17 @@ Gaps in the research:
 - [S56] "Supported currencies, Paddle." [Online]. Available: <https://developer.paddle.com/concepts/sell/supported-currencies.md>. Accessed: 2026-12-23.
 - [S57] "Create subscription, Midtrans." [Online]. Available: <https://docs.midtrans.com/reference/create-subscription>. Accessed: 2026-12-23.
 - [S58] "Accepted countries, Dodo Payments." [Online]. Available: <https://docs.dodopayments.com/miscellaneous/accepted-countries-and-territories.md>. Accessed: 2026-12-23.
+- [S59] "Bun 1.5." [Online]. Available: <https://bun.com/blog/bun-v1.5.md>. Accessed: 2026-12-23.
+- [S60] "Bun 1.4." [Online]. Available: <https://bun.com/blog/bun-v1.4>. Accessed: 2026-12-23.
+- [S61] "Bun in Rust." [Online]. Available: <https://bun.com/blog/bun-in-rust.md>. Accessed: 2026-12-23.
+- [S62] "Bun support status." [Online]. Available: <https://endoflife.date/bun>. Accessed: 2026-12-23.
+- [S63] "Bun security advisories." [Online]. Available: <https://github.com/oven-sh/bun/security>. Accessed: 2026-12-23.
 
 ## recommendation
 
 1. **Approve the stack and the security rules above.**
-2. **Release Firefox without video at first.** QA there gets page recordings, screenshots, clicks and logs. A video of the whole window could expose other content.
-3. **Build in this order:** report format and API → Chrome capture with masking → web app with the confirm screen → CLI → Firefox → Chrome video. Page recording is part of the capture and web app steps. That is release 1. Instant replay comes in release 2.
-4. **Settle the open tests** in the first week of building, starting with the page recording player and Chrome video.
+2. **Record a window in Firefox**, with a clear warning and a look at the video before upload. We had recommended page recording instead; the owner chose the window.
+3. **Build in this order:** report format and API → Chrome capture with masking → web app with the confirm screen → CLI → Firefox → video in both browsers. That is release 1. Instant replay comes in release 2.
+4. **Settle the open tests** in the first week of building, starting with video in both browsers.
 5. **Repeat the AI experiment with real bugs** before we make any public claim about it.
 6. **Get the legal check** before the hosted version opens to the public.
