@@ -14,13 +14,18 @@ export const STATUS = "report-status";
 /** Where the focus goes when a pressed button goes away. */
 export const findStatus = () => document.getElementById(STATUS);
 
-export const namesIn = (people: readonly Person[], meId?: string) => (id: string) =>
-  // First, because someone else could call themselves "you".
-  id === meId ? "you" : people.find((person) => person.id === id)?.name || "someone without a name";
+/** Gives the name of a person, with a capital where our own words start a sentence. */
+export type NameOf = (id: string, starts?: boolean) => string;
 
-/** Our own words get a capital at the start of a sentence. A person's name stays as they write it. */
-export const atStart = (name: string) =>
-  name === "you" ? "You" : name === "someone without a name" ? "Someone without a name" : name;
+export const namesIn =
+  (people: readonly Person[], meId?: string): NameOf =>
+  (id, starts = false) => {
+    if (id === meId) return starts ? "You" : "you";
+    const name = people.find((person) => person.id === id)?.name;
+    if (!name) return starts ? "Someone without a name" : "someone without a name";
+    // Nobody may pass for the person who is looking.
+    return /^\s*you\s*$/i.test(name) ? `“${name}”` : name;
+  };
 
 /**
  * One report. The sample uses it too, so it draws only what it is given, and
@@ -115,7 +120,7 @@ export function ReportView({
                   report.previous_fixer &&
                   !report.assignee &&
                   !report.blocked && (
-                    <p>{fixText.previousFixer(atStart(nameOf(report.previous_fixer)))}</p>
+                    <p>{fixText.previousFixer(nameOf(report.previous_fixer, true))}</p>
                   )}
                 {fixActions}
               </CardContent>
@@ -128,7 +133,7 @@ export function ReportView({
             <CardContent className="space-y-3">
               {proposal && (
                 <p className="wrap-anywhere">
-                  {atStart(nameOf(proposal.by))} asked to close this report.{" "}
+                  {nameOf(proposal.by, true)} asked to close this report.{" "}
                   {closeReasonText[proposal.reason]}: {proposal.note}
                 </p>
               )}
@@ -205,33 +210,32 @@ const PARTS: Record<Missing["what"], string> = {
 const WHY: Record<Missing["why"], string> = {
   never_collected: "Never collected",
   not_recorded: "Not recorded",
-  removed_by_qa: "Removed by QA",
+  removed_by_qa: "Removed before it was sent",
   expired: "Expired",
   never_arrived: "The upload did not finish",
   deleted: "Deleted",
 };
 
+/** What a capture does not have, one line for each reason. */
+export const gapsIn = (missing: readonly Missing[]) =>
+  Object.entries(WHY).flatMap(([why, title]) => {
+    const parts = missing
+      .filter((item) => item.why === why)
+      .map(
+        ({ what, count, since }) =>
+          PARTS[what] +
+          (count === undefined ? "" : ` (${count})`) +
+          (since ? ` since ${formatWhen(since)}` : ""),
+      );
+    return parts.length === 0 ? [] : [`${title}: ${parts.join(", ")}`];
+  });
+export const missingFrames = (frames: readonly string[]) =>
+  frames.length === 0 ? [] : [`Frames that are missing: ${frames.join(", ")}`];
+
 function Details({ data }: { data: Report }) {
   const { environment, redactions, missing } = data;
   const { page } = data.untrusted;
-  const gaps = Object.entries(WHY).flatMap(([why, title]) => {
-    const parts = missing.filter((item) => item.why === why);
-    return parts.length === 0
-      ? []
-      : [
-          `${title}: ${parts
-            .map(
-              ({ what, count, since }) =>
-                PARTS[what] +
-                (count === undefined ? "" : ` (${count})`) +
-                (since ? ` since ${formatWhen(since)}` : ""),
-            )
-            .join(", ")}`,
-        ];
-  });
-  if (page.missing_frames.length > 0) {
-    gaps.push(`Frames that are missing: ${page.missing_frames.join(", ")}`);
-  }
+  const gaps = [...gapsIn(missing), ...missingFrames(page.missing_frames)];
   const hidden = redactions.inputs + redactions.urls + redactions.secrets_in_text;
   return (
     <Card>
@@ -277,11 +281,11 @@ export const Verdict = ({
   nameOf,
 }: {
   verdict: NonNullable<Attempt["verdict"]>;
-  nameOf: (id: string) => string;
+  nameOf: NameOf;
 }) => (
   <p className="wrap-anywhere">
     <strong>
-      {atStart(nameOf(verdict.by))} {VERDICT[verdict.result]}
+      {nameOf(verdict.by, true)} {VERDICT[verdict.result]}
     </strong>
     {verdict.note && `: ${verdict.note}`}
   </p>
@@ -293,7 +297,7 @@ function Attempts({
   reportId,
 }: {
   attempts: readonly Attempt[];
-  nameOf: (id: string) => string;
+  nameOf: NameOf;
   reportId: string | undefined;
 }) {
   return (

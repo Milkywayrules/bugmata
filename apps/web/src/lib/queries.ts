@@ -9,6 +9,7 @@ import {
   listNetwork,
   listReports,
   listSteps,
+  type Report,
   type ReportStatus,
 } from "@usetarsee/contract/client";
 import {
@@ -18,6 +19,7 @@ import {
   QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
 
 let sessionEnded = () => {};
 /** Says what to do when the server no longer knows who is asking. */
@@ -72,6 +74,20 @@ export const reportQuery = (reportId: string) =>
     queryKey: ["report", reportId],
     queryFn: ({ signal }) => getReport(reportId, undefined, { signal }),
   });
+
+/**
+ * Loads a report for its pages. The id comes from a link that anyone can write, and
+ * the text around a real id could end up in an address or a copied command.
+ */
+export async function openReport(client: QueryClient, reportId: string): Promise<Report> {
+  if (!/^[\w-]{1,64}$/.test(reportId)) throw notFound();
+  try {
+    return await client.fetchQuery(reportQuery(reportId));
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "not_found") throw notFound();
+    throw error;
+  }
+}
 
 /** The same report, with the lists of another capture in it. */
 export const captureQuery = (reportId: string, captureId: string) =>

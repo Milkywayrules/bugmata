@@ -4,10 +4,11 @@ import {
   ApiError,
   type CaptureInfo,
   type Evidence,
+  getReport,
   type Report,
 } from "@usetarsee/contract/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import { Card, CardContent } from "@usetarsee/ui/card";
@@ -21,18 +22,13 @@ import { type ReactNode, useId, useState } from "react";
 import { Claims } from "../../components/recording.tsx";
 import { findStatus } from "../../components/report-view.tsx";
 import { formatWhen } from "../../components/when.tsx";
-import { reportQuery } from "../../lib/queries.ts";
-import { ACCEPTED, uploadFiles } from "../../lib/upload.ts";
+import { openReport, reportQuery } from "../../lib/queries.ts";
+import { ACCEPTED, checkFiles, uploadFiles } from "../../lib/upload.ts";
 
 export const Route = createFileRoute("/_app/reports/$reportId_/hand-over")({
   loader: async ({ context, params }) => {
-    try {
-      const { report } = await context.queryClient.fetchQuery(reportQuery(params.reportId));
-      return { number: report.number };
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "not_found") throw notFound();
-      throw error;
-    }
+    const { report } = await openReport(context.queryClient, params.reportId);
+    return { number: report.number };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Hand over #${loaderData.number} · usetarsee` : "usetarsee" }],
@@ -53,7 +49,9 @@ function HandOverPage() {
   const { data } = useSuspenseQuery(reportQuery(reportId));
   const { report, untrusted } = data;
   // Someone else may take the report away meanwhile. The form stays, so that no text is lost.
-  const [mayStart] = useState(() => report.possible_actions.includes("hand_over"));
+  const mayHandOver = report.possible_actions.includes("hand_over");
+  const [started, setStarted] = useState(mayHandOver);
+  if (mayHandOver && !started) setStarted(true);
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <header className="space-y-3">
@@ -65,7 +63,7 @@ function HandOverPage() {
           <span className="text-muted-foreground">#{report.number}</span> {untrusted.qa.title}
         </p>
       </header>
-      {mayStart ? (
+      {started ? (
         <>
           <Claims qa={untrusted.qa} />
           <HandOverForm key={reportId} data={data} />
@@ -75,6 +73,18 @@ function HandOverPage() {
       )}
     </div>
   );
+}
+
+const FIELDS = {
+  note: "What did you change?",
+  test_url: "Place to try it",
+  pull_request_url: "Pull request",
+  commit: "Commit",
+};
+/** The form has two addresses, so the server's "Invalid URL" alone does not help. */
+function fieldName(path: string): string {
+  const field = Object.entries(FIELDS).find(([name]) => path.endsWith(name));
+  return field ? `${field[1]}: ` : "";
 }
 
 const TITLES: Record<Side, string> = { before: confirmText.before, after: confirmText.after };
@@ -88,16 +98,24 @@ function HandOverForm({ data }: { data: Report }) {
   const [testUrl, setTestUrl] = useState("");
   const [pullRequest, setPullRequest] = useState("");
   const [commit, setCommit] = useState("");
+  const { me } = Route.useRouteContext();
+  const [attemptsAtStart] = useState(data.untrusted.attempts.length);
   const capturesFor = (side: Side) =>
     data.other_captures
       .filter(({ role, assets }) => role === side && assets.every(({ state }) => state === "ready"))
       .toReversed();
+  /** The attempt that showed this recording as its result. It says nothing about a newer fix. */
+  const shownBy = (captureId: string) =>
+    data.untrusted.attempts.find(
+      ({ handover: { after } }) => after.kind === "capture" && after.capture_id === captureId,
+    )?.number;
   const start = (side: Side): Proof => {
-    const newest = capturesFor(side)[0];
+    const captures = capturesFor(side);
+    const fresh = captures.find(({ id: each }) => shownBy(each) === undefined);
     return {
-      kind: newest ? "capture" : "files",
+      kind: fresh ? "capture" : "files",
       files: [],
-      captureId: newest?.id ?? "",
+      captureId: (fresh ?? captures[0])?.id ?? "",
       reason: "",
     };
   };
@@ -108,16 +126,20 @@ function HandOverForm({ data }: { data: Report }) {
       if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
         throw new Error("Add a place to try it, a pull request or a commit.");
       }
+      for (const side of ["before", "after"] as const) {
+        const { kind, files } = proofs[side];
+        if (kind !== "files") continue;
+        if (files.length === 0) {
+          throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
+        }
+        // Both sides, before anything is sent.
+        // oxlint-disable-next-line no-await-in-loop
+        await checkFiles(files);
+      }
       const evidenceOf = async (side: Side): Promise<Evidence> => {
         const { kind, files, captureId, reason } = proofs[side];
         if (kind === "none") return { kind, reason };
         if (kind === "capture") return { kind, capture_id: captureId };
-        if (files.length === 0) {
-          throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
-        }
-        if (files.length > MAX_FILES) {
-          throw new Error(`${TITLES[side]}: at most ${MAX_FILES} files fit.`);
-        }
         return { kind, file_ids: await uploadFiles(reportId, files) };
       };
       const before = await evidenceOf("before");
@@ -132,6 +154,13 @@ function HandOverForm({ data }: { data: Report }) {
           before,
           after,
         },
+      }).catch(async (error: unknown) => {
+        // The answer can get lost after the server took the fix, and a second try is then refused.
+        const now = await getReport(reportId).catch(() => undefined);
+        const latest = now?.untrusted.attempts.at(-1);
+        const isMine =
+          latest?.fixer.member === me.person.id && latest.handover.note === note.trim();
+        if (!latest || !isMine || latest.number <= attemptsAtStart) throw error;
       });
     },
     onSettled: () =>
@@ -222,6 +251,7 @@ function HandOverForm({ data }: { data: Report }) {
               : "Show the same steps with your fix."
           }
           captures={capturesFor(side)}
+          shownBy={shownBy}
           proof={proofs[side]}
           onChange={(change) =>
             setProofs((now) => ({ ...now, [side]: { ...now[side], ...change } }))
@@ -235,7 +265,12 @@ function HandOverForm({ data }: { data: Report }) {
           <AlertDescription>
             <p>{send.error.message}</p>
             {send.error instanceof ApiError &&
-              send.error.fields.map(({ path, message }) => <p key={path}>{message}</p>)}
+              send.error.fields.map(({ path, message }) => (
+                <p key={path}>
+                  {fieldName(path)}
+                  {message}
+                </p>
+              ))}
           </AlertDescription>
         </Alert>
       )}
@@ -250,12 +285,14 @@ function ProofFields({
   title,
   help,
   captures,
+  shownBy,
   proof,
   onChange,
 }: {
   title: string;
   help: string;
   captures: CaptureInfo[];
+  shownBy: (captureId: string) => number | undefined;
   proof: Proof;
   onChange: (change: Partial<Proof>) => void;
 }) {
@@ -294,6 +331,8 @@ function ProofFields({
                 {captures.map((capture) => (
                   <NativeSelectOption key={capture.id} value={capture.id}>
                     {formatWhen(capture.captured_at)}
+                    {shownBy(capture.id) !== undefined &&
+                      `, shown for attempt ${shownBy(capture.id)}`}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
@@ -313,7 +352,8 @@ function ProofFields({
               />
               <FieldDescription id={`${id}-files-help`}>
                 PNG, JPEG, WebP, MP4 or WebM, up to {MAX_FILES}. We don't clean these files, so look
-                for passwords and private data first.
+                for passwords and private data first. A photo can also hold the place where it was
+                taken.
               </FieldDescription>
               {proof.files.length > 0 && (
                 <ul className="list-disc pl-5 wrap-anywhere">

@@ -1,11 +1,22 @@
-import { MAX_SCREENSHOT_BYTES, MAX_VIDEO_BYTES, mediaTypeOf } from "@usetarsee/contract";
-import { addFiles, completeAsset, type NewFile } from "@usetarsee/contract/client";
+import { MAX_FILES, MAX_SCREENSHOT_BYTES, MAX_VIDEO_BYTES, mediaTypeOf } from "@usetarsee/contract";
+import {
+  addFiles,
+  ApiError,
+  completeAsset,
+  type NewFile,
+  type Upload,
+} from "@usetarsee/contract/client";
 
 /** For the file dialog. The server checks the content of each file. */
 export const ACCEPTED = "image/png,image/jpeg,image/webp,video/mp4,video/webm";
 
-// A second try after an error must not send the same files again.
-const sent = new WeakMap<File, { reportId: string; id: string }>();
+interface Sending {
+  reportId: string;
+  upload: Upload;
+  step: "send" | "complete" | "done";
+}
+// How far each file got. A second try goes on from there, and sends nothing twice.
+const known = new WeakMap<File, Sending>();
 
 async function describe(file: File): Promise<NewFile> {
   const type = mediaTypeOf(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
@@ -22,35 +33,61 @@ async function describe(file: File): Promise<NewFile> {
     : { kind: "screenshot", media_type: type, bytes: file.size };
 }
 
+/** Refuses files that the server would refuse. Call it for all files before the first is sent. */
+export async function checkFiles(files: readonly File[]): Promise<void> {
+  if (files.length > MAX_FILES) throw new Error(`At most ${MAX_FILES} files fit.`);
+  await Promise.all(files.map(describe));
+}
+
+async function send(file: File, sending: Sending) {
+  const { upload } = sending;
+  if (sending.step === "send") {
+    const answer = await fetch(upload.url, {
+      method: upload.method,
+      headers: upload.headers,
+      body: file,
+      credentials: "omit",
+    }).catch(() => undefined);
+    // 412 says that it is already there.
+    if (!answer?.ok && answer?.status !== 412) {
+      // The storage said no, for example because the address is too old. Ask for a new one.
+      if (answer && answer.status < 500) known.delete(file);
+      throw new Error(`“${file.name}” could not be sent. Check your connection and try again.`);
+    }
+    sending.step = "complete";
+  }
+  if (sending.step === "complete") {
+    try {
+      await completeAsset(upload.asset_id);
+    } catch (error) {
+      if (error instanceof ApiError && error.code === "upload_incomplete") known.delete(file);
+      throw error;
+    }
+    sending.step = "done";
+  }
+}
+
 /** Attaches files to a report, and gives back their ids in the same order. */
 export async function uploadFiles(reportId: string, files: readonly File[]): Promise<string[]> {
-  const waiting = files.filter((file) => sent.get(file)?.reportId !== reportId);
-  if (waiting.length > 0) {
-    // All of them first, so that a wrong one stops the rest before anything is sent.
-    const described = await Promise.all(waiting.map(describe));
+  const fresh = files.filter((file) => known.get(file)?.reportId !== reportId);
+  if (fresh.length > 0) {
+    const described = await Promise.all(fresh.map(describe));
     const { uploads } = await addFiles(reportId, { files: described });
-    await Promise.all(
-      uploads.map(async ({ index, asset_id, url, method, headers }) => {
-        const file = waiting[index];
-        if (!file) throw new Error("The server asked for a file that is not here.");
-        const answer = await fetch(url, {
-          method,
-          headers,
-          body: file,
-          credentials: "omit",
-        }).catch(() => undefined);
-        // 412 says that it is already there.
-        if (!answer || (!answer.ok && answer.status !== 412)) {
-          throw new Error(`“${file.name}” could not be sent. Check your connection and try again.`);
-        }
-        await completeAsset(asset_id);
-        sent.set(file, { reportId, id: asset_id });
-      }),
-    );
+    for (const upload of uploads) {
+      const file = fresh[upload.index];
+      if (file) known.set(file, { reportId, upload, step: "send" });
+    }
   }
-  return files.map((file) => {
-    const id = sent.get(file)?.id;
-    if (!id) throw new Error(`“${file.name}” did not arrive. Try again.`);
-    return id;
+  const sendings = files.map((file) => {
+    const sending = known.get(file);
+    if (!sending) throw new Error(`“${file.name}” was not accepted. Try again.`);
+    return sending;
   });
+  // Waits for all of them, because a second try must not overtake a file that is still on its way.
+  const results = await Promise.allSettled(
+    sendings.map((sending, at) => send(files[at]!, sending)),
+  );
+  const failed = results.find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
+  return sendings.map(({ upload }) => upload.asset_id);
 }

@@ -54,7 +54,9 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   const { report } = await newReport(page);
   await page.goto(`/reports/${report.id}`);
   await page.getByRole("button", { name: "Fix it myself" }).click();
-  await expect(page.getByRole("heading", { name: "You are fixing this report" })).toBeVisible();
+  await expect(
+    page.locator("#main").getByRole("heading", { name: "You are fixing this report" }),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Hand over for checking" }).click();
   await expectAccessible(page);
 
@@ -128,13 +130,22 @@ test("one slider moves both videos, and a new recording goes with the answer", a
   await page.getByRole("button", { name: "Hand over for checking" }).click();
   await page.getByRole("link", { name: "Compare before and after" }).click();
 
+  // One recording comes late, and still follows the slider.
+  const late = Promise.withResolvers<void>();
+  await page.route(`**/reports/*?capture_id=${after}`, async (route) => {
+    await late.promise;
+    await route.continue();
+  });
+  await page.reload();
+  const slider = page.getByRole("slider", { name: "Time in the recording" });
+  await slider.focus();
+  await page.keyboard.press("End");
+  late.resolve();
   const videos = page.locator("video");
   await expect(videos).toHaveCount(2);
   const ready = () =>
     videos.evaluateAll((all) => all.every((each) => (each as HTMLVideoElement).readyState > 0));
   await expect.poll(ready).toBe(true);
-  await page.getByRole("slider", { name: "Time in the recording" }).focus();
-  await page.keyboard.press("End");
   const times = () =>
     videos.evaluateAll((all) => all.map((each) => (each as HTMLVideoElement).currentTime));
   await expect.poll(async () => Math.min(...(await times()))).toBeGreaterThan(1.5);
@@ -188,6 +199,201 @@ test("the video goes on where it was after a look at a picture", async ({ page }
   await page.getByRole("button", { name: "Video" }).click();
   await expect.poll(seconds).toBeCloseTo(1.5, 1);
   await expect(slider).toHaveValue("1500");
+
+  // The link still works, so a new one would not help.
+  await player.dispatchEvent("error");
+  await expect(page.getByText("This file could not load.")).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(player).toBeVisible();
+});
+
+/** Counts what goes to the storage, and lets a test break some of it. */
+async function watchStorage(page: Page, answer: (count: number) => Promise<boolean>) {
+  let count = 0;
+  await page.route(/\/usetarsee-[^/]+\/.*X-Amz-/, async (route) => {
+    if (route.request().method() !== "PUT") return route.continue();
+    count += 1;
+    return (await answer(count)) ? route.continue() : route.abort();
+  });
+  return () => count;
+}
+
+async function openHandOver(page: Page) {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  await api.actOnReport(report.id, { action: "accept" }, { client: clientOf(page) });
+  await page.goto(`/reports/${report.id}/hand-over`);
+  await page.getByLabel("What did you change?").fill("A fix");
+  await page.getByLabel("Commit").fill("abc1234");
+  const before = page.getByRole("group", { name: "Before the fix" });
+  await before.getByLabel("I can't show it").check();
+  await before.getByLabel("Why not?").fill("Gone");
+  return {
+    report,
+    files: page.getByRole("group", { name: "After the fix" }).getByLabel("Files"),
+    send: page.getByRole("button", { name: "Hand over for checking" }),
+  };
+}
+
+test("a second try sends no file twice when the server did not hear that it arrived", async ({
+  page,
+}) => {
+  const { files, send } = await openHandOver(page);
+  const puts = await watchStorage(page, async () => true);
+  await page.route("**/complete", (route) => route.abort(), { times: 1 });
+  await files.setInputFiles(picture);
+  await send.click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  expect(puts()).toBe(1);
+});
+
+test("a second try waits for the files that are still on their way", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const slow = Promise.withResolvers<void>();
+  const puts = await watchStorage(page, async (count) => {
+    if (count === 1) return false;
+    if (count === 2) await slow.promise;
+    return true;
+  });
+  await files.setInputFiles([picture, { ...picture, name: "second.png" }]);
+  await send.click();
+  await expect.poll(puts).toBe(2);
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeDisabled();
+  slow.resolve();
+  await expect(page.getByRole("alert")).toContainText("could not be sent");
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  expect(puts()).toBe(3);
+  const now = await api.getReport(report.id, undefined, { client: clientOf(page) });
+  expect(now.files).toHaveLength(2);
+});
+
+test("a handover whose answer got lost still counts, and a bad address names its field", async ({
+  page,
+}) => {
+  const { files, send } = await openHandOver(page);
+  await files.setInputFiles(picture);
+  await page.getByLabel("Pull request").fill("ftp://shop.example/fix");
+  await send.click();
+  await expect(page.getByRole("alert")).toContainText("Pull request: ");
+  await page.getByLabel("Pull request").fill("https://shop.example/fix?a=1");
+  await page.route(
+    "**/actions",
+    async (route) => {
+      await route.fetch();
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  await page.getByRole("link", { name: "Compare before and after" }).click();
+  const link = page.getByRole("link", { name: "https://shop.example/fix?a=1" });
+  await expect(link).toHaveAttribute("href", "https://shop.example/fix?a=1");
+});
+
+test("a new attempt does not offer the recording of the one before", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const client = clientOf(page);
+  const act = (action: api.Action) => api.actOnReport(report.id, action, { client });
+  await act({ action: "accept" });
+  const old = await addVideo(page, report.id, "after");
+  const none = { kind: "none", reason: "-" } as const;
+  const after = { kind: "capture", capture_id: old } as const;
+  await act({
+    action: "hand_over",
+    handover: { note: "First", commit: "abc1234", before: none, after },
+  });
+  await act({ action: "still_broken", attempt: 1, note: "No" });
+  await act({ action: "accept" });
+  await page.goto(`/reports/${report.id}/hand-over`);
+  const side = page.getByRole("group", { name: "After the fix" });
+  await expect(side.getByLabel("Attach pictures or video")).toBeChecked();
+  await side.getByLabel("Use a recording from the extension").check();
+  await expect(side.getByLabel("Recording", { exact: true })).toContainText("shown for attempt 1");
+});
+
+test("the check page says what was taken out of a recording", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const client = clientOf(page);
+  await api.actOnReport(report.id, { action: "accept" }, { client });
+  const capture = {
+    ...sampleCapture,
+    logs: [],
+    network: [],
+    assets: [],
+    removed: { requests: 1, logs: 1 },
+    client_id: crypto.randomUUID(),
+    captured_at: new Date().toISOString(),
+  } as unknown as api.Capture;
+  const added = await api.addCapture(report.id, { role: "after", capture }, { client });
+  const none = { kind: "none", reason: "-" } as const;
+  const after = { kind: "capture", capture_id: added.capture.id } as const;
+  const handover = { note: "A fix", commit: "abc1234", before: none, after };
+  await api.actOnReport(report.id, { action: "hand_over", handover }, { client });
+  // The first answer about the recording fails.
+  await page.route("**/reports/*?capture_id=*", (route) => route.fulfill({ status: 400 }), {
+    times: 1,
+  });
+  await page.goto(`/reports/${report.id}/check`);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Removed before it was sent: requests (1), console")).toBeVisible();
+  await expect(page.getByText("No failed requests or uncaught errors.")).toBeHidden();
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Cannot check" }).click();
+  await page.getByLabel("Why can't you check it?").fill("The requests are gone");
+  await page.getByRole("dialog").getByRole("button", { name: "Cannot check" }).click();
+  await expect(page.getByText("You could not check it: The requests are gone")).toBeVisible();
+});
+
+test("text around a report id in a link opens nothing", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  for (const rest of ["", "/check", "/hand-over"]) {
+    await page.goto(`/reports/${report.id}%23%3B%20echo%20hi${rest}`);
+    await expect(page.getByRole("heading", { name: "There is nothing here" })).toBeVisible();
+  }
+  await page.goto(`/reports/${report.id}`);
+  await page.getByRole("button", { name: "Hand to AI" }).click();
+  await expect(page.getByText(`usetarsee report show ${report.id}`, { exact: true })).toBeVisible();
+});
+
+test("the focus stays when someone else is faster", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const { act } = await newFixer(page, report.id);
+  await page.goto(`/reports/${report.id}`);
+  await page.getByRole("button", { name: "Assign a teammate" }).press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Assign a teammate" });
+  await dialog.getByLabel("Who should fix this?").selectOption({ label: "You" });
+  await page.route("**/actions", (route) => route.abort(), { times: 1 });
+  const save = dialog.getByRole("button", { name: "Save" });
+  await save.press("Enter");
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(save).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("button", { name: "Fix it myself" }).focus();
+  await act({ action: "accept" });
+  // The page asks again when the person comes back to it.
+  await page.waitForTimeout(100);
+  await page.evaluate(() => {
+    const later = Date.now() + 60_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByRole("button", { name: "Fix it myself" })).toBeHidden();
+  await expect(page.locator("#report-status")).toBeFocused();
 });
 
 test("only QA is asked for an answer", async ({ page }) => {

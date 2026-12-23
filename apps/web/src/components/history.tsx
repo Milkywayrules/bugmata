@@ -4,10 +4,10 @@ import { useRouteContext } from "@tanstack/react-router";
 import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
 import { closeReasonText } from "@usetarsee/ui/text";
 import { historyQuery, membersQuery } from "../lib/queries.ts";
-import { atStart, namesIn } from "./report-view.tsx";
+import { type NameOf, namesIn } from "./report-view.tsx";
 import { When } from "./when.tsx";
 
-function sentence(entry: HistoryEntry, nameOf: (id: string) => string): string {
+function sentence(entry: HistoryEntry, nameOf: NameOf): string {
   const attempt = `attempt ${entry.attempt}`;
   switch (entry.what) {
     case "created":
@@ -68,7 +68,7 @@ export function History({ report }: { report: Report }) {
           {history.data?.entries.map((entry) => (
             <li key={entry.id} className="wrap-anywhere">
               <p>
-                {atStart(nameOf(entry.by))} {sentence(entry, nameOf)}
+                {nameOf(entry.by, true)} {sentence(entry, nameOf)}
                 {entry.via_token && ", through a connected tool"}
               </p>
               {entry.untrusted.note && <p className="font-medium">“{entry.untrusted.note.text}”</p>}

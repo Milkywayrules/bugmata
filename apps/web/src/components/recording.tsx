@@ -228,7 +228,7 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS;
 
 export function Events({ recording }: { recording: Recording }) {
-  const { moments, total, recorded, loading, failed, selected } = recording;
+  const { moments, recorded, loading, failed, selected } = recording;
   const [filter, setFilter] = useState<Filter>("all");
   const shown = useMemo(() => moments.filter(FILTERS[filter].fits), [moments, filter]);
   const list = useRef<HTMLOListElement>(null);
@@ -284,13 +284,22 @@ export function Events({ recording }: { recording: Recording }) {
       )}
       {(loading || failed) && (
         <CardContent className="text-muted-foreground pb-4 text-sm">
-          <output>
-            {loading
-              ? `Loading the rest. This is ${moments.length} of ${total}.`
-              : `The rest did not load. This is ${moments.length} of ${total}, and some in between are missing.`}
-          </output>
+          <Unfinished recording={recording} />
         </CardContent>
       )}
     </Card>
+  );
+}
+
+/** Says that the list is not whole, so that nobody takes a gap for an answer. */
+export function Unfinished({ recording }: { recording: Recording }) {
+  const { moments, total, loading, failed } = recording;
+  if (!loading && !failed) return null;
+  return (
+    <output>
+      {loading
+        ? `Loading the rest. This is ${moments.length} of ${total}.`
+        : `The rest did not load. This is ${moments.length} of ${total}, and some in between are missing.`}
+    </output>
   );
 }

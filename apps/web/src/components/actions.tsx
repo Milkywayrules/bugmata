@@ -81,19 +81,17 @@ export function Actions({
   }>();
   const done = useRef(false);
   const act = useMutation({
-    mutationFn: async (action: Action) => {
-      await actOnReport(report.report.id, action);
-      return { action: action.action };
-    },
+    mutationFn: (action: Action) => actOnReport(report.report.id, action),
     onMutate: () => {
       done.current = false;
     },
-    onSuccess: ({ action }) => {
+    onSuccess: (_, action) => {
       done.current = true;
       setAsking(undefined);
       // The button that was pressed often goes away.
       findStatus()?.focus();
-      toast.add({ title: doneText[action] });
+      const isCleared = action.action === "assign" && action.member === null;
+      toast.add({ title: isCleared ? "Nobody is assigned" : doneText[action.action] });
     },
     onError: (error, { action }) => {
       // The card around the buttons can go away when the report loads again, and
@@ -118,10 +116,13 @@ export function Actions({
   const names = report.report.possible_actions.filter((name) => LOOK[name] && only.includes(name));
   const look = asking && LOOK[asking.name];
 
-  // After an action, somebody else's change can take the button away as well.
+  // Somebody else's change can take a button away, also while it has the focus.
   const acted = !act.isIdle;
+  const focused = useRef<Element>(null);
   useEffect(() => () => {
-    if (acted && document.activeElement === document.body) {
+    if (document.activeElement !== document.body) return;
+    if (acted || (focused.current && !focused.current.isConnected)) {
+      focused.current = null;
       findStatus()?.focus({ preventScroll: true });
     }
   });
@@ -131,7 +132,12 @@ export function Actions({
   if (names.length === 0 && !asking && Children.count(children) === 0) return null;
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div
+        className="flex flex-wrap gap-2"
+        onFocus={(event) => {
+          focused.current = event.target;
+        }}
+      >
         {names.map((name) => (
           <Button
             key={name}
@@ -263,7 +269,11 @@ function AssignForm({
           </Alert>
         )}
         <DialogFooter>
-          <Button type="submit" disabled={pending || !members.data || member === now}>
+          <Button
+            type="submit"
+            disabled={pending || !members.data || member === now}
+            focusableWhenDisabled
+          >
             Save
           </Button>
         </DialogFooter>

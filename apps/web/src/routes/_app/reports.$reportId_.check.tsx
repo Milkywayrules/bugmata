@@ -1,12 +1,13 @@
 import {
-  ApiError,
   type Asset,
   type Attempt,
   type Evidence,
+  type Missing,
   type Report,
 } from "@usetarsee/contract/client";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { Button } from "@usetarsee/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
 import { EventList } from "@usetarsee/ui/event-list";
 import { ReportStatus } from "@usetarsee/ui/report-status";
@@ -16,9 +17,17 @@ import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Actions } from "../../components/actions.tsx";
 import { Notice, Visuals } from "../../components/asset.tsx";
-import { Claims, useRecording } from "../../components/recording.tsx";
-import { atStart, namesIn, STATUS, Verdict } from "../../components/report-view.tsx";
-import { captureQuery, reportQuery } from "../../lib/queries.ts";
+import { Claims, Unfinished, useRecording } from "../../components/recording.tsx";
+import {
+  gapsIn,
+  missingFrames,
+  type NameOf,
+  namesIn,
+  STATUS,
+  Verdict,
+} from "../../components/report-view.tsx";
+import { When } from "../../components/when.tsx";
+import { captureQuery, openReport, reportQuery } from "../../lib/queries.ts";
 
 /** Where QA compares and has the last word. The address names the attempt, so it cannot change under them. */
 export const Route = createFileRoute("/_app/reports/$reportId_/check")({
@@ -26,26 +35,19 @@ export const Route = createFileRoute("/_app/reports/$reportId_/check")({
     Number.isInteger(attempt) ? { attempt: attempt as number } : {},
   loaderDeps: ({ search }) => search,
   loader: async ({ context, params, deps }) => {
-    try {
-      const { report, untrusted } = await context.queryClient.fetchQuery(
-        reportQuery(params.reportId),
-      );
-      const latest = untrusted.attempts.at(-1);
-      if (!latest) throw notFound();
-      if (deps.attempt === undefined) {
-        throw redirect({
-          to: "/reports/$reportId/check",
-          params,
-          search: { attempt: latest.number },
-          replace: true,
-        });
-      }
-      if (!untrusted.attempts.some(({ number }) => number === deps.attempt)) throw notFound();
-      return { number: report.number };
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "not_found") throw notFound();
-      throw error;
+    const { report, untrusted } = await openReport(context.queryClient, params.reportId);
+    const latest = untrusted.attempts.at(-1);
+    if (!latest) throw notFound();
+    if (deps.attempt === undefined) {
+      throw redirect({
+        to: "/reports/$reportId/check",
+        params,
+        search: { attempt: latest.number },
+        replace: true,
+      });
     }
+    if (!untrusted.attempts.some(({ number }) => number === deps.attempt)) throw notFound();
+    return { number: report.number };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Check #${loaderData.number} · usetarsee` : "usetarsee" }],
@@ -59,7 +61,7 @@ function CheckPage() {
   const { data } = useSuspenseQuery(reportQuery(reportId));
   const seen = data.untrusted.attempts.find(({ number }) => number === attempt);
   // Another attempt has other recordings, so nothing may stay from the one before.
-  return seen && <Check key={seen.number} data={data} attempt={seen} />;
+  return seen && <Check key={`${reportId} ${seen.number}`} data={data} attempt={seen} />;
 }
 
 function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
@@ -80,6 +82,7 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
     }),
   ];
   const lengths = sides.flatMap((capture) => capture?.assets.find(isPlayable)?.duration_ms ?? []);
+  const recheck = attempt.verdict?.recheck_capture_id;
   const [jump, setJump] = useState<Jump>();
 
   return (
@@ -128,10 +131,21 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
         ))}
       </div>
 
+      {recheck && (
+        <Side title="Recorded again for the answer">
+          <EvidenceView
+            data={data}
+            evidence={{ kind: "capture", capture_id: recheck }}
+            label="Recorded again"
+            jump={undefined}
+          />
+        </Side>
+      )}
+
       {lengths.length > 1 && (
         <section aria-labelledby="all-videos" className="flex flex-wrap items-center gap-x-6">
           <h2 id="all-videos" className="font-bold">
-            Move all videos
+            Move the recordings together
           </h2>
           <Timeline
             className="min-w-0 flex-[1_1_20rem]"
@@ -152,8 +166,8 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
           {isWaiting && !mayAnswer && <p>Someone with the QA role answers this in the web app.</p>}
           {mayAnswer && report.reporter !== me.person.id && (
             <p>
-              {atStart(nameOf(report.reporter))} reported this bug and should answer first. Answer
-              for them if they are away.
+              {nameOf(report.reporter, true)} reported this bug and should answer first. Answer for
+              them if they are away.
             </p>
           )}
           {/* Stays after a refusal, because its message says what happened. */}
@@ -192,10 +206,10 @@ const Side = ({ title, children }: { title: string; children: ReactNode }) => (
 );
 
 /** What the fixer says about their work. The links come from them, so each shows where it leads. */
-function Handover({ attempt, nameOf }: { attempt: Attempt; nameOf: (id: string) => string }) {
+function Handover({ attempt, nameOf }: { attempt: Attempt; nameOf: NameOf }) {
   const { note, commit, pull_request_url, test_url } = attempt.handover;
   const facts: [string, ReactNode][] = [
-    [`${atStart(nameOf(attempt.fixer.member))} wrote`, note],
+    [`${nameOf(attempt.fixer.member, true)} wrote`, note],
     ["Try it here", test_url && <OutsideLink url={test_url} />],
     ["Pull request", pull_request_url && <OutsideLink url={pull_request_url} />],
     ["Commit", commit && <code className="font-mono">{commit}</code>],
@@ -264,12 +278,31 @@ function EvidenceView({
       </>
     );
   }
-  if (capture.isError) {
-    return <Notice>This recording could not load. {capture.error.message}</Notice>;
+  // First, because a recording that is here stays useful when a later refresh fails.
+  if (!capture.data) {
+    if (!capture.isError) return <Notice>Loading…</Notice>;
+    return (
+      <Notice>
+        <p role="alert">This recording could not load. {capture.error.message}</p>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            // The button goes away while it loads.
+            event.currentTarget.parentElement?.focus();
+            void capture.refetch();
+          }}
+        >
+          Try again
+        </Button>
+      </Notice>
+    );
   }
-  if (!capture.data) return <Notice>Loading…</Notice>;
   return <Recorded report={capture.data} label={label} jump={jump} />;
 }
+
+/** Nobody has to add these, so a capture without them is whole. */
+const EXTRAS = new Set<Missing["what"]>(["video", "microphone", "page_sound", "screenshot"]);
 
 const many = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
 
@@ -288,7 +321,8 @@ function Recorded({
   const { failed_requests, uncaught_errors } = report.summary;
   const { goTo } = recording;
   const film = assets.find(isPlayable);
-  const seen = useRef(jump);
+  // Empty at first, because the slider can move before this recording is here.
+  const seen = useRef<Jump>(undefined);
   useEffect(() => {
     if (!jump || !film || seen.current === jump) return;
     seen.current = jump;
@@ -298,8 +332,16 @@ function Recorded({
     failed_requests && many(failed_requests, "failed request"),
     uncaught_errors && many(uncaught_errors, "uncaught error"),
   ].filter(Boolean);
+  const missing = report.missing.filter(
+    ({ what, why }) => why !== "never_collected" && !(why === "not_recorded" && EXTRAS.has(what)),
+  );
+  const { url, missing_frames } = report.untrusted.page;
+  const gaps = [...gapsIn(missing), ...missingFrames(missing_frames)];
   return (
     <>
+      <p className="text-muted-foreground text-sm wrap-anywhere">
+        Recorded <When at={report.capture.captured_at} /> on {url}
+      </p>
       {assets.length > 0 ? (
         <Visuals assets={assets} label={label} video={recording.video} />
       ) : (
@@ -311,7 +353,11 @@ function Recorded({
         <>
           <p className={wrong.length > 0 ? "text-destructive flex gap-2 font-bold" : undefined}>
             {wrong.length > 0 && <CircleAlert aria-hidden className="size-5 shrink-0" />}
-            {wrong.length > 0 ? wrong.join(" and ") : "No failed requests or uncaught errors."}
+            {wrong.length > 0
+              ? wrong.join(" and ")
+              : gaps.length > 0
+                ? "Nothing failed in what is here, but parts are missing."
+                : "No failed requests or uncaught errors."}
           </p>
           <details>
             <summary className="cursor-pointer font-bold">Events ({recording.total})</summary>
@@ -321,10 +367,18 @@ function Recorded({
               selected={recording.selected?.key}
               onSelect={(moment) => recording.goTo(moment.atMs, moment.key)}
             />
+            <Unfinished recording={recording} />
           </details>
         </>
       ) : (
         <p>{captureText.notRecorded}: clicks, requests and console messages.</p>
+      )}
+      {gaps.length > 0 && (
+        <ul className="list-disc pl-5 wrap-anywhere">
+          {gaps.map((gap) => (
+            <li key={gap}>{gap}</li>
+          ))}
+        </ul>
       )}
     </>
   );

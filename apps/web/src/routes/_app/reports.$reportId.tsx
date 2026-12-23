@@ -1,6 +1,5 @@
-import { ApiError } from "@usetarsee/contract/client";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { buttonVariants } from "@usetarsee/ui/button";
 import { cn } from "@usetarsee/ui/cn";
 import { actionText } from "@usetarsee/ui/text";
@@ -9,17 +8,12 @@ import { CopyButton } from "../../components/copy-button.tsx";
 import { HandToAi } from "../../components/hand-to-ai.tsx";
 import { History } from "../../components/history.tsx";
 import { ReportView } from "../../components/report-view.tsx";
-import { reportQuery } from "../../lib/queries.ts";
+import { openReport, reportQuery } from "../../lib/queries.ts";
 
 export const Route = createFileRoute("/_app/reports/$reportId")({
   loader: async ({ context, params }) => {
-    try {
-      const { report } = await context.queryClient.ensureQueryData(reportQuery(params.reportId));
-      return { number: report.number };
-    } catch (error) {
-      if (error instanceof ApiError && error.code === "not_found") throw notFound();
-      throw error;
-    }
+    const { report } = await openReport(context.queryClient, params.reportId);
+    return { number: report.number };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Report #${loaderData.number} · usetarsee` : "usetarsee" }],
@@ -48,10 +42,12 @@ function ReportPage() {
           All reports
         </Link>
       }
-      tools={<CopyButton text={`${location.origin}/reports/${reportId}`}>Copy link</CopyButton>}
+      tools={
+        <CopyButton text={`${location.origin}/reports/${data.report.id}`}>Copy link</CopyButton>
+      }
       fixActions={
         <Actions report={data} only={["accept", "allow_attempt", "hand_back", "assign"]}>
-          {can.includes("accept") && <HandToAi reportId={reportId} />}
+          {can.includes("accept") && <HandToAi reportId={data.report.id} />}
           {can.includes("hand_over") && (
             <Link
               to="/reports/$reportId/hand-over"

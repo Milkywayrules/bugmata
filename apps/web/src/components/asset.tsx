@@ -66,14 +66,27 @@ export function Visuals({
 
 function AssetView({ asset, name, video }: { asset: Asset; name: string; video?: VideoControl }) {
   const resumeAt = useRef(0);
+  const [broken, setBroken] = useState<string>();
+  // One new link for each failure. A file that fails again is not helped by another.
+  const renewed = useRef(false);
   const link = useQuery({ ...assetLinkQuery(asset.id), enabled: asset.state === "ready" });
   if (asset.gone) return <Notice>{problemText.fileGone(formatWhen(asset.gone.since))}</Notice>;
   if (asset.state !== "ready") return <Notice>This file is still being uploaded.</Notice>;
-  if (link.isError) {
+  if (link.isError || (link.data && broken === link.data.url)) {
     return (
       <Notice>
         <span role="alert">This file could not load.</span>
-        <Button variant="outline" size="sm" onClick={() => link.refetch()}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(event) => {
+            // The button goes away while it loads.
+            event.currentTarget.parentElement?.focus();
+            renewed.current = false;
+            setBroken(undefined);
+            void link.refetch();
+          }}
+        >
           Try again
         </Button>
       </Notice>
@@ -82,7 +95,16 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
   if (!link.data) return <Notice>Loading…</Notice>;
   const { url, expires_at } = link.data;
   const className = "bg-sidebar max-h-[32rem] w-full rounded-lg border object-contain";
-  if (asset.kind !== "video") return <img src={url} alt={name} className={className} />;
+  const fail = () => {
+    // The link has run out. Get a new one, and go on from the same moment.
+    if (Date.parse(expires_at) <= Date.now() && !renewed.current) {
+      renewed.current = true;
+      void link.refetch();
+    } else setBroken(url);
+  };
+  if (asset.kind !== "video") {
+    return <img src={url} alt={name} className={className} onError={fail} />;
+  }
   return (
     // A recording of a bug has no captions that we could show. The event list is its text form.
     // oxlint-disable-next-line jsx-a11y/media-has-caption
@@ -94,13 +116,12 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
       aria-label={name}
       className={className}
       onError={(event) => {
-        // The link has run out. Get a new one, and go on from the same moment.
-        if (Date.parse(expires_at) > Date.now()) return;
         if (video) video.keepPlace(event.currentTarget);
         else resumeAt.current = event.currentTarget.currentTime;
-        void link.refetch();
+        fail();
       }}
       onLoadedMetadata={(event) => {
+        renewed.current = false;
         if (video) video.restorePlace(event.currentTarget);
         else event.currentTarget.currentTime = resumeAt.current;
       }}
@@ -110,7 +131,10 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
 }
 
 export const Notice = ({ children }: { children: React.ReactNode }) => (
-  <div className="bg-sidebar text-sidebar-foreground flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border p-6 text-center">
+  <div
+    tabIndex={-1}
+    className="bg-sidebar text-sidebar-foreground flex min-h-40 flex-col items-center justify-center gap-3 rounded-lg border p-6 text-center"
+  >
     {children}
   </div>
 );
