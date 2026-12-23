@@ -12,6 +12,9 @@
 @source "./components";
 
 @custom-variant dark (&:is(.dark *));
+/* Base UI marks direction with data-orientation, not with an attribute per direction. */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 :root {
   --background: #ffffff;
@@ -118,6 +121,9 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  /* 120 ms for hover and press, 200 ms for menus and the tour, 300 ms for dialogs. */
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: var(--ease);
   --font-heading: "Gabarito Variable", sans-serif;
   --font-sans: "Atkinson Hyperlegible Next Variable", sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", monospace;
@@ -150,9 +156,16 @@
 
   /* The gap keeps the ring visible around a yellow button in the dark theme. */
   :focus-visible {
-    outline: 2px solid var(--ring);
+    outline: 3px solid var(--ring);
     outline-offset: 3px;
   }
+}
+
+/* Base UI sets this when the keyboard opened or closed a popup. */
+[data-instant],
+[data-instant]::before {
+  animation: none !important;
+  transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

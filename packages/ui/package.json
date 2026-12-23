@@ -10,12 +10,17 @@
   "exports": {
     "./styles.css": "./src/styles.css",
     "./cn": "./src/lib/cn.ts",
+    "./moments": "./src/lib/moments.ts",
+    "./text": "./src/text.ts",
+    "./report-tour": "./src/report-tour.ts",
+    "./sample-report": "./src/sample-report.ts",
     "./*": "./src/components/*.tsx"
   },
   "scripts": {
     "storybook": "storybook dev --port 4606 --no-open",
     "build": "storybook build --quiet",
     "typecheck": "tsc -p .",
+    "test": "bun test src",
     "test:browser": "playwright test --trace off"
   },
   "dependencies": {
