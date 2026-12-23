@@ -370,10 +370,31 @@ test("a new person sees the first steps until the first bug is in", async ({ pag
     "usetarsee sign-in --server http://localhost",
   );
   await expectAccessible(page);
-  await page.keyboard.press("Escape");
 
-  const token = { name: "Chrome extension", scopes: ["reports:create" as const] };
-  await api.createToken(projectOf(page), token, { client: clientOf(page) });
+  // The ticks come while the person is somewhere else, and take nothing away.
+  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  for (const token of [
+    { name: "AI", scopes: ["reports:work" as const] },
+    { name: "Chrome extension", scopes: ["reports:create" as const] },
+  ]) {
+    await api.createToken(projectOf(page), token, { client: clientOf(page) });
+  }
+  await expect(async () => {
+    await comeBack();
+    // Not by role, because an open dialog hides the page behind it from readers.
+    const ai = page.locator("li", { hasText: "Connect your AI" });
+    await expect(ai).toContainText("Done", { timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("button", { name: "Show the command" })).toBeFocused();
+
+  const tokens = "**/tokens";
+  await page.route(tokens, (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(list).toBeHidden();
+  await page.unroute(tokens);
   await page.reload();
   await expect(step("Add the browser extension")).toContainText("Done");
   await expect(step("Record a bug")).not.toContainText("Done");

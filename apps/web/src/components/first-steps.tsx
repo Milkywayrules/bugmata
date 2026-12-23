@@ -26,7 +26,7 @@ export function FirstSteps({ projectId, personId }: { projectId: string; personI
   const { isNew, remember } = useSeen({ id: "first-steps", version: 1 });
   // Stays until the person leaves the page, so that they see the last tick.
   const [shown, setShown] = useState(isNew);
-  const { data: done, isError } = useQuery({
+  const { data: done } = useQuery({
     ...firstStepsQuery(projectId, personId),
     enabled: shown,
   });
@@ -36,7 +36,8 @@ export function FirstSteps({ projectId, personId }: { projectId: string; personI
     if (isDone) void rememberDone();
   }, [isDone]);
 
-  if (!shown || isError) return null;
+  // An answer that fails later keeps the last one on screen.
+  if (!shown || !done) return null;
   const { extension, report, ai } = steps;
   return (
     <section aria-labelledby="first-steps" className="mb-6">
@@ -67,9 +68,9 @@ export function FirstSteps({ projectId, personId }: { projectId: string; personI
                 id: "extension",
                 title: extension.title,
                 text: links.store ? extension.text : extension.noStore,
-                done: done?.extension === true,
+                done: done.extension,
                 action: (
-                  <NewTab to={links.store ?? links.extensionGuide} isMain>
+                  <NewTab to={links.store ?? links.extensionGuide} isMain={!done.extension}>
                     {links.store ? extension.action : extension.guide}
                   </NewTab>
                 ),
@@ -80,7 +81,7 @@ export function FirstSteps({ projectId, personId }: { projectId: string; personI
                 text: links.practice ? `${report.text} ${report.practice}` : report.text,
                 done: isDone,
                 action: links.practice && (
-                  <NewTab to={links.practice} isMain={done?.extension === true}>
+                  <NewTab to={links.practice} isMain={done.extension && !isDone}>
                     {report.action}
                   </NewTab>
                 ),
@@ -89,7 +90,7 @@ export function FirstSteps({ projectId, personId }: { projectId: string; personI
                 id: "ai",
                 title: ai.title,
                 text: ai.text,
-                done: done?.ai === true,
+                done: done.ai,
                 optional: true,
                 action: <CommandForAi />,
               },

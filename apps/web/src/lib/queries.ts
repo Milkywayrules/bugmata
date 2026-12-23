@@ -87,6 +87,8 @@ export const firstStepsQuery = (projectId: string, personId: string) =>
       // Somebody who sent a report had the extension, also if they disconnected it since.
       return { report, extension: report || isFor("reports:create"), ai: isFor("reports:work") };
     },
+    // People come back from adding the extension within seconds, and want to see the tick.
+    staleTime: 0,
   });
 
 export const historyQuery = (reportId: string) =>
