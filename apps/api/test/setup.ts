@@ -25,10 +25,21 @@ export const newReport = (client: ClientSettings, projectId: string, change: obj
     { client },
   );
 
+/** Bytes that start like a real file of this type, and are as long as asked. */
+export function fileOf(type: "image/png" | "video/webm", bytes: number) {
+  const starts = {
+    "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+    "video/webm": [0x1a, 0x45, 0xdf, 0xa3, 0x9f, 0x42, 0x82, 0x84, 0x77, 0x65, 0x62, 0x6d],
+  };
+  const file = new Uint8Array(bytes);
+  file.set(starts[type]);
+  return file;
+}
+
 /** A real server on its own new database. Needs `bun scripts/dev-services.ts`. */
-export async function startApi() {
+export async function startApi(change: Record<string, string> = {}) {
   const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
-  const env = devEnv(name);
+  const env = { ...devEnv(name), ...change };
   const admin = new Client({ connectionString: devEnv("postgres").DATABASE_ADMIN_URL });
   await admin.connect();
   await admin.query(`create database ${name}`);

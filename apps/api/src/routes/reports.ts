@@ -1,4 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
+import { mediaTypeOf, QA_ONLY_ACTIONS } from "@usetarsee/contract";
 import { routes } from "@usetarsee/contract/routes";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { type AppEnv, enter, type Session } from "../actor.ts";
@@ -9,6 +10,7 @@ import { newId } from "../id.ts";
 import { act } from "../reports/act.ts";
 import {
   findReport,
+  roleOn,
   showAsset,
   showCapture,
   showReport,
@@ -18,8 +20,6 @@ import {
 } from "../reports/show.ts";
 import { signUploads, storeCapture, storeFiles, writeEvent } from "../reports/store.ts";
 import type { Services } from "../services.ts";
-
-const DAY = 24 * 60 * 60 * 1000;
 
 const readList = async <T>(
   { run }: Session,
@@ -38,12 +38,15 @@ const readList = async <T>(
   if (!row) throw notFound("capture");
   const end = from + query.limit;
   return {
-    total: row.total,
-    next_cursor: end < row.total ? String(end) : null,
-    untrusted: { entries: row.entries },
+    recorded: row.total !== null,
+    total: row.total ?? 0,
+    next_cursor: end < (row.total ?? 0) ? String(end) : null,
+    untrusted: { entries: row.entries ?? [] },
   };
 };
-type Entry<K extends "steps" | "network" | "logs"> = (typeof captures.$inferSelect)[K][number];
+type Entry<K extends "steps" | "network" | "logs"> = NonNullable<
+  (typeof captures.$inferSelect)[K]
+>[number];
 
 export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services): void {
   app.openapi(routes.createReport, async (c) => {
@@ -83,7 +86,7 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           .select()
           .from(assets)
           .where(eq(assets.captureId, before.id))
-          .orderBy(asc(assets.id));
+          .orderBy(asc(assets.position));
         const [summary] = await showSummaries(tx, [report]);
         return { summary: summary!, captureId: before.id, files };
       }
@@ -101,7 +104,6 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
           actual,
           follows,
           reporterId: actor.userId,
-          expiresAt: new Date(Date.now() + project.keepDays * DAY),
         })
         .returning();
       const { capture: row, files } = await storeCapture(tx, actor, report!, "original", capture);
@@ -184,6 +186,11 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
     const { actor, run } = await enter(c, db, ["reports:create", "reports:work"]);
     const stored = await run(async (tx) => {
       const report = await findReport(tx, reportId, true);
+      // A recheck counts as QA's own words, so a fixer's token may not send one.
+      const maySend = !actor.token || actor.token.scopes.includes("reports:create");
+      if (role === "recheck" && !(maySend && (await roleOn(tx, actor, report)).isQa)) {
+        throw new Failure("not_allowed", "Only a person with the QA role can add this capture.");
+      }
       const [before] = await tx
         .select()
         .from(captures)
@@ -198,7 +205,11 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
         if (before.reportId !== reportId || before.role !== role) {
           throw new Failure("invalid_request", "This capture is already used somewhere else.");
         }
-        const files = await tx.select().from(assets).where(eq(assets.captureId, before.id));
+        const files = await tx
+          .select()
+          .from(assets)
+          .where(eq(assets.captureId, before.id))
+          .orderBy(asc(assets.position));
         return { capture: before, files };
       }
       const result = await storeCapture(tx, actor, report, role, capture);
@@ -228,27 +239,34 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
     const { assetId } = c.req.valid("param");
     const { actor, run } = await enter(c, db, ["reports:create", "reports:work"]);
     const mine = and(eq(assets.id, assetId), eq(assets.userId, actor.userId));
-    const [asset] = await run((tx) => tx.select().from(assets).where(mine));
-    if (!asset) throw notFound("file");
-    if (!asset.ready) {
-      const bytes = await storage.size(asset.storageKey);
-      if (bytes === undefined) {
+    // The row stays locked until the answer is written down. Otherwise a slow
+    // check of a wrong file could delete the right one that came after it.
+    const answer = await run(async (tx) => {
+      const [asset] = await tx.select().from(assets).where(mine).for("update");
+      if (!asset || asset.goneSince) throw notFound("file");
+      if (asset.ready) return asset;
+      const file = await storage.inspect(asset.storageKey);
+      if (!file) {
         throw new Failure("upload_incomplete", "The file has not arrived yet. Send it again.");
       }
-      if (bytes !== asset.bytes) {
+      if (file.bytes !== asset.bytes || mediaTypeOf(file.start) !== asset.mediaType) {
         await storage.remove(asset.storageKey);
-        throw new Failure("upload_incomplete", "The file has another size than announced.");
+        throw new Failure(
+          "upload_incomplete",
+          "The file has another size or type than announced. Send the right one.",
+        );
       }
-      await run((tx) => tx.update(assets).set({ ready: true }).where(mine));
-    }
-    return c.json(showAsset({ ...asset, ready: true }), 200);
+      await tx.update(assets).set({ ready: true }).where(mine);
+      return { ...asset, ready: true };
+    });
+    return c.json(showAsset(answer), 200);
   });
 
   app.openapi(routes.getAssetLink, async (c) => {
     const { assetId } = c.req.valid("param");
     const { run } = await enter(c, db, "reports:read");
     const [asset] = await run((tx) => tx.select().from(assets).where(eq(assets.id, assetId)));
-    if (!asset) throw notFound("file");
+    if (!asset || asset.goneSince) throw notFound("file");
     if (!asset.ready) throw new Failure("upload_incomplete", "This file is still being uploaded.");
     const link = await storage.signLink(asset.storageKey, asset.mediaType);
     return c.json({ url: link.url, expires_at: link.expiresAt.toISOString() }, 200);
@@ -279,12 +297,23 @@ export function reportRoutes(app: OpenAPIHono<AppEnv>, { db, storage }: Services
       id: event.id,
       at: event.at.toISOString(),
       by: event.userId,
-      via_agent: event.viaAgent,
+      via_token: event.viaToken,
       from: event.fromStatus,
       to: event.toStatus,
       what: event.what,
       ...(event.attempt !== null && { attempt: event.attempt }),
-      untrusted: { ...(event.note !== null && { note: event.note }) },
+      ...(event.what === "assign" && { member: event.memberId }),
+      ...(event.closeReason !== null && { close_reason: event.closeReason }),
+      untrusted: {
+        ...(event.note !== null && {
+          note: {
+            source: QA_ONLY_ACTIONS.some((action) => action === event.what)
+              ? ("qa" as const)
+              : ("fixer" as const),
+            text: event.note,
+          },
+        }),
+      },
     }));
     return c.json({ entries }, 200);
   });

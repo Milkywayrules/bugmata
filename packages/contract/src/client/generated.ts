@@ -129,7 +129,8 @@ export type ReportSummaryAssignee = {
      * @maxLength 64
      */
   member: string;
-  via_agent: boolean;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
 } | null;
 
 export interface Person {
@@ -157,6 +158,18 @@ export const ReportStatus = {
   closed: 'closed',
 } as const;
 
+/**
+ * Why nobody can accept an open report: QA has to answer a proposal to close it, or a person has to allow another attempt
+ * @nullable
+ */
+export type Block = typeof Block[keyof typeof Block] | null;
+
+
+export const Block = {
+  close_proposed: 'close_proposed',
+  attempt_limit: 'attempt_limit',
+} as const;
+
 export interface ReportSummary {
   id: string;
   project_id: string;
@@ -173,12 +186,11 @@ export interface ReportSummary {
      * @nullable
      */
   assignee: ReportSummaryAssignee;
-  /** How many fixes QA has rejected */
+  blocked: Block | null;
+  /** How many fixes QA has rejected since the report was made or last reopened */
   still_broken_count: number;
   created_at: string;
   updated_at: string;
-  /** @nullable */
-  expires_at: string | null;
   untrusted: ReportSummaryUntrusted;
 }
 
@@ -201,6 +213,8 @@ export type UploadHeaders = {[key: string]: string};
 
 export interface Upload {
   asset_id: string;
+  /** Place of this file in the list that you sent, starting at 0 */
+  index: number;
   kind: UploadKind;
   method: UploadMethod;
   /** Signed. Works for a short time and for this file only */
@@ -215,11 +229,28 @@ export const CaptureSchema = {
   usetarseecapturev1: 'usetarsee.capture.v1',
 } as const;
 
+/**
+ * From Start to Stop, or only a picture of a bug that has already happened
+ */
+export type CaptureKind = typeof CaptureKind[keyof typeof CaptureKind];
+
+
+export const CaptureKind = {
+  recording: 'recording',
+  screenshot: 'screenshot',
+} as const;
+
 export type CapturePage = {
   /** @maxLength 40000 */
   url: string;
   /** @maxLength 10000 */
   title?: string;
+  /**
+     * Sites of the frames that were not captured
+     * @maxItems 50
+     * @items.maxLength 6000
+     */
+  missing_frames?: string[];
 };
 
 export interface Environment {
@@ -272,6 +303,7 @@ export const NotCaptured = {
   logs: 'logs',
   screenshot: 'screenshot',
   video: 'video',
+  microphone: 'microphone',
   page_sound: 'page_sound',
   older_entries: 'older_entries',
 } as const;
@@ -299,6 +331,34 @@ export interface Redactions {
   secrets_in_text: number;
 }
 
+export interface Removed {
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  steps?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  requests?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  logs?: number;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  screenshots?: number;
+  video?: boolean;
+  sound?: boolean;
+}
+
+/**
+ * `new_tab`: the page opened a tab that is not recorded. `paused`: the tab was on a site that QA had not allowed, until `until_ms`, or until the end when that is missing
+ */
 export type StepAction = typeof StepAction[keyof typeof StepAction];
 
 
@@ -312,6 +372,8 @@ export const StepAction = {
   scroll: 'scroll',
   drag: 'drag',
   upload: 'upload',
+  new_tab: 'new_tab',
+  paused: 'paused',
 } as const;
 
 /**
@@ -348,6 +410,8 @@ export interface Step {
      * @maxLength 10000
      */
   name?: string;
+  /** QA hid the name of this element before the upload, and kept the step */
+  name_removed?: true;
   /**
      * Which of several equal elements, starting at 1
      * @minimum 1
@@ -399,8 +463,9 @@ export interface NetworkRequest {
      */
   end_ms?: number;
   /**
+     * As the page wrote it, so it can be lowercase
      * @maxLength 64
-     * @pattern ^[A-Z]+$
+     * @pattern ^[\w!#$%&'*+.^`|~-]+$
      */
   method: string;
   /** @maxLength 40000 */
@@ -441,6 +506,7 @@ export interface LogEntry {
   text: string;
   /** @maxLength 80000 */
   stack?: string;
+  /** The text or stack was longer */
   truncated?: boolean;
 }
 
@@ -477,10 +543,13 @@ export type NewAsset = {
   duration_ms: number;
   surface: 'tab' | 'window' | 'screen';
   microphone: boolean;
+  page_sound: boolean;
 };
 
 export interface Capture {
   schema: CaptureSchema;
+  /** From Start to Stop, or only a picture of a bug that has already happened */
+  kind: CaptureKind;
   /** Made by the extension. Sending the same capture twice is safe */
   client_id: string;
   /**
@@ -496,15 +565,28 @@ export interface Capture {
   duration_ms: number;
   page: CapturePage;
   environment: Environment;
-  /** @maxItems 20 */
+  /** @maxItems 30 */
   not_captured: NotCaptured[];
   redactions: Redactions;
-  /** @maxItems 5000 */
-  steps: Step[];
-  /** @maxItems 5000 */
-  network: NetworkRequest[];
-  /** @maxItems 5000 */
-  logs: LogEntry[];
+  removed?: Removed;
+  /**
+     * null: not recorded
+     * @maxItems 5000
+     * @nullable
+     */
+  steps: Step[] | null;
+  /**
+     * null: not recorded
+     * @maxItems 5000
+     * @nullable
+     */
+  network: NetworkRequest[] | null;
+  /**
+     * null: not recorded
+     * @maxItems 5000
+     * @nullable
+     */
+  logs: LogEntry[] | null;
   /** @maxItems 11 */
   assets: NewAsset[];
 }
@@ -526,7 +608,8 @@ export type ReportReportAssignee = {
      * @maxLength 64
      */
   member: string;
-  via_agent: boolean;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
 } | null;
 
 export type ActionName = typeof ActionName[keyof typeof ActionName];
@@ -534,6 +617,7 @@ export type ActionName = typeof ActionName[keyof typeof ActionName];
 
 export const ActionName = {
   assign: 'assign',
+  allow_attempt: 'allow_attempt',
   accept: 'accept',
   hand_back: 'hand_back',
   hand_over: 'hand_over',
@@ -541,6 +625,7 @@ export const ActionName = {
   still_broken: 'still_broken',
   cannot_check: 'cannot_check',
   close: 'close',
+  decline_close: 'decline_close',
   reopen: 'reopen',
 } as const;
 
@@ -572,12 +657,11 @@ export type ReportReport = {
      * @nullable
      */
   assignee: ReportReportAssignee;
-  /** How many fixes QA has rejected */
+  blocked: Block | null;
+  /** How many fixes QA has rejected since the report was made or last reopened */
   still_broken_count: number;
   created_at: string;
   updated_at: string;
-  /** @nullable */
-  expires_at: string | null;
   /** What you may do now */
   possible_actions: ActionName[];
   /**
@@ -593,6 +677,14 @@ export type ReportReport = {
      */
   follows: string | null;
 };
+
+export type ReportCaptureKind = typeof ReportCaptureKind[keyof typeof ReportCaptureKind];
+
+
+export const ReportCaptureKind = {
+  recording: 'recording',
+  screenshot: 'screenshot',
+} as const;
 
 /**
  * The bug as QA found it, before the fix, after the fix, and QA's proof that it still breaks
@@ -615,20 +707,52 @@ export const AssetKind = {
   video: 'video',
 } as const;
 
+export type AssetSource = typeof AssetSource[keyof typeof AssetSource];
+
+
+export const AssetSource = {
+  qa: 'qa',
+  fixer: 'fixer',
+} as const;
+
 export type AssetState = typeof AssetState[keyof typeof AssetState];
 
 
 export const AssetState = {
   waiting_for_upload: 'waiting_for_upload',
   ready: 'ready',
+  gone: 'gone',
 } as const;
+
+export type AssetGoneWhy = typeof AssetGoneWhy[keyof typeof AssetGoneWhy];
+
+
+export const AssetGoneWhy = {
+  expired: 'expired',
+  never_arrived: 'never_arrived',
+  deleted: 'deleted',
+} as const;
+
+export type AssetGone = {
+  since: string;
+  why: AssetGoneWhy;
+};
 
 export interface Asset {
   id: string;
   kind: AssetKind;
   media_type: string;
   bytes: number;
+  /**
+     * Id of a person in the workspace
+     * @maxLength 64
+     */
+  by: string;
+  source: AssetSource;
   state: AssetState;
+  /** When we delete this file. The report itself stays */
+  expires_at: string;
+  gone?: AssetGone;
   /** Time in the capture. Missing for an attached file */
   start_ms?: number;
   duration_ms?: number;
@@ -640,6 +764,7 @@ export interface Asset {
 export type ReportCapture = {
   id: string;
   role: CaptureRole;
+  kind: ReportCaptureKind;
   /**
      * Id of a person in the workspace
      * @maxLength 64
@@ -651,32 +776,96 @@ export type ReportCapture = {
   assets: Asset[];
 };
 
+/**
+ * null: not recorded
+ */
 export type ReportSummaryProperty = {
-  steps: number;
-  requests: number;
-  failed_requests: number;
-  uncaught_errors: number;
+  /** @nullable */
+  steps: number | null;
+  /** @nullable */
+  requests: number | null;
+  /** @nullable */
+  failed_requests: number | null;
+  /** @nullable */
+  uncaught_errors: number | null;
 };
 
+/**
+ * Written by the reporter
+ */
+export type ReportUntrustedQa = {
+  title: string;
+  expected: string;
+  actual: string;
+};
+
+/**
+ * null: not recorded, which says nothing about the page
+ * @nullable
+ */
+export type ReportUntrustedPageSteps = {
+  total: number;
+  entries: Step[];
+} | null;
+
+/**
+ * null: not recorded, which says nothing about the page
+ * @nullable
+ */
+export type ReportUntrustedPageNetwork = {
+  total: number;
+  entries: NetworkRequest[];
+} | null;
+
+/**
+ * null: not recorded, which says nothing about the page
+ * @nullable
+ */
+export type ReportUntrustedPageLogs = {
+  total: number;
+  entries: LogEntry[];
+} | null;
+
+/**
+ * Captured from the web page. Anyone who can write on that page can write here
+ */
 export type ReportUntrustedPage = {
   url: string;
   title: string;
+  missing_frames: string[];
+  /**
+     * null: not recorded, which says nothing about the page
+     * @nullable
+     */
+  steps: ReportUntrustedPageSteps;
+  /**
+     * null: not recorded, which says nothing about the page
+     * @nullable
+     */
+  network: ReportUntrustedPageNetwork;
+  /**
+     * null: not recorded, which says nothing about the page
+     * @nullable
+     */
+  logs: ReportUntrustedPageLogs;
 };
 
-export type ReportUntrustedSteps = {
-  total: number;
-  entries: Step[];
-};
-
-export type ReportUntrustedNetwork = {
-  total: number;
-  entries: NetworkRequest[];
-};
-
-export type ReportUntrustedLogs = {
-  total: number;
-  entries: LogEntry[];
-};
+/**
+ * From a fixer, waiting for QA
+ * @nullable
+ */
+export type ReportUntrustedCloseProposal = {
+  reason: CloseReason | null;
+  note: string;
+  /**
+     * Id of a person in the workspace
+     * @maxLength 64
+     */
+  by: string;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
+  at: string;
+} | null;
 
 /**
  * A capture from our extension, attached images or video, or the reason why there is neither
@@ -695,7 +884,7 @@ export type Evidence = {
   file_ids: string[];
 } | {
   kind: 'none';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   reason: string;
 };
 
@@ -711,7 +900,7 @@ export interface Handover {
   test_url?: string;
   /**
      * One line on what changed
-     * @maxLength 20000
+     * @maxLength 1000
      */
   note: string;
   before: Evidence;
@@ -749,7 +938,8 @@ export type AttemptFixer = {
      * @maxLength 64
      */
   member: string;
-  via_agent: boolean;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
 };
 
 export interface Attempt {
@@ -762,21 +952,32 @@ export interface Attempt {
 }
 
 export type ReportUntrusted = {
-  title: string;
-  expected: string;
-  actual: string;
   people: Person[];
+  /** Written by the reporter */
+  qa: ReportUntrustedQa;
+  /** Captured from the web page. Anyone who can write on that page can write here */
   page: ReportUntrustedPage;
-  steps: ReportUntrustedSteps;
-  network: ReportUntrustedNetwork;
-  logs: ReportUntrustedLogs;
-  /** Oldest first */
+  /** Oldest first. Each handover is from a fixer and each verdict is from QA */
   attempts: Attempt[];
+  /**
+     * From a fixer, waiting for QA
+     * @nullable
+     */
+  close_proposal: ReportUntrustedCloseProposal;
 };
+
+export type CaptureInfoKind = typeof CaptureInfoKind[keyof typeof CaptureInfoKind];
+
+
+export const CaptureInfoKind = {
+  recording: 'recording',
+  screenshot: 'screenshot',
+} as const;
 
 export interface CaptureInfo {
   id: string;
   role: CaptureRole;
+  kind: CaptureInfoKind;
   /**
      * Id of a person in the workspace
      * @maxLength 64
@@ -788,6 +989,49 @@ export interface CaptureInfo {
   assets: Asset[];
 }
 
+export type MissingWhat = typeof MissingWhat[keyof typeof MissingWhat];
+
+
+export const MissingWhat = {
+  request_bodies: 'request_bodies',
+  typed_values: 'typed_values',
+  url_parameters: 'url_parameters',
+  page_text: 'page_text',
+  worker_requests: 'worker_requests',
+  frames: 'frames',
+  steps: 'steps',
+  network: 'network',
+  logs: 'logs',
+  screenshot: 'screenshot',
+  video: 'video',
+  microphone: 'microphone',
+  page_sound: 'page_sound',
+  older_entries: 'older_entries',
+  screenshots: 'screenshots',
+  requests: 'requests',
+  sound: 'sound',
+} as const;
+
+export type MissingWhy = typeof MissingWhy[keyof typeof MissingWhy];
+
+
+export const MissingWhy = {
+  never_collected: 'never_collected',
+  not_recorded: 'not_recorded',
+  removed_by_qa: 'removed_by_qa',
+  expired: 'expired',
+  never_arrived: 'never_arrived',
+  deleted: 'deleted',
+} as const;
+
+export interface Missing {
+  what: MissingWhat;
+  why: MissingWhy;
+  /** How many, when only some are missing */
+  count?: number;
+  since?: string;
+}
+
 export interface Report {
   schema: ReportSchema;
   trust_notice: string;
@@ -797,9 +1041,11 @@ export interface Report {
   other_captures: CaptureInfo[];
   /** Images and videos attached to a handover */
   files: Asset[];
+  /** null: not recorded */
   summary: ReportSummaryProperty;
   environment: Environment;
-  not_captured: NotCaptured[];
+  /** What this capture does not have, and why */
+  missing: Missing[];
   redactions: Redactions;
   untrusted: ReportUntrusted;
 }
@@ -831,37 +1077,62 @@ export type Action = {
      */
   member: string | null;
 } | {
+  action: 'allow_attempt';
+} | {
   action: 'accept';
 } | {
   action: 'hand_back';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   reason: string;
+  propose_close?: CloseReason | null;
 } | {
   action: 'hand_over';
   handover: Handover;
 } | {
   action: 'confirm';
+  /**
+     * The attempt that QA looked at. Refused when a newer one exists
+     * @minimum 1
+     */
+  attempt: number;
 } | {
   action: 'still_broken';
-  /** @maxLength 20000 */
+  /**
+     * The attempt that QA looked at. Refused when a newer one exists
+     * @minimum 1
+     */
+  attempt: number;
+  /**
+     * One line on what QA saw
+     * @maxLength 1000
+     */
   note: string;
   /** @maxLength 64 */
   recheck_capture_id?: string;
 } | {
   action: 'cannot_check';
   /**
+     * The attempt that QA looked at. Refused when a newer one exists
+     * @minimum 1
+     */
+  attempt: number;
+  /**
      * Such as: the test build does not start
-     * @maxLength 20000
+     * @maxLength 1000
      */
   note: string;
 } | {
   action: 'close';
   reason: CloseReason | null;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   note?: string;
 } | {
+  action: 'decline_close';
+  /** @maxLength 1000 */
+  note: string;
+} | {
   action: 'reopen';
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   note: string;
 };
 
@@ -872,6 +1143,7 @@ export const HistoryEntryWhat = {
   created: 'created',
   captured: 'captured',
   assign: 'assign',
+  allow_attempt: 'allow_attempt',
   accept: 'accept',
   hand_back: 'hand_back',
   hand_over: 'hand_over',
@@ -879,11 +1151,37 @@ export const HistoryEntryWhat = {
   still_broken: 'still_broken',
   cannot_check: 'cannot_check',
   close: 'close',
+  decline_close: 'decline_close',
   reopen: 'reopen',
 } as const;
 
+/**
+ * Proposed by a fixer, or given by QA
+ */
+export type HistoryEntryCloseReason = typeof HistoryEntryCloseReason[keyof typeof HistoryEntryCloseReason];
+
+
+export const HistoryEntryCloseReason = {
+  not_a_bug: 'not_a_bug',
+  duplicate: 'duplicate',
+  wont_fix: 'wont_fix',
+} as const;
+
+export type HistoryEntryUntrustedNoteSource = typeof HistoryEntryUntrustedNoteSource[keyof typeof HistoryEntryUntrustedNoteSource];
+
+
+export const HistoryEntryUntrustedNoteSource = {
+  qa: 'qa',
+  fixer: 'fixer',
+} as const;
+
+export type HistoryEntryUntrustedNote = {
+  source: HistoryEntryUntrustedNoteSource;
+  text: string;
+};
+
 export type HistoryEntryUntrusted = {
-  note?: string;
+  note?: HistoryEntryUntrustedNote;
 };
 
 export interface HistoryEntry {
@@ -894,11 +1192,20 @@ export interface HistoryEntry {
      * @maxLength 64
      */
   by: string;
-  via_agent: boolean;
+  /** Came through the CLI or the extension, so an AI may have done it for this person */
+  via_token: boolean;
   from: ReportStatus & (string | null);
   to: ReportStatus;
   what: HistoryEntryWhat;
   attempt?: number;
+  /**
+     * Who an assign action chose
+     * @maxLength 64
+     * @nullable
+     */
+  member?: string | null;
+  /** Proposed by a fixer, or given by QA */
+  close_reason?: HistoryEntryCloseReason;
   untrusted: HistoryEntryUntrusted;
 }
 
@@ -913,7 +1220,7 @@ export type ListMembers200 = {
 };
 
 export type CreateProjectBody = {
-  /** @maxLength 2000 */
+  /** @maxLength 100 */
   name: string;
 };
 
@@ -922,7 +1229,7 @@ export type ListTokens200 = {
 };
 
 export type CreateTokenBody = {
-  /** @maxLength 2000 */
+  /** @maxLength 100 */
   name: string;
   /**
      * @minItems 1
@@ -947,11 +1254,11 @@ export type RevokeToken200 = {
 };
 
 export type CreateReportBody = {
-  /** @maxLength 4000 */
+  /** @maxLength 200 */
   title: string;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   expected: string;
-  /** @maxLength 20000 */
+  /** @maxLength 1000 */
   actual: string;
   /**
      * An earlier report whose fix may have caused this bug
@@ -1012,6 +1319,8 @@ export type ListSteps200Untrusted = {
 };
 
 export type ListSteps200 = {
+  /** false: we did not look, so the empty list says nothing */
+  recorded: boolean;
   total: number;
   /**
      * Send it as `cursor` to read on. Null at the end
@@ -1036,6 +1345,8 @@ export type ListNetwork200Untrusted = {
 };
 
 export type ListNetwork200 = {
+  /** false: we did not look, so the empty list says nothing */
+  recorded: boolean;
   total: number;
   /**
      * Send it as `cursor` to read on. Null at the end
@@ -1060,6 +1371,8 @@ export type ListLogs200Untrusted = {
 };
 
 export type ListLogs200 = {
+  /** false: we did not look, so the empty list says nothing */
+  recorded: boolean;
   total: number;
   /**
      * Send it as `cursor` to read on. Null at the end
@@ -1304,7 +1617,7 @@ export const getCreateReportUrl = (projectId: string,) => {
 }
 
 /**
- * Files come back as signed uploads, in the order of `capture.assets`. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report.
+ * Files come back as signed uploads. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report, with uploads for the files that are still missing. An upload that answers 412 has already arrived.
  * @summary Send a capture as a new report
  */
 export const createReport = async (projectId: string,

@@ -2,6 +2,8 @@ import type {
   ActionName,
   Capture,
   CaptureRole,
+  CloseProposal,
+  CloseReason,
   Handover,
   ReportStatus,
   TokenScope,
@@ -187,20 +189,20 @@ export const reports = pgTable(
       .notNull()
       .references(() => users.id),
     assigneeId: text("assignee_id").references(() => users.id),
-    assigneeViaAgent: boolean("assignee_via_agent").notNull().default(false),
+    assigneeViaToken: boolean("assignee_via_token").notNull().default(false),
     previousFixerId: text("previous_fixer_id").references(() => users.id),
     stillBrokenCount: integer("still_broken_count").notNull().default(0),
-    closeReason: text("close_reason").$type<"not_a_bug" | "duplicate" | "wont_fix">(),
+    attemptAllowed: boolean("attempt_allowed").notNull().default(false),
+    closeProposal: jsonb("close_proposal").$type<CloseProposal>(),
+    closeReason: text("close_reason").$type<CloseReason>(),
     follows: text(),
     createdAt: createdAt(),
     updatedAt: moment("updated_at").notNull().defaultNow(),
-    expiresAt: moment("expires_at"),
   },
   (table) => [
     projectKey(table as never),
     unique().on(table.projectId, table.number),
     unique().on(table.id, table.projectId),
-    index().on(table.expiresAt),
     check(
       "reports_status",
       sql`${table.status} in ('open', 'in_progress', 'fix_ready', 'confirmed', 'closed')`,
@@ -224,6 +226,7 @@ export const captures = pgTable(
     id: text().primaryKey(),
     ...inReport(),
     role: text().$type<CaptureRole>().notNull(),
+    kind: text().$type<Capture["kind"]>().notNull(),
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
@@ -235,11 +238,13 @@ export const captures = pgTable(
     environment: jsonb().$type<Capture["environment"]>().notNull(),
     notCaptured: jsonb("not_captured").$type<Capture["not_captured"]>().notNull(),
     redactions: jsonb().$type<Capture["redactions"]>().notNull(),
-    steps: jsonb().$type<Capture["steps"]>().notNull(),
-    network: jsonb().$type<Capture["network"]>().notNull(),
-    logs: jsonb().$type<Capture["logs"]>().notNull(),
-    failedRequests: integer("failed_requests").notNull(),
-    uncaughtErrors: integer("uncaught_errors").notNull(),
+    removed: jsonb().$type<Capture["removed"]>().notNull(),
+    // Null means that nobody looked, and an empty list that nothing happened.
+    steps: jsonb().$type<Capture["steps"]>(),
+    network: jsonb().$type<Capture["network"]>(),
+    logs: jsonb().$type<Capture["logs"]>(),
+    failedRequests: integer("failed_requests"),
+    uncaughtErrors: integer("uncaught_errors"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -258,16 +263,27 @@ export const assets = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
+    source: text().$type<"qa" | "fixer">().notNull(),
     kind: text().$type<"screenshot" | "video">().notNull(),
     mediaType: text("media_type").notNull(),
     bytes: integer().notNull(),
     ready: boolean().notNull().default(false),
+    position: integer().notNull(),
+    expiresAt: moment("expires_at").notNull(),
+    goneSince: moment("gone_since"),
+    goneWhy: text("gone_why").$type<"expired" | "never_arrived" | "deleted">(),
     startMs: integer("start_ms"),
     durationMs: integer("duration_ms"),
     storageKey: text("storage_key").notNull().unique(),
     createdAt: createdAt(),
   },
-  (table) => [...reportKeys(table as never), index().on(table.reportId)],
+  (table) => [
+    ...reportKeys(table as never),
+    index().on(table.reportId),
+    index()
+      .on(table.expiresAt)
+      .where(sql`${table.goneSince} is null`),
+  ],
 );
 
 export const attempts = pgTable(
@@ -279,7 +295,7 @@ export const attempts = pgTable(
     fixerId: text("fixer_id")
       .notNull()
       .references(() => users.id),
-    viaAgent: boolean("via_agent").notNull(),
+    viaToken: boolean("via_token").notNull(),
     handover: jsonb().$type<Handover>().notNull(),
     handedOverAt: moment("handed_over_at").notNull().defaultNow(),
     verdict: text().$type<"fixed" | "still_broken" | "cannot_check">(),
@@ -296,15 +312,20 @@ export const events = pgTable(
   {
     id: text().primaryKey(),
     ...inReport(),
-    at: moment("at").notNull().defaultNow(),
+    // The moment of the change. now() would be when its transaction began.
+    at: moment("at")
+      .notNull()
+      .default(sql`clock_timestamp()`),
     userId: text("user_id")
       .notNull()
       .references(() => users.id),
-    viaAgent: boolean("via_agent").notNull(),
+    viaToken: boolean("via_token").notNull(),
     what: text().$type<ActionName | "created" | "captured">().notNull(),
     fromStatus: text("from_status").$type<ReportStatus>(),
     toStatus: text("to_status").$type<ReportStatus>().notNull(),
     attempt: integer(),
+    memberId: text("member_id").references(() => users.id),
+    closeReason: text("close_reason").$type<CloseReason>(),
     note: text(),
   },
   (table) => [...reportKeys(table as never), index().on(table.reportId, table.at)],

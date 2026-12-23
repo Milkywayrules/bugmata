@@ -1,5 +1,6 @@
 // Runs everything on this machine: `bun run dev`. Stop it with Ctrl+C.
 //   bun run dev api worker   only these parts
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { devEnv, PORTS } from "./dev-env.ts";
 import { startServices } from "./dev-services.ts";
@@ -20,7 +21,8 @@ if (unknown.length > 0) {
   );
   process.exit(2);
 }
-const chosen = (asked.length > 0 ? asked : Object.keys(parts)) as Part[];
+const ready = (Object.keys(parts) as Part[]).filter((name) => existsSync(parts[name].cwd));
+const chosen = asked.length > 0 ? (asked as Part[]) : ready;
 
 const env = { ...process.env, ...devEnv("usetarsee", folder(".dev/mail")) };
 startServices();

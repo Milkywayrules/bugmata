@@ -30,12 +30,13 @@ async function play(driver: WebDriver, bug: Bug, fixed: ReadonlySet<string>) {
     requests.length = 0;
     await reproduction.steps(driver);
     await settle(driver);
-    return {
-      result: await reproduction.result(driver),
-      errors:
-        (await driver.executeScript<string[] | null>("return window.seenErrors ?? null")) ?? [],
-      requests,
-    };
+    const errors = async () =>
+      (await driver.executeScript<string[] | null>("return window.seenErrors ?? null")) ?? [];
+    // The browser reports a rejection a moment after the click that caused it.
+    if (bug.evidence.error && !fixed.has(bug.id)) {
+      await driver.wait(async () => (await errors()).length > 0, 5_000, "no error was reported");
+    }
+    return { result: await reproduction.result(driver), errors: await errors(), requests };
   } finally {
     server.closeAllConnections();
     server.close();

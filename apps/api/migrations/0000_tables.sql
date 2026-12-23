@@ -36,10 +36,15 @@ CREATE TABLE "assets" (
 	"report_id" text NOT NULL,
 	"capture_id" text,
 	"user_id" text NOT NULL,
+	"source" text NOT NULL,
 	"kind" text NOT NULL,
 	"media_type" text NOT NULL,
 	"bytes" integer NOT NULL,
 	"ready" boolean DEFAULT false NOT NULL,
+	"position" integer NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"gone_since" timestamp with time zone,
+	"gone_why" text,
 	"start_ms" integer,
 	"duration_ms" integer,
 	"storage_key" text NOT NULL,
@@ -54,7 +59,7 @@ CREATE TABLE "attempts" (
 	"report_id" text NOT NULL,
 	"number" integer NOT NULL,
 	"fixer_id" text NOT NULL,
-	"via_agent" boolean NOT NULL,
+	"via_token" boolean NOT NULL,
 	"handover" jsonb NOT NULL,
 	"handed_over_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"verdict" text,
@@ -71,6 +76,7 @@ CREATE TABLE "captures" (
 	"project_id" text NOT NULL,
 	"report_id" text NOT NULL,
 	"role" text NOT NULL,
+	"kind" text NOT NULL,
 	"user_id" text NOT NULL,
 	"client_id" uuid NOT NULL,
 	"captured_at" timestamp with time zone NOT NULL,
@@ -80,11 +86,12 @@ CREATE TABLE "captures" (
 	"environment" jsonb NOT NULL,
 	"not_captured" jsonb NOT NULL,
 	"redactions" jsonb NOT NULL,
-	"steps" jsonb NOT NULL,
-	"network" jsonb NOT NULL,
-	"logs" jsonb NOT NULL,
-	"failed_requests" integer NOT NULL,
-	"uncaught_errors" integer NOT NULL,
+	"removed" jsonb NOT NULL,
+	"steps" jsonb,
+	"network" jsonb,
+	"logs" jsonb,
+	"failed_requests" integer,
+	"uncaught_errors" integer,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "captures_project_id_user_id_client_id_unique" UNIQUE("project_id","user_id","client_id")
 );
@@ -94,13 +101,15 @@ CREATE TABLE "events" (
 	"workspace_id" text NOT NULL,
 	"project_id" text NOT NULL,
 	"report_id" text NOT NULL,
-	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"at" timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
 	"user_id" text NOT NULL,
-	"via_agent" boolean NOT NULL,
+	"via_token" boolean NOT NULL,
 	"what" text NOT NULL,
 	"from_status" text,
 	"to_status" text NOT NULL,
 	"attempt" integer,
+	"member_id" text,
+	"close_reason" text,
 	"note" text
 );
 --> statement-breakpoint
@@ -143,14 +152,15 @@ CREATE TABLE "reports" (
 	"actual" text NOT NULL,
 	"reporter_id" text NOT NULL,
 	"assignee_id" text,
-	"assignee_via_agent" boolean DEFAULT false NOT NULL,
+	"assignee_via_token" boolean DEFAULT false NOT NULL,
 	"previous_fixer_id" text,
 	"still_broken_count" integer DEFAULT 0 NOT NULL,
+	"attempt_allowed" boolean DEFAULT false NOT NULL,
+	"close_proposal" jsonb,
 	"close_reason" text,
 	"follows" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"expires_at" timestamp with time zone,
 	CONSTRAINT "reports_project_id_number_unique" UNIQUE("project_id","number"),
 	CONSTRAINT "reports_id_project_id_unique" UNIQUE("id","project_id"),
 	CONSTRAINT "reports_status" CHECK ("reports"."status" in ('open', 'in_progress', 'fix_ready', 'confirmed', 'closed'))
@@ -209,6 +219,7 @@ ALTER TABLE "captures" ADD CONSTRAINT "captures_user_id_users_id_fk" FOREIGN KEY
 ALTER TABLE "captures" ADD CONSTRAINT "captures_project_id_workspace_id_projects_id_workspace_id_fk" FOREIGN KEY ("project_id","workspace_id") REFERENCES "public"."projects"("id","workspace_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "captures" ADD CONSTRAINT "captures_report_id_project_id_reports_id_project_id_fk" FOREIGN KEY ("report_id","project_id") REFERENCES "public"."reports"("id","project_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "events" ADD CONSTRAINT "events_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "events" ADD CONSTRAINT "events_member_id_users_id_fk" FOREIGN KEY ("member_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "events" ADD CONSTRAINT "events_project_id_workspace_id_projects_id_workspace_id_fk" FOREIGN KEY ("project_id","workspace_id") REFERENCES "public"."projects"("id","workspace_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
 ALTER TABLE "events" ADD CONSTRAINT "events_report_id_project_id_reports_id_project_id_fk" FOREIGN KEY ("report_id","project_id") REFERENCES "public"."reports"("id","project_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "memberships" ADD CONSTRAINT "memberships_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -222,10 +233,10 @@ ALTER TABLE "sessions" ADD CONSTRAINT "sessions_user_id_users_id_fk" FOREIGN KEY
 CREATE INDEX "access_tokens_project_id_user_id_index" ON "access_tokens" USING btree ("project_id","user_id");--> statement-breakpoint
 CREATE INDEX "accounts_user_id_index" ON "accounts" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "assets_report_id_index" ON "assets" USING btree ("report_id");--> statement-breakpoint
+CREATE INDEX "assets_expires_at_index" ON "assets" USING btree ("expires_at") WHERE "assets"."gone_since" is null;--> statement-breakpoint
 CREATE INDEX "captures_report_id_index" ON "captures" USING btree ("report_id");--> statement-breakpoint
 CREATE INDEX "events_report_id_at_index" ON "events" USING btree ("report_id","at");--> statement-breakpoint
 CREATE INDEX "memberships_user_id_index" ON "memberships" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "projects_workspace_id_index" ON "projects" USING btree ("workspace_id");--> statement-breakpoint
-CREATE INDEX "reports_expires_at_index" ON "reports" USING btree ("expires_at");--> statement-breakpoint
 CREATE INDEX "sessions_user_id_index" ON "sessions" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "verifications_identifier_index" ON "verifications" USING btree ("identifier");

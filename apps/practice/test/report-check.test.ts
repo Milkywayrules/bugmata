@@ -55,7 +55,7 @@ function sample(id: string, change: (sample: FullReport) => void = () => {}): Fu
         still_broken_count: 0,
         created_at: sampleCapture.captured_at,
         updated_at: sampleCapture.captured_at,
-        expires_at: null,
+        blocked: null,
         possible_actions: ["accept"],
         previous_fixer: null,
         close_reason: null,
@@ -64,6 +64,7 @@ function sample(id: string, change: (sample: FullReport) => void = () => {}): Fu
       capture: {
         id: "cap_1",
         role: "original",
+        kind: "recording",
         by: "mem_1",
         captured_at: sampleCapture.captured_at,
         duration_ms: 1000,
@@ -73,19 +74,21 @@ function sample(id: string, change: (sample: FullReport) => void = () => {}): Fu
       other_captures: [],
       files: [],
       summary: { steps: 0, requests: 0, failed_requests: 0, uncaught_errors: 0 },
-      environment: { ...environment, viewport: [700, 600] },
-      not_captured: ["request_bodies"],
+      environment: { ...environment, timezone: "Asia/Jakarta", viewport: [700, 600] },
+      missing: [{ what: "request_bodies", why: "never_collected" }],
       redactions: sampleCapture.redactions,
       untrusted: {
-        title,
-        expected,
-        actual,
         people: [],
-        page: sampleCapture.page,
-        steps: { total: 0, entries: [] },
-        network: { total: 0, entries: [] },
-        logs: { total: 0, entries: [] },
+        qa: { title, expected, actual },
+        page: {
+          ...sampleCapture.page,
+          missing_frames: [],
+          steps: { total: 0, entries: [] },
+          network: { total: 0, entries: [] },
+          logs: { total: 0, entries: [] },
+        },
         attempts: [],
+        close_proposal: null,
       },
     }),
     steps,
@@ -179,7 +182,7 @@ describe("lacks", () => {
       "a changed title",
       "day-early",
       (r) => {
-        r.report.untrusted.title = "Bug";
+        r.report.untrusted.qa.title = "Bug";
       },
       /title/,
     ],
@@ -200,7 +203,7 @@ describe("lacks", () => {
   test("accepts a gap inside a frame when the report admits it", () => {
     const report = sample("valid-card-refused", (r) => {
       r.steps = [];
-      r.report.not_captured.push("frames");
+      r.report.missing.push({ what: "frames", why: "never_collected" });
     });
     assert.deepEqual(lacks(report, bug("valid-card-refused")), []);
   });

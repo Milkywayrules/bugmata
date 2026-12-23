@@ -1,12 +1,12 @@
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { Database } from "./db/client.ts";
-import { assets, reports } from "./db/schema.ts";
+import { assets } from "./db/schema.ts";
+import { UPLOAD_GRACE } from "./reports/store.ts";
 import type { Storage } from "./storage.ts";
 
 const CLEAN_UP = "clean-up";
 const BATCH = 100;
-const UPLOAD_GRACE_HOURS = 24;
 
 /** Runs during the migration, because the worker may not change the job tables. */
 export async function createQueues(boss: PgBoss): Promise<void> {
@@ -20,51 +20,31 @@ export async function createQueues(boss: PgBoss): Promise<void> {
 }
 
 /**
- * Deletes expired reports and uploads that never finished. Files go first: when
- * something fails halfway, the row is still there and the next run tries again.
+ * Deletes expired files, and gives up on uploads that never arrived. The rows
+ * stay, so that the report can say what is gone and since when. The file goes
+ * first: when something fails halfway, the next run tries again.
  */
 export async function cleanUp(db: Database, storage: Storage, now = new Date()) {
-  const removed = { reports: 0, uploads: 0 };
-
-  for (;;) {
-    const expired = await db
-      .select({ id: reports.id })
-      .from(reports)
-      .where(lt(reports.expiresAt, now))
-      .limit(BATCH);
-    if (expired.length === 0) break;
-    const ids = expired.map((report) => report.id);
-    const files = await db
-      .select({ key: assets.storageKey })
-      .from(assets)
-      .where(inArray(assets.reportId, ids));
-    for (const file of files) await storage.remove(file.key);
-    const gone = await db
-      .delete(reports)
-      .where(inArray(reports.id, ids))
-      .returning({ id: reports.id });
-    removed.reports += gone.length;
-  }
-
-  const abandoned = new Date(now.getTime() - UPLOAD_GRACE_HOURS * 60 * 60 * 1000);
-  const unfinished = and(eq(assets.ready, false), lt(assets.createdAt, abandoned));
+  const removed = { expired: 0, never_arrived: 0 };
+  const givenUp = new Date(now.getTime() - UPLOAD_GRACE);
+  const due = and(
+    isNull(assets.goneSince),
+    or(lt(assets.expiresAt, now), and(eq(assets.ready, false), lt(assets.createdAt, givenUp))),
+  );
   for (;;) {
     const files = await db
-      .select({ id: assets.id, key: assets.storageKey })
+      .select({ id: assets.id, key: assets.storageKey, ready: assets.ready })
       .from(assets)
-      .where(unfinished)
+      .where(due)
       .limit(BATCH);
-    if (files.length === 0) break;
-    for (const file of files) await storage.remove(file.key);
-    await db.delete(assets).where(
-      inArray(
-        assets.id,
-        files.map((file) => file.id),
-      ),
-    );
-    removed.uploads += files.length;
+    if (files.length === 0) return removed;
+    for (const file of files) {
+      await storage.remove(file.key);
+      const why = file.ready ? "expired" : "never_arrived";
+      await db.update(assets).set({ goneSince: now, goneWhy: why }).where(eq(assets.id, file.id));
+      removed[why] += 1;
+    }
   }
-  return removed;
 }
 
 export async function startJobs(boss: PgBoss, db: Database, storage: Storage): Promise<void> {

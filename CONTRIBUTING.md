@@ -1,6 +1,6 @@
 # Contributing
 
-usetarsee is in the planning phase. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/userepro/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
+We are building the first release. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/userepro/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
 
 The rest of this page is for the crew.
 
@@ -20,7 +20,7 @@ flowchart LR
 1. Run `bash scripts/setup.sh` once per clone to turn on the git hooks.
 2. Branch from `main` and name the branch `<type>/<short-topic>`, such as `feat/console-capture`. Branches that Claude Code names itself (`claude/...`) are fine too.
 3. Keep one topic per branch, so that branches can merge in any order.
-4. Run `bash scripts/check.sh` and push.
+4. Run `bash scripts/check.sh`, and `bash scripts/check-code.sh` when you changed code. Then push.
 5. Open a pull request and fill in the template.
 6. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.
 
@@ -42,7 +42,7 @@ Mark a breaking change with `!`, such as `feat(cli)!: rename the export command`
 
 They live in `.github/verasic-governance/hooks/` and are copies from [verasic-skills](https://github.com/Milkywayrules/verasic-skills). Fix a problem there first, then copy the new version here. We point git at that folder instead of using lefthook, so that a fresh cloud container needs no install step.
 
-In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block. Say why in the next pull request.
+In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block of the local hook. Once `main` is protected on GitHub, the owner also has to turn the ruleset off first. Say why in the next pull request.
 
 ## Versions and releases
 

@@ -1,5 +1,5 @@
 {
-  "id": "91d25274-53ad-4122-8c31-206aeab23978",
+  "id": "e36ee6c9-728f-47b5-8807-69c8684ffb65",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -306,6 +306,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -330,6 +336,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gone_since": {
+          "name": "gone_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gone_why": {
+          "name": "gone_why",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "start_ms": {
           "name": "start_ms",
@@ -369,6 +399,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "assets_expires_at_index": {
+          "name": "assets_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"assets\".\"gone_since\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -486,8 +532,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "via_agent": {
-          "name": "via_agent",
+        "via_token": {
+          "name": "via_token",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true
@@ -644,6 +690,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "kind": {
+          "name": "kind",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -698,35 +750,41 @@
           "primaryKey": false,
           "notNull": true
         },
+        "removed": {
+          "name": "removed",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
         "steps": {
           "name": "steps",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "network": {
           "name": "network",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "logs": {
           "name": "logs",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "failed_requests": {
           "name": "failed_requests",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "uncaught_errors": {
           "name": "uncaught_errors",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -847,7 +905,7 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": "clock_timestamp()"
         },
         "user_id": {
           "name": "user_id",
@@ -855,8 +913,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "via_agent": {
-          "name": "via_agent",
+        "via_token": {
+          "name": "via_token",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true
@@ -882,6 +940,18 @@
         "attempt": {
           "name": "attempt",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "member_id": {
+          "name": "member_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "close_reason": {
+          "name": "close_reason",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -922,6 +992,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "events_member_id_users_id_fk": {
+          "name": "events_member_id_users_id_fk",
+          "tableFrom": "events",
+          "tableTo": "users",
+          "columnsFrom": [
+            "member_id"
           ],
           "columnsTo": [
             "id"
@@ -1268,8 +1351,8 @@
           "primaryKey": false,
           "notNull": false
         },
-        "assignee_via_agent": {
-          "name": "assignee_via_agent",
+        "assignee_via_token": {
+          "name": "assignee_via_token",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -1287,6 +1370,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "attempt_allowed": {
+          "name": "attempt_allowed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "close_proposal": {
+          "name": "close_proposal",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "close_reason": {
           "name": "close_reason",
@@ -1313,31 +1409,9 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
-      "indexes": {
-        "reports_expires_at_index": {
-          "name": "reports_expires_at_index",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {
         "reports_reporter_id_users_id_fk": {
           "name": "reports_reporter_id_users_id_fk",

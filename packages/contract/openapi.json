@@ -313,19 +313,23 @@
                 "maxLength": 64,
                 "description": "Id of a person in the workspace"
               },
-              "via_agent": {
-                "type": "boolean"
+              "via_token": {
+                "type": "boolean",
+                "description": "Came through the CLI or the extension, so an AI may have done it for this person"
               }
             },
             "required": [
               "member",
-              "via_agent"
+              "via_token"
             ],
             "description": "The person who answers for the fix, even when their AI does the work"
           },
+          "blocked": {
+            "$ref": "#/components/schemas/Block"
+          },
           "still_broken_count": {
             "type": "integer",
-            "description": "How many fixes QA has rejected"
+            "description": "How many fixes QA has rejected since the report was made or last reopened"
           },
           "created_at": {
             "type": "string",
@@ -333,13 +337,6 @@
           },
           "updated_at": {
             "type": "string",
-            "format": "date-time"
-          },
-          "expires_at": {
-            "type": [
-              "string",
-              "null"
-            ],
             "format": "date-time"
           },
           "untrusted": {
@@ -368,10 +365,10 @@
           "status",
           "reporter",
           "assignee",
+          "blocked",
           "still_broken_count",
           "created_at",
           "updated_at",
-          "expires_at",
           "untrusted"
         ]
       },
@@ -384,6 +381,18 @@
           "confirmed",
           "closed"
         ]
+      },
+      "Block": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "enum": [
+          "close_proposed",
+          "attempt_limit",
+          null
+        ],
+        "description": "Why nobody can accept an open report: QA has to answer a proposal to close it, or a person has to allow another attempt"
       },
       "Person": {
         "type": "object",
@@ -407,6 +416,10 @@
         "properties": {
           "asset_id": {
             "type": "string"
+          },
+          "index": {
+            "type": "integer",
+            "description": "Place of this file in the list that you sent, starting at 0"
           },
           "kind": {
             "type": "string",
@@ -434,6 +447,7 @@
         },
         "required": [
           "asset_id",
+          "index",
           "kind",
           "method",
           "url",
@@ -448,6 +462,14 @@
             "enum": [
               "usetarsee.capture.v1"
             ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "recording",
+              "screenshot"
+            ],
+            "description": "From Start to Stop, or only a picture of a bug that has already happened"
           },
           "client_id": {
             "type": "string",
@@ -479,6 +501,16 @@
                 "type": "string",
                 "maxLength": 10000,
                 "default": ""
+              },
+              "missing_frames": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 6000
+                },
+                "maxItems": 50,
+                "default": [],
+                "description": "Sites of the frames that were not captured"
               }
             },
             "required": [
@@ -493,31 +525,46 @@
             "items": {
               "$ref": "#/components/schemas/NotCaptured"
             },
-            "maxItems": 20
+            "maxItems": 30
           },
           "redactions": {
             "$ref": "#/components/schemas/Redactions"
           },
+          "removed": {
+            "$ref": "#/components/schemas/Removed"
+          },
           "steps": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "$ref": "#/components/schemas/Step"
             },
-            "maxItems": 5000
+            "maxItems": 5000,
+            "description": "null: not recorded"
           },
           "network": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "$ref": "#/components/schemas/NetworkRequest"
             },
-            "maxItems": 5000
+            "maxItems": 5000,
+            "description": "null: not recorded"
           },
           "logs": {
-            "type": "array",
+            "type": [
+              "array",
+              "null"
+            ],
             "items": {
               "$ref": "#/components/schemas/LogEntry"
             },
-            "maxItems": 5000
+            "maxItems": 5000,
+            "description": "null: not recorded"
           },
           "assets": {
             "type": "array",
@@ -529,6 +576,7 @@
         },
         "required": [
           "schema",
+          "kind",
           "client_id",
           "extension_version",
           "captured_at",
@@ -611,6 +659,7 @@
           "logs",
           "screenshot",
           "video",
+          "microphone",
           "page_sound",
           "older_entries"
         ]
@@ -646,6 +695,44 @@
           "secrets_in_text"
         ]
       },
+      "Removed": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0
+          },
+          "requests": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0
+          },
+          "logs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0
+          },
+          "screenshots": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0
+          },
+          "video": {
+            "type": "boolean",
+            "default": false
+          },
+          "sound": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "default": {}
+      },
       "Step": {
         "type": "object",
         "properties": {
@@ -673,6 +760,13 @@
             "type": "string",
             "maxLength": 10000,
             "description": "Accessible name, masked by the same rules as page text"
+          },
+          "name_removed": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "QA hid the name of this element before the upload, and kept the step"
           },
           "nth": {
             "type": "integer",
@@ -736,8 +830,11 @@
           "key",
           "scroll",
           "drag",
-          "upload"
-        ]
+          "upload",
+          "new_tab",
+          "paused"
+        ],
+        "description": "`new_tab`: the page opened a tab that is not recorded. `paused`: the tab was on a site that QA had not allowed, until `until_ms`, or until the end when that is missing"
       },
       "NetworkRequest": {
         "type": "object",
@@ -760,7 +857,8 @@
           "method": {
             "type": "string",
             "maxLength": 64,
-            "pattern": "^[A-Z]+$"
+            "pattern": "^[\\w!#$%&'*+.^`|~-]+$",
+            "description": "As the page wrote it, so it can be lowercase"
           },
           "url": {
             "type": "string",
@@ -826,7 +924,8 @@
           },
           "truncated": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "The text or stack was longer"
           }
         },
         "required": [
@@ -912,6 +1011,9 @@
               },
               "microphone": {
                 "type": "boolean"
+              },
+              "page_sound": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -921,7 +1023,8 @@
               "started_ms",
               "duration_ms",
               "surface",
-              "microphone"
+              "microphone",
+              "page_sound"
             ]
           }
         ]
@@ -970,19 +1073,23 @@
                     "maxLength": 64,
                     "description": "Id of a person in the workspace"
                   },
-                  "via_agent": {
-                    "type": "boolean"
+                  "via_token": {
+                    "type": "boolean",
+                    "description": "Came through the CLI or the extension, so an AI may have done it for this person"
                   }
                 },
                 "required": [
                   "member",
-                  "via_agent"
+                  "via_token"
                 ],
                 "description": "The person who answers for the fix, even when their AI does the work"
               },
+              "blocked": {
+                "$ref": "#/components/schemas/Block"
+              },
               "still_broken_count": {
                 "type": "integer",
-                "description": "How many fixes QA has rejected"
+                "description": "How many fixes QA has rejected since the report was made or last reopened"
               },
               "created_at": {
                 "type": "string",
@@ -990,13 +1097,6 @@
               },
               "updated_at": {
                 "type": "string",
-                "format": "date-time"
-              },
-              "expires_at": {
-                "type": [
-                  "string",
-                  "null"
-                ],
                 "format": "date-time"
               },
               "possible_actions": {
@@ -1032,10 +1132,10 @@
               "status",
               "reporter",
               "assignee",
+              "blocked",
               "still_broken_count",
               "created_at",
               "updated_at",
-              "expires_at",
               "possible_actions",
               "previous_fixer",
               "close_reason",
@@ -1050,6 +1150,13 @@
               },
               "role": {
                 "$ref": "#/components/schemas/CaptureRole"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "recording",
+                  "screenshot"
+                ]
               },
               "by": {
                 "type": "string",
@@ -1076,6 +1183,7 @@
             "required": [
               "id",
               "role",
+              "kind",
               "by",
               "captured_at",
               "duration_ms",
@@ -1101,16 +1209,28 @@
             "type": "object",
             "properties": {
               "steps": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "requests": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "failed_requests": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               },
               "uncaught_errors": {
-                "type": "integer"
+                "type": [
+                  "integer",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -1118,16 +1238,18 @@
               "requests",
               "failed_requests",
               "uncaught_errors"
-            ]
+            ],
+            "description": "null: not recorded"
           },
           "environment": {
             "$ref": "#/components/schemas/Environment"
           },
-          "not_captured": {
+          "missing": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/NotCaptured"
-            }
+              "$ref": "#/components/schemas/Missing"
+            },
+            "description": "What this capture does not have, and why"
           },
           "redactions": {
             "$ref": "#/components/schemas/Redactions"
@@ -1135,20 +1257,31 @@
           "untrusted": {
             "type": "object",
             "properties": {
-              "title": {
-                "type": "string"
-              },
-              "expected": {
-                "type": "string"
-              },
-              "actual": {
-                "type": "string"
-              },
               "people": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/Person"
                 }
+              },
+              "qa": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "expected": {
+                    "type": "string"
+                  },
+                  "actual": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "expected",
+                  "actual"
+                ],
+                "description": "Written by the reporter"
               },
               "page": {
                 "type": "object",
@@ -1158,85 +1291,139 @@
                   },
                   "title": {
                     "type": "string"
+                  },
+                  "missing_frames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "steps": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "integer"
+                      },
+                      "entries": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/Step"
+                        }
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "entries"
+                    ],
+                    "description": "null: not recorded, which says nothing about the page"
+                  },
+                  "network": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "integer"
+                      },
+                      "entries": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/NetworkRequest"
+                        }
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "entries"
+                    ],
+                    "description": "null: not recorded, which says nothing about the page"
+                  },
+                  "logs": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "total": {
+                        "type": "integer"
+                      },
+                      "entries": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/LogEntry"
+                        }
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "entries"
+                    ],
+                    "description": "null: not recorded, which says nothing about the page"
                   }
                 },
                 "required": [
                   "url",
-                  "title"
-                ]
-              },
-              "steps": {
-                "type": "object",
-                "properties": {
-                  "total": {
-                    "type": "integer"
-                  },
-                  "entries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/Step"
-                    }
-                  }
-                },
-                "required": [
-                  "total",
-                  "entries"
-                ]
-              },
-              "network": {
-                "type": "object",
-                "properties": {
-                  "total": {
-                    "type": "integer"
-                  },
-                  "entries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/NetworkRequest"
-                    }
-                  }
-                },
-                "required": [
-                  "total",
-                  "entries"
-                ]
-              },
-              "logs": {
-                "type": "object",
-                "properties": {
-                  "total": {
-                    "type": "integer"
-                  },
-                  "entries": {
-                    "type": "array",
-                    "items": {
-                      "$ref": "#/components/schemas/LogEntry"
-                    }
-                  }
-                },
-                "required": [
-                  "total",
-                  "entries"
-                ]
+                  "title",
+                  "missing_frames",
+                  "steps",
+                  "network",
+                  "logs"
+                ],
+                "description": "Captured from the web page. Anyone who can write on that page can write here"
               },
               "attempts": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/Attempt"
                 },
-                "description": "Oldest first"
+                "description": "Oldest first. Each handover is from a fixer and each verdict is from QA"
+              },
+              "close_proposal": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "reason": {
+                    "$ref": "#/components/schemas/CloseReason"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "by": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "Id of a person in the workspace"
+                  },
+                  "via_token": {
+                    "type": "boolean",
+                    "description": "Came through the CLI or the extension, so an AI may have done it for this person"
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "note",
+                  "by",
+                  "via_token",
+                  "at"
+                ],
+                "description": "From a fixer, waiting for QA"
               }
             },
             "required": [
-              "title",
-              "expected",
-              "actual",
               "people",
+              "qa",
               "page",
-              "steps",
-              "network",
-              "logs",
-              "attempts"
+              "attempts",
+              "close_proposal"
             ]
           }
         },
@@ -1249,7 +1436,7 @@
           "files",
           "summary",
           "environment",
-          "not_captured",
+          "missing",
           "redactions",
           "untrusted"
         ]
@@ -1258,6 +1445,7 @@
         "type": "string",
         "enum": [
           "assign",
+          "allow_attempt",
           "accept",
           "hand_back",
           "hand_over",
@@ -1265,6 +1453,7 @@
           "still_broken",
           "cannot_check",
           "close",
+          "decline_close",
           "reopen"
         ]
       },
@@ -1309,11 +1498,50 @@
           "bytes": {
             "type": "integer"
           },
+          "by": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of a person in the workspace"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "qa",
+              "fixer"
+            ]
+          },
           "state": {
             "type": "string",
             "enum": [
               "waiting_for_upload",
-              "ready"
+              "ready",
+              "gone"
+            ]
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When we delete this file. The report itself stays"
+          },
+          "gone": {
+            "type": "object",
+            "properties": {
+              "since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "why": {
+                "type": "string",
+                "enum": [
+                  "expired",
+                  "never_arrived",
+                  "deleted"
+                ]
+              }
+            },
+            "required": [
+              "since",
+              "why"
             ]
           },
           "start_ms": {
@@ -1329,7 +1557,10 @@
           "kind",
           "media_type",
           "bytes",
-          "state"
+          "by",
+          "source",
+          "state",
+          "expires_at"
         ]
       },
       "CaptureInfo": {
@@ -1340,6 +1571,13 @@
           },
           "role": {
             "$ref": "#/components/schemas/CaptureRole"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "recording",
+              "screenshot"
+            ]
           },
           "by": {
             "type": "string",
@@ -1366,11 +1604,62 @@
         "required": [
           "id",
           "role",
+          "kind",
           "by",
           "captured_at",
           "duration_ms",
           "extension_version",
           "assets"
+        ]
+      },
+      "Missing": {
+        "type": "object",
+        "properties": {
+          "what": {
+            "type": "string",
+            "enum": [
+              "request_bodies",
+              "typed_values",
+              "url_parameters",
+              "page_text",
+              "worker_requests",
+              "frames",
+              "steps",
+              "network",
+              "logs",
+              "screenshot",
+              "video",
+              "microphone",
+              "page_sound",
+              "older_entries",
+              "screenshots",
+              "requests",
+              "sound"
+            ]
+          },
+          "why": {
+            "type": "string",
+            "enum": [
+              "never_collected",
+              "not_recorded",
+              "removed_by_qa",
+              "expired",
+              "never_arrived",
+              "deleted"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many, when only some are missing"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "what",
+          "why"
         ]
       },
       "Attempt": {
@@ -1388,13 +1677,14 @@
                 "maxLength": 64,
                 "description": "Id of a person in the workspace"
               },
-              "via_agent": {
-                "type": "boolean"
+              "via_token": {
+                "type": "boolean",
+                "description": "Came through the CLI or the extension, so an AI may have done it for this person"
               }
             },
             "required": [
               "member",
-              "via_agent"
+              "via_token"
             ]
           },
           "handed_over_at": {
@@ -1436,7 +1726,7 @@
           },
           "note": {
             "type": "string",
-            "maxLength": 20000,
+            "maxLength": 1000,
             "description": "One line on what changed"
           },
           "before": {
@@ -1508,7 +1798,7 @@
               },
               "reason": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -1648,6 +1938,20 @@
               "action": {
                 "type": "string",
                 "enum": [
+                  "allow_attempt"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
                   "accept"
                 ]
               }
@@ -1667,7 +1971,10 @@
               },
               "reason": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
+              },
+              "propose_close": {
+                "$ref": "#/components/schemas/CloseReason"
               }
             },
             "required": [
@@ -1701,10 +2008,16 @@
                 "enum": [
                   "confirm"
                 ]
+              },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The attempt that QA looked at. Refused when a newer one exists"
               }
             },
             "required": [
-              "action"
+              "action",
+              "attempt"
             ]
           },
           {
@@ -1716,9 +2029,15 @@
                   "still_broken"
                 ]
               },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The attempt that QA looked at. Refused when a newer one exists"
+              },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000,
+                "description": "One line on what QA saw"
               },
               "recheck_capture_id": {
                 "type": "string",
@@ -1727,6 +2046,7 @@
             },
             "required": [
               "action",
+              "attempt",
               "note"
             ]
           },
@@ -1739,14 +2059,20 @@
                   "cannot_check"
                 ]
               },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The attempt that QA looked at. Refused when a newer one exists"
+              },
               "note": {
                 "type": "string",
-                "maxLength": 20000,
+                "maxLength": 1000,
                 "description": "Such as: the test build does not start"
               }
             },
             "required": [
               "action",
+              "attempt",
               "note"
             ]
           },
@@ -1764,7 +2090,7 @@
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -1778,12 +2104,31 @@
               "action": {
                 "type": "string",
                 "enum": [
+                  "decline_close"
+                ]
+              },
+              "note": {
+                "type": "string",
+                "maxLength": 1000
+              }
+            },
+            "required": [
+              "action",
+              "note"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
                   "reopen"
                 ]
               },
               "note": {
                 "type": "string",
-                "maxLength": 20000
+                "maxLength": 1000
               }
             },
             "required": [
@@ -1808,8 +2153,9 @@
             "maxLength": 64,
             "description": "Id of a person in the workspace"
           },
-          "via_agent": {
-            "type": "boolean"
+          "via_token": {
+            "type": "boolean",
+            "description": "Came through the CLI or the extension, so an AI may have done it for this person"
           },
           "from": {
             "allOf": [
@@ -1833,6 +2179,7 @@
               "created",
               "captured",
               "assign",
+              "allow_attempt",
               "accept",
               "hand_back",
               "hand_over",
@@ -1840,17 +2187,51 @@
               "still_broken",
               "cannot_check",
               "close",
+              "decline_close",
               "reopen"
             ]
           },
           "attempt": {
             "type": "integer"
           },
+          "member": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 64,
+            "description": "Who an assign action chose"
+          },
+          "close_reason": {
+            "type": "string",
+            "enum": [
+              "not_a_bug",
+              "duplicate",
+              "wont_fix"
+            ],
+            "description": "Proposed by a fixer, or given by QA"
+          },
           "untrusted": {
             "type": "object",
             "properties": {
               "note": {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "qa",
+                      "fixer"
+                    ]
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "source",
+                  "text"
+                ]
               }
             }
           }
@@ -1859,7 +2240,7 @@
           "id",
           "at",
           "by",
-          "via_agent",
+          "via_token",
           "from",
           "to",
           "what",
@@ -2040,7 +2421,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 2000
+                    "maxLength": 100
                   }
                 },
                 "required": [
@@ -2158,7 +2539,7 @@
                 "properties": {
                   "name": {
                     "type": "string",
-                    "maxLength": 2000
+                    "maxLength": 100
                   },
                   "scopes": {
                     "type": "array",
@@ -2289,7 +2670,7 @@
       "post": {
         "operationId": "createReport",
         "summary": "Send a capture as a new report",
-        "description": "Files come back as signed uploads, in the order of `capture.assets`. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report.",
+        "description": "Files come back as signed uploads. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report, with uploads for the files that are still missing. An upload that answers 412 has already arrived.",
         "security": [
           {
             "session": []
@@ -2319,15 +2700,15 @@
                 "properties": {
                   "title": {
                     "type": "string",
-                    "maxLength": 4000
+                    "maxLength": 200
                   },
                   "expected": {
                     "type": "string",
-                    "maxLength": 20000
+                    "maxLength": 1000
                   },
                   "actual": {
                     "type": "string",
-                    "maxLength": 20000
+                    "maxLength": 1000
                   },
                   "follows": {
                     "type": "string",
@@ -2597,6 +2978,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "recorded": {
+                      "type": "boolean",
+                      "description": "false: we did not look, so the empty list says nothing"
+                    },
                     "total": {
                       "type": "integer"
                     },
@@ -2623,6 +3008,7 @@
                     }
                   },
                   "required": [
+                    "recorded",
                     "total",
                     "next_cursor",
                     "untrusted"
@@ -2696,6 +3082,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "recorded": {
+                      "type": "boolean",
+                      "description": "false: we did not look, so the empty list says nothing"
+                    },
                     "total": {
                       "type": "integer"
                     },
@@ -2722,6 +3112,7 @@
                     }
                   },
                   "required": [
+                    "recorded",
                     "total",
                     "next_cursor",
                     "untrusted"
@@ -2795,6 +3186,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "recorded": {
+                      "type": "boolean",
+                      "description": "false: we did not look, so the empty list says nothing"
+                    },
                     "total": {
                       "type": "integer"
                     },
@@ -2821,6 +3216,7 @@
                     }
                   },
                   "required": [
+                    "recorded",
                     "total",
                     "next_cursor",
                     "untrusted"

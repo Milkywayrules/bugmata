@@ -20,14 +20,14 @@ export function lacks({ report, steps, network, logs }: FullReport, bug: Bug): s
   const { untrusted } = report;
   const problems: string[] = [];
 
-  if (untrusted.title !== bug.title) problems.push("the title is not what QA typed");
-  if (untrusted.expected !== bug.expected) problems.push("expected is not what QA typed");
-  if (untrusted.actual !== bug.actual) problems.push("actual is not what QA typed");
+  if (untrusted.qa.title !== bug.title) problems.push("the title is not what QA typed");
+  if (untrusted.qa.expected !== bug.expected) problems.push("expected is not what QA typed");
+  if (untrusted.qa.actual !== bug.actual) problems.push("actual is not what QA typed");
 
   const actions = new Set<string>(steps.map((step) => step.action));
   const absent = evidence.actions.filter((action) => !actions.has(action));
   // Frames may stay out of reach, but then the report has to say so.
-  const admitted = evidence.insideFrame && report.not_captured.includes("frames");
+  const admitted = evidence.insideFrame && report.missing.some(({ what }) => what === "frames");
   if (absent.length && !admitted) problems.push(`no step for: ${absent.join(", ")}`);
 
   for (const { method, path, status, times } of evidence.requests ?? []) {

@@ -1,7 +1,9 @@
 import { AwsClient } from "aws4fetch";
 import type { StorageConfig } from "./config.ts";
 
-const UPLOAD_SECONDS = 15 * 60;
+export const UPLOAD_SECONDS = 15 * 60;
+// Two calls in a row must fit into the 15 seconds that a transaction may wait.
+const STORAGE_TIMEOUT = 5000;
 const LINK_SECONDS = 5 * 60;
 
 /** Files live in any S3 service. Browsers send and load them directly. */
@@ -17,16 +19,20 @@ export function createStorage(config: StorageConfig) {
   const address = (key: string) => new URL(`${base}/${key}`);
 
   return {
-    /** Only a file of this exact size and type fits the signature. */
+    /**
+     * Only a file of this exact size and type fits the signature, and only while
+     * there is none yet. So nobody can swap a file after we checked it.
+     */
     async signUpload(key: string, file: { bytes: number; mediaType: string }) {
       const url = address(key);
       url.searchParams.set("X-Amz-Expires", String(UPLOAD_SECONDS));
+      const headers = { "content-type": file.mediaType, "if-none-match": "*" };
       const signed = await client.sign(url.href, {
         method: "PUT",
-        headers: { "content-type": file.mediaType, "content-length": String(file.bytes) },
+        headers: { ...headers, "content-length": String(file.bytes) },
         aws: { signQuery: true, allHeaders: true },
       });
-      return { url: signed.url, headers: { "content-type": file.mediaType } };
+      return { url: signed.url, headers };
     },
 
     /** The answer always carries our type, so a file can never open as a web page. */
@@ -38,21 +44,25 @@ export function createStorage(config: StorageConfig) {
       return { url: signed.url, expiresAt: new Date(Date.now() + LINK_SECONDS * 1000) };
     },
 
-    /** Size of a stored file, or undefined when it is not there. */
-    async size(key: string): Promise<number | undefined> {
+    /** Size and first bytes of a stored file, or undefined when it is not there. */
+    async inspect(key: string): Promise<{ bytes: number; start: Uint8Array } | undefined> {
       const response = await client.fetch(address(key).href, {
-        method: "HEAD",
-        signal: AbortSignal.timeout(10_000),
+        headers: { range: "bytes=0-63" },
+        signal: AbortSignal.timeout(STORAGE_TIMEOUT),
       });
       if (response.status === 404) return undefined;
-      if (!response.ok) throw new Error(`Storage answered ${response.status} to a size check`);
-      return Number(response.headers.get("content-length"));
+      const total = /\/(\d+)$/.exec(response.headers.get("content-range") ?? "")?.[1];
+      if (response.status !== 206 || !total) {
+        await response.body?.cancel();
+        throw new Error(`Storage answered ${response.status} to a file check`);
+      }
+      return { bytes: Number(total), start: new Uint8Array(await response.arrayBuffer()) };
     },
 
     async remove(key: string): Promise<void> {
       const response = await client.fetch(address(key).href, {
         method: "DELETE",
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(STORAGE_TIMEOUT),
       });
       if (!response.ok && response.status !== 404) {
         throw new Error(`Storage answered ${response.status} to a delete`);

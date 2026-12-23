@@ -8,13 +8,13 @@ import {
   tokenScopeSchema,
 } from "./account.ts";
 import {
-  capturedText,
   captureSchema,
   logSchema,
   MAX_FILES,
   newFileSchema,
   requestSchema,
   stepSchema,
+  writtenText,
 } from "./capture.ts";
 import { errorSchema } from "./error.ts";
 import {
@@ -92,7 +92,7 @@ export const createProject = createRoute({
   security: sessionOnly,
   request: {
     params: params({ workspaceId: id }),
-    body: body(z.object({ name: capturedText(100).pipe(z.string().trim().min(1)) })),
+    body: body(z.object({ name: writtenText(100) })),
   },
   responses: { 201: ok(projectSchema), default: failed },
 });
@@ -117,7 +117,7 @@ export const createToken = createRoute({
     params: params({ projectId: id }),
     body: body(
       z.object({
-        name: capturedText(100).pipe(z.string().trim().min(1)),
+        name: writtenText(100),
         scopes: z.array(tokenScopeSchema).min(1).max(3),
         expires_in_days: z.int().min(1).max(365).default(90),
       }),
@@ -146,6 +146,7 @@ export const revokeToken = createRoute({
 const upload = z
   .object({
     asset_id: z.string(),
+    index: z.int().describe("Place of this file in the list that you sent, starting at 0"),
     kind: z.enum(["screenshot", "video"]),
     method: z.literal("PUT"),
     url: z.string().describe("Signed. Works for a short time and for this file only"),
@@ -159,15 +160,15 @@ export const createReport = createRoute({
   path: "/projects/{projectId}/reports",
   summary: "Send a capture as a new report",
   description:
-    "Files come back as signed uploads, in the order of `capture.assets`. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report.",
+    "Files come back as signed uploads. Send each file, then call completeAsset. Repeating the request with the same `client_id` returns the same report, with uploads for the files that are still missing. An upload that answers 412 has already arrived.",
   security: signedIn,
   request: {
     params: params({ projectId: id }),
     body: body(
       z.object({
-        title: capturedText(200).pipe(z.string().trim().min(1)),
-        expected: capturedText(1000).pipe(z.string().trim().min(1)),
-        actual: capturedText(1000).pipe(z.string().trim().min(1)),
+        title: writtenText(200),
+        expected: writtenText(1000),
+        actual: writtenText(1000),
         follows: id.optional().describe("An earlier report whose fix may have caused this bug"),
         capture: captureSchema,
       }),
@@ -225,6 +226,7 @@ const section = <N extends string, T extends z.ZodType>(name: N, operationId: st
     responses: {
       200: ok(
         z.object({
+          recorded: z.boolean().describe("false: we did not look, so the empty list says nothing"),
           total: z.int(),
           next_cursor: nextCursor,
           untrusted: z.object({ entries: z.array(entry) }),

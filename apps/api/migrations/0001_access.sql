@@ -96,9 +96,17 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON users, sessions, accounts, verifications
 --> statement-breakpoint
 GRANT SELECT ON workspaces, memberships TO usetarsee_app;
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE ON projects, access_tokens, reports, assets, attempts TO usetarsee_app;
+GRANT SELECT, INSERT, UPDATE ON projects, access_tokens, reports TO usetarsee_app;
+--> statement-breakpoint
+-- A file and an attempt are frozen. Only the check of a file and the verdict are added.
+GRANT SELECT, INSERT, UPDATE (ready) ON assets TO usetarsee_app;
+--> statement-breakpoint
+GRANT SELECT, INSERT, UPDATE (verdict, verdict_by, verdict_at, verdict_note, recheck_capture_id)
+  ON attempts TO usetarsee_app;
 --> statement-breakpoint
 -- Captures and history never change once written.
 GRANT SELECT, INSERT ON captures, events TO usetarsee_app;
 --> statement-breakpoint
-GRANT SELECT, DELETE ON reports, assets TO usetarsee_worker;
+GRANT SELECT ON assets TO usetarsee_worker;
+--> statement-breakpoint
+GRANT UPDATE (gone_since, gone_why) ON assets TO usetarsee_worker;

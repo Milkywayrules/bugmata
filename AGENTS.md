@@ -1,6 +1,6 @@
 # Working in usetarsee
 
-usetarsee captures bug reproductions that a human engineer or an AI coding agent can act on. We are in the planning phase: product code and the stack choice wait until the owner approves the proposals.
+usetarsee captures bug reproductions that a human engineer or an AI coding agent can act on. The owner has approved the technical plan, and we are building release 1.
 
 ## Start of a session
 
@@ -37,8 +37,29 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 
 Many branches run in parallel. Prefer adding a new file over editing a shared one.
 
+## The code
+
+One TypeScript monorepo on Bun. Each folder has a README, so read it before you change something there.
+
+| Folder | What it holds | License |
+| --- | --- | --- |
+| `packages/contract` | Report format, status rules and API client. Change it first when two parts must agree | Apache-2.0 |
+| `packages/ui` | Design system and Storybook playground | AGPL-3.0 |
+| `apps/api` | API, worker and database | AGPL-3.0 |
+
+Code under Apache-2.0 must not import code under AGPL-3.0. A check enforces it.
+
+| To | Run |
+| --- | --- |
+| install | `bun install` |
+| start everything | `bun run dev` |
+| check code | `bash scripts/check-code.sh` |
+| check in a browser | `bash scripts/check-browser.sh` |
+
+The last three need Docker, for the database and storage. In a cloud session, start it with `dockerd` if `docker info` fails.
+
 ## Finishing work
 
-Follow [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and pull requests. Run `bash scripts/check.sh` before you push; it is the same check that CI runs.
+Follow [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and pull requests. Run `bash scripts/check.sh` before you push; CI runs it too. For code, also run `scripts/check-code.sh`.
 
 What needs the owner's approval first is in the [founding decisions](docs/decisions/2026-12-23-founding-decisions.md#who-decides-what).

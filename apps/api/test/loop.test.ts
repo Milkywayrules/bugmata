@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
-import { failureOf, newReport, startApi } from "./setup.ts";
+import { sampleCapture, sampleScreenshot } from "@usetarsee/contract/samples";
+import { failureOf, fileOf, newReport, startApi } from "./setup.ts";
 
 const server = await startApi();
 const qa = await server.signIn("qa@example.test");
@@ -24,15 +24,21 @@ test("the whole loop: capture, accept, hand over, reject, fix again, confirm", a
 
   const shown = await api.getReport(report.id, undefined, { client: agent });
   expect(shown.summary).toEqual({ steps: 4, requests: 3, failed_requests: 1, uncaught_errors: 1 });
-  expect(shown.untrusted.steps.entries).toHaveLength(4);
+  expect(shown.untrusted.page.steps?.entries).toHaveLength(4);
   expect(shown.report.possible_actions).toEqual(["assign", "accept"]);
 
   const accepted = await act(agent, report.id, { action: "accept" });
-  expect(accepted.assignee).toEqual({ member: qa.me.person.id, via_agent: true });
+  expect(accepted.assignee).toEqual({ member: qa.me.person.id, via_token: true });
   expect((await act(agent, report.id, { action: "hand_over", handover })).status).toBe("fix_ready");
-  expect((await failureOf(act(agent, report.id, { action: "confirm" }))).code).toBe("not_allowed");
+  expect((await failureOf(act(agent, report.id, { action: "confirm", attempt: 1 }))).code).toBe(
+    "not_allowed",
+  );
 
-  const rejected = await act(qa.client, report.id, { action: "still_broken", note: "Same total" });
+  const rejected = await act(qa.client, report.id, {
+    action: "still_broken",
+    attempt: 1,
+    note: "Same total",
+  });
   expect(rejected).toMatchObject({ status: "open", assignee: null, still_broken_count: 1 });
 
   await act(agent, report.id, { action: "accept" });
@@ -40,7 +46,12 @@ test("the whole loop: capture, accept, hand over, reject, fix again, confirm", a
     action: "hand_over",
     handover: { ...handover, commit: "def5678" },
   });
-  expect((await act(qa.client, report.id, { action: "confirm" })).status).toBe("confirmed");
+  // QA still had the first attempt on screen.
+  expect((await failureOf(act(qa.client, report.id, { action: "confirm", attempt: 1 }))).code).toBe(
+    "wrong_status",
+  );
+  const confirmed = await act(qa.client, report.id, { action: "confirm", attempt: 2 });
+  expect(confirmed.status).toBe("confirmed");
 
   const done = await api.getReport(report.id, undefined, { client: qa.client });
   expect(done.untrusted.attempts.map((attempt) => attempt.verdict?.result)).toEqual([
@@ -61,19 +72,127 @@ test("the whole loop: capture, accept, hand over, reject, fix again, confirm", a
     "hand_over",
     "confirm",
   ]);
+  expect(entries[2]!.untrusted.note).toEqual({ source: "fixer", text: "Keep the discount" });
+  expect(entries[3]!.untrusted.note).toEqual({ source: "qa", text: "Same total" });
 });
 
-test("after three failed fixes, a person has to accept", async () => {
+test("after three failed fixes, a person has to allow each further attempt", async () => {
   const { report } = await newReport(qa.client, qa.project.id);
-  for (let i = 0; i < 3; i++) {
+  let attempt = 0;
+  const tryAndFail = async () => {
     await act(agent, report.id, { action: "accept" });
     await act(agent, report.id, { action: "hand_over", handover });
-    await act(qa.client, report.id, { action: "still_broken", note: "No" });
-  }
+    attempt += 1;
+    return act(qa.client, report.id, { action: "still_broken", attempt, note: "No" });
+  };
+  await tryAndFail();
+  expect((await failureOf(act(qa.client, report.id, { action: "allow_attempt" }))).code).toBe(
+    "wrong_status",
+  );
+  await tryAndFail();
+  expect(await tryAndFail()).toMatchObject({ still_broken_count: 3, blocked: "attempt_limit" });
+
   expect((await failureOf(act(agent, report.id, { action: "accept" }))).code).toBe("needs_person");
-  await act(qa.client, report.id, { action: "accept" });
-  // Their AI may finish what the person started.
-  expect((await act(agent, report.id, { action: "hand_over", handover })).status).toBe("fix_ready");
+  expect((await failureOf(act(agent, report.id, { action: "allow_attempt" }))).code).toBe(
+    "not_allowed",
+  );
+  const allowed = await act(qa.client, report.id, { action: "allow_attempt" });
+  expect(allowed).toMatchObject({ status: "open", blocked: null });
+  // One permission is for one attempt.
+  expect(await tryAndFail()).toMatchObject({ still_broken_count: 4, blocked: "attempt_limit" });
+
+  await act(qa.client, report.id, { action: "allow_attempt" });
+  await act(agent, report.id, { action: "accept" });
+  await act(agent, report.id, { action: "hand_over", handover });
+  attempt += 1;
+  expect(
+    await act(qa.client, report.id, { action: "cannot_check", attempt, note: "No build" }),
+  ).toMatchObject({ still_broken_count: 4, blocked: "attempt_limit" });
+
+  await act(qa.client, report.id, { action: "close", reason: "wont_fix" });
+  const reopened = await act(qa.client, report.id, { action: "reopen", note: "It matters now" });
+  expect(reopened).toMatchObject({ still_broken_count: 0, blocked: null });
+});
+
+test("a fixer can propose to close, and then only QA moves the report", async () => {
+  const { report } = await newReport(qa.client, qa.project.id);
+  const propose = async () => {
+    await act(agent, report.id, { action: "accept" });
+    return act(agent, report.id, {
+      action: "hand_back",
+      reason: "The page says so",
+      propose_close: "not_a_bug",
+    });
+  };
+  expect(await propose()).toMatchObject({
+    status: "open",
+    assignee: null,
+    blocked: "close_proposed",
+  });
+  const shown = await api.getReport(report.id, undefined, { client: agent });
+  expect(shown.untrusted.close_proposal).toMatchObject({
+    reason: "not_a_bug",
+    note: "The page says so",
+    via_token: true,
+  });
+  expect(shown.report.possible_actions).toEqual(["assign"]);
+  expect((await failureOf(act(agent, report.id, { action: "accept" }))).code).toBe("wrong_status");
+  expect(
+    (await failureOf(act(agent, report.id, { action: "decline_close", note: "No" }))).code,
+  ).toBe("not_allowed");
+
+  const declined = await act(qa.client, report.id, { action: "decline_close", note: "It is one" });
+  expect(declined.blocked).toBeNull();
+  await propose();
+  const closed = await act(qa.client, report.id, { action: "close", reason: "duplicate" });
+  expect(closed).toMatchObject({ status: "closed", blocked: null });
+  const { entries } = await api.getHistory(report.id, { client: qa.client });
+  expect(entries.flatMap((entry) => entry.close_reason ?? [])).toEqual([
+    "not_a_bug",
+    "not_a_bug",
+    "duplicate",
+  ]);
+});
+
+test("QA cannot close a report while someone works on it", async () => {
+  const { report } = await newReport(qa.client, qa.project.id);
+  await act(agent, report.id, { action: "accept" });
+  const close = act(qa.client, report.id, { action: "close", reason: "wont_fix" });
+  expect((await failureOf(close)).code).toBe("wrong_status");
+});
+
+test("a capture with only a screenshot says that the rest was not recorded", async () => {
+  const { report, capture_id } = await api.createReport(
+    qa.project.id,
+    { title: "Total", expected: "0", actual: "5", capture: sampleScreenshot },
+    { client: qa.client },
+  );
+  const shown = await api.getReport(report.id, undefined, { client: agent });
+  expect(shown.untrusted.page).toMatchObject({ steps: null, network: null, logs: null });
+  expect(shown.summary).toEqual({
+    steps: null,
+    requests: null,
+    failed_requests: null,
+    uncaught_errors: null,
+  });
+  for (const what of ["steps", "network", "logs", "video"] as const) {
+    expect(shown.missing).toContainEqual({ what, why: "not_recorded" });
+  }
+  const steps = await api.listSteps(capture_id, undefined, { client: agent });
+  expect(steps).toMatchObject({ recorded: false, total: 0, next_cursor: null });
+});
+
+test("a fixer's token cannot send QA's proof", async () => {
+  const { report } = await newReport(qa.client, qa.project.id);
+  const send = (client: api.ClientSettings) =>
+    api.addCapture(
+      report.id,
+      { role: "recheck", capture: { ...sampleCapture, client_id: crypto.randomUUID() } },
+      { client },
+    );
+  expect((await failureOf(send(agent))).code).toBe("not_allowed");
+  const extension = await server.tokenFor(qa.client, qa.project.id, ["reports:create"]);
+  expect((await send(extension)).capture.role).toBe("recheck");
 });
 
 test("only one of many simultaneous accepts wins", async () => {
@@ -95,7 +214,7 @@ test("sending the same capture again gives the same report", async () => {
 });
 
 test("files go straight to storage, and only complete files count", async () => {
-  const image = new Uint8Array(2048).fill(7);
+  const image = fileOf("image/png", 2048);
   const { report, uploads } = await newReport(qa.client, qa.project.id, {
     assets: [{ kind: "screenshot", media_type: "image/png", bytes: image.length, taken_ms: 9000 }],
   });
@@ -107,8 +226,15 @@ test("files go straight to storage, and only complete files count", async () => 
   const put = (body: Uint8Array<ArrayBuffer>) =>
     fetch(upload.url, { method: upload.method, headers: upload.headers, body });
   expect((await put(tooLarge)).status).toBe(403);
+  // The right size, but a web page.
+  const page = new TextEncoder().encode("<script>1</script>".padEnd(image.length));
+  expect((await put(page)).status).toBe(200);
+  expect((await failureOf(complete())).message).toContain("type");
+
   expect((await put(image)).status).toBe(200);
   expect((await complete()).state).toBe("ready");
+  // The address still works, but nobody can swap a file that we checked.
+  expect((await put(page)).status).toBe(412);
 
   const { url } = await api.getAssetLink(upload.asset_id, { client: agent });
   const file = await fetch(url);
@@ -125,6 +251,54 @@ test("files go straight to storage, and only complete files count", async () => 
   });
 });
 
+test("repeating a report gives the uploads that are missing, each with its place", async () => {
+  const bytes = [40, 50, 60, 70];
+  const change = {
+    client_id: crypto.randomUUID(),
+    assets: bytes.map((size, i) => ({
+      kind: "screenshot",
+      media_type: "image/png",
+      bytes: size,
+      taken_ms: i,
+    })),
+  };
+  const first = await newReport(qa.client, qa.project.id, change);
+  expect(first.uploads.map((upload) => upload.index)).toEqual([0, 1, 2, 3]);
+  const send = async (upload: api.Upload) => {
+    const body = fileOf("image/png", bytes[upload.index]!);
+    const answer = await fetch(upload.url, { method: "PUT", headers: upload.headers, body });
+    expect(answer.status).toBe(200);
+    await api.completeAsset(upload.asset_id, { client: qa.client });
+  };
+  await send(first.uploads[1]!);
+  const again = await newReport(qa.client, qa.project.id, change);
+  expect(again.uploads.map((upload) => upload.index)).toEqual([0, 2, 3]);
+  await Promise.all(again.uploads.map(send));
+  const shown = await api.getReport(first.report.id, undefined, { client: qa.client });
+  expect(shown.capture.assets.map((asset) => asset.bytes)).toEqual(bytes);
+  expect(shown.capture.assets.every((asset) => asset.state === "ready")).toBe(true);
+});
+
+test("a capture sent to two reports at once lands on one", async () => {
+  const reports = await Promise.all([1, 2].map(() => newReport(qa.client, qa.project.id)));
+  const capture = { ...sampleCapture, client_id: crypto.randomUUID() };
+  const answers = await Promise.allSettled(
+    reports.map(({ report }) =>
+      api.addCapture(report.id, { role: "before", capture }, { client: qa.client }),
+    ),
+  );
+  const refused = answers.filter((answer) => answer.status === "rejected");
+  expect(refused.map((answer) => answer.reason.code)).toEqual(["invalid_request"]);
+});
+
+test("history says who was assigned", async () => {
+  const { report } = await newReport(qa.client, qa.project.id);
+  await act(qa.client, report.id, { action: "assign", member: qa.me.person.id });
+  await act(qa.client, report.id, { action: "assign", member: null });
+  const { entries } = await api.getHistory(report.id, { client: qa.client });
+  expect(entries.map((entry) => entry.member)).toEqual([undefined, qa.me.person.id, null]);
+});
+
 test("a handover takes only finished evidence from the same report", async () => {
   const { report } = await newReport(qa.client, qa.project.id);
   const other = await newReport(qa.client, qa.project.id);
@@ -132,7 +306,7 @@ test("a handover takes only finished evidence from the same report", async () =>
   const handOver = (after: api.Evidence) =>
     act(agent, report.id, { action: "hand_over", handover: { ...handover, after } });
 
-  const video = new Uint8Array(100);
+  const video = fileOf("video/webm", 100);
   const files = [{ kind: "video" as const, media_type: "video/webm" as const, bytes: 100 }];
   const made = await api.addFiles(report.id, { files }, { client: agent });
   const file_ids = [made.files[0]!.id];
@@ -193,6 +367,6 @@ test("a capture with a typed value is refused, and the answer does not repeat it
 test("the sample capture survives the way to the database unchanged", async () => {
   const { report } = await newReport(qa.client, qa.project.id);
   const shown = await api.getReport(report.id, undefined, { client: qa.client });
-  expect(shown.untrusted.steps.entries).toEqual(sampleCapture.steps as never);
+  expect(shown.untrusted.page.steps?.entries).toEqual(sampleCapture.steps as never);
   expect(shown.environment).toEqual(sampleCapture.environment);
 });
