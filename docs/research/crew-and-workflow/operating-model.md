@@ -133,7 +133,7 @@ A **thread** is one running session. A **crew member** is a definition that a th
 | A helper starting its own helpers | No | Tested: the environment sets the depth to 1 |
 | Reusing a helper with its memory of earlier work | No. Each call starts fresh | The tool states it |
 | A crew file added during a session | Not until a new thread starts | Tested |
-| Crew files loading in new threads | Documented, not yet tested | First setup step |
+| Crew files loading in new threads | Yes | Tested: a new thread listed all 11 members by name |
 | Claude Code agent teams | Not used | Experimental, off by default, not confirmed in cloud sessions, and it drops a member's preloaded skills |
 
 So two members who need a real conversation each get their own thread. Chat is for speed and GitHub is the record: anything another member relies on is written in the issue or the pull request.
@@ -189,7 +189,13 @@ Time from start to staging, age of open work, how often a change had to be undon
 
 ## 4. State machines
 
-GitHub holds the state. The repository's planning statuses are readable through the REST API, but they are a preview, so `status/*` labels are the fallback. `blocked` and `needs-owner` are labels on top of a state, not states.
+GitHub holds the state, in the status field of each issue. Reading and changing it through the REST API works, which we tested. It is a preview, so labels are the fallback if it goes away. `blocked`, `needs-owner`, `risky` and `P0` to `P3` are labels on top of a state, not states.
+
+```bash
+gh api -X PATCH repos/<owner>/<repo>/issues/<number> -f status="In progress"
+```
+
+The statuses are Backlog, Todo, In progress, In review, Done, Not planned and Duplicate.
 
 ### Work item
 
@@ -398,7 +404,7 @@ Guards against making things worse:
 ## 8. Setup after approval
 
 1. Create roles, personalities, the roster and the build script. Test that a new thread loads them.
-2. Turn on protection for `main`: pull request required, 0 required approvals, required check `ci`. One required approval would block every merge, because an author cannot approve their own pull request and all threads share one account. This probably needs the owner to click it.
+2. Turn on protection for `main`: pull request required, 0 required approvals, required check `ci`. One required approval would block every merge, because an author cannot approve their own pull request and all threads share one account. Sessions cannot create it, so the owner imports [main.json](../../../.github/rulesets/main.json) in the repository's rule settings.
 3. Create the labels and the first milestones, and test changing a status through the API.
 4. Add `docs/lessons/` with a template and the first lessons.
 5. Run one small real task through the whole flow, then hold the first retrospective.
