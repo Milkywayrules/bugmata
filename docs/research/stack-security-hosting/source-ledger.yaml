@@ -606,6 +606,52 @@ sources:
     accessed_date: "2026-12-23"
     claim_ids: []
     notes: "Indonesia listed; individual accounts accepted"
+  - id: S59
+    url: "https://bun.com/blog/bun-v1.5.md"
+    title: "Bun 1.5"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Released 2026-12-18; adds its own linter, formatter and type check"
+  - id: S60
+    url: "https://bun.com/blog/bun-v1.4"
+    title: "Bun 1.4"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Released 2026-08-20; first release in Rust; Node's own tests pass at about 97% for main modules; not fully compatible yet"
+  - id: S61
+    url: "https://bun.com/blog/bun-in-rust.md"
+    title: "Bun in Rust"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Self-reported: 19 known regressions, all fixed; about 4% of the code in unsafe blocks. The vendor belongs to Anthropic"
+  - id: S62
+    url: "https://endoflife.date/bun"
+    title: "Bun support status"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    excerpt: "does not have a clearly defined support policy"
+    excerpt_word_count: 8
+    accessed_date: "2026-12-23"
+    claim_ids: []
+  - id: S63
+    url: "https://github.com/oven-sh/bun/security"
+    title: "Bun security advisories"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23"
+    accessed_date: "2026-12-23"
+    claim_ids: []
+    notes: "Three advisories rated high in October 2026; stored copy from 2026-10-30"
 claims:
   - id: C1
     text: "One capture codebase can cover Chrome and Firefox for clicks, console, errors, network and page changes"
