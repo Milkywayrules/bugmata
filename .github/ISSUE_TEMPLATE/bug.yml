@@ -1,0 +1,40 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Remove passwords, tokens and customer data from text, screenshots and recordings.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Add error messages, screenshots or a recording if you have them.
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options: [Web app, Browser extension, CLI, Self-hosting, Documentation, Not sure]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version, browser and operating system
