@@ -108,7 +108,7 @@ flowchart LR
   M --> F[.claude/agents/anya.md]
 ```
 
-The **role** holds everything that affects quality. The **personality** is at most three lines about tone. Studies disagree on whether personality helps, so it never appears in instructions for judging or verifying.
+The **role** holds everything that affects quality. The **personality** is at most three lines about tone. Studies disagree on whether personality helps, so it stays out of the steps for judging and verifying. Reviewers have a tone too, and their files say that it never changes what they check or decide.
 
 ```text
 crew/
