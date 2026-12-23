@@ -28,6 +28,7 @@ QA has three answers on the confirm screen:
 ## Rules
 
 - **Every handover is a numbered attempt** with its fixer, commit or pull request, place to test, note, captures and verdict. Attempts are never overwritten, and the next fixer sees them first.
+- **"Before" and "after" each hold one of three things:** a capture from the extension, attached image or video files, or a reason why there is none. An AI in the cloud cannot run the extension, but it can make files. The confirm screen says which of the three it shows.
 - **The original capture never changes.** QA always compares with what they first saw. A new capture is added beside it.
 - **Nobody is assigned after a rejection.** The previous fixer is suggested, and anyone can take the report.
 - **Something else broke?** QA confirms the original bug and starts a new report that links to it. One report stays one bug.
