@@ -66,7 +66,7 @@ An audience takes time to build, so research, a content plan and content about b
 
 - **Sales first:** the first paying teams come from conversations, so Maya's goals outrank Rio's content in the first eight weeks.
 - **Many channels, few ideas:** Rio starts with four ideas a week and adapts each to the channels where it fits, as text with an attachment or as a short video with a caption. The owner gets one weekly package. Everything is generated, and the owner does not appear on camera.
-- **One language per account:** English or Indonesian, set in the marketing plan.
+- **Two languages:** every post appears in English and in Indonesian on the same account, including the words inside videos and pictures. The marketing plan says how.
 - **Sounds like a person:** Anya, Rio and Maya load the `usetarsee-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Natural wording never hides that AI helped.
 - **The owner posts by hand at first:** the crew prepares the final text, the files and the link for each channel, and the owner posts them. Automatic posting is added per channel only when it saves enough time to be worth its setup and cost.
 - **No automated replies or comments** on any network. A reply is drafted by the crew and approved like a post.
@@ -118,7 +118,7 @@ crew/
 .claude/agents/anya.md       built from the three above by scripts/build-crew.mjs
 ```
 
-`scripts/check.sh` would fail when a built file does not match its parts. Swapping a personality is then a one-word change in `roster.json`. It starts with nine personalities: calm, direct, curious, playful, warm, bold, precise, skeptical and dry.
+`scripts/check.sh` fails when a built file does not match its parts. Swapping a personality is then a one-word change in `roster.json`. It starts with nine personalities: calm, direct, curious, playful, warm, bold, precise, skeptical and dry.
 
 ## 2. How they work in parallel and talk
 
@@ -133,7 +133,7 @@ A **thread** is one running session. A **crew member** is a definition that a th
 | A helper starting its own helpers | No | Tested: the environment sets the depth to 1 |
 | Reusing a helper with its memory of earlier work | No. Each call starts fresh | The tool states it |
 | A crew file added during a session | Not until a new thread starts | Tested |
-| Crew files loading in new threads | Documented, not yet tested | First setup step |
+| Crew files loading in new threads | Yes | Tested: a new thread listed all 11 members by name |
 | Claude Code agent teams | Not used | Experimental, off by default, not confirmed in cloud sessions, and it drops a member's preloaded skills |
 
 So two members who need a real conversation each get their own thread. Chat is for speed and GitHub is the record: anything another member relies on is written in the issue or the pull request.
@@ -189,7 +189,13 @@ Time from start to staging, age of open work, how often a change had to be undon
 
 ## 4. State machines
 
-GitHub holds the state. The repository's planning statuses are readable through the REST API, but they are a preview, so `status/*` labels are the fallback. `blocked` and `needs-owner` are labels on top of a state, not states.
+GitHub holds the state, in the status field of each issue. Reading and changing it through the REST API works, which we tested. It is a preview, so labels are the fallback if it goes away. `blocked`, `needs-owner`, `risky` and `P0` to `P3` are labels on top of a state, not states.
+
+```bash
+gh api -X PATCH repos/<owner>/<repo>/issues/<number> -f status="In progress"
+```
+
+The statuses are Backlog, Todo, In progress, In review, Done, Not planned and Duplicate.
 
 ### Work item
 
@@ -266,7 +272,9 @@ A change is **risky** when it touches sign-in, permissions, captured data, payme
 
 A review is one fresh pair of eyes, not proof. In the study we rely on, one pass missed almost half of the planted errors. Tests and Nara's check on staging are separate gates for that reason.
 
-All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. The check that no thread can talk its way past is CI, once the rule in section 7 is on.
+An edit after the last review round, even one sentence, is read by a reviewer before the merge. Only that edit is read.
+
+All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. CI is the only real gate, once the protection in section 8 is on. A pull request can still change the checks themselves, so changes to `scripts/` and `.github/` count as risky.
 
 ### Release
 
@@ -398,7 +406,7 @@ Guards against making things worse:
 ## 8. Setup after approval
 
 1. Create roles, personalities, the roster and the build script. Test that a new thread loads them.
-2. Turn on protection for `main`: pull request required, 0 required approvals, required check `ci`. One required approval would block every merge, because an author cannot approve their own pull request and all threads share one account. This probably needs the owner to click it.
+2. Turn on protection for `main`: pull request required, 0 required approvals, required check `ci`. One required approval would block every merge, because an author cannot approve their own pull request and all threads share one account. Sessions cannot create it, so the owner imports [main.json](../../../.github/rulesets/main.json) in the repository's rule settings.
 3. Create the labels and the first milestones, and test changing a status through the API.
 4. Add `docs/lessons/` with a template and the first lessons.
 5. Run one small real task through the whole flow, then hold the first retrospective.

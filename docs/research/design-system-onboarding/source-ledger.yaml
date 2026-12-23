@@ -1,0 +1,725 @@
+# Every [Sn] in deep-research-brief.md maps to one row here. verified_at is accurate to the day.
+schema_version: "1.0"
+research_slug: design-system-onboarding
+generated_at: "2026-12-23T21:05:00Z"
+source_boundary: public-extended
+domain_primary: technical
+domain_secondary: []
+
+sources:
+  - id: S1
+    url: "https://www.nngroup.com/articles/mobile-tutorials/"
+    title: "Mobile Tutorials: Wasted Effort or Efficiency Boost?"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Think twice about creating a tutorial for simple applications."
+    excerpt_word_count: 9
+    author: "Nielsen Norman Group"
+    published_date: "2020-03-08"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "70 users, four iPhone apps. Success 91% with a tutorial, 94% without (p=.443). Ease 4.92 vs 5.49 (p=.047)."
+    claim_ids: [C1]
+
+  - id: S2
+    url: "https://www.nngroup.com/articles/onboarding-tutorials/"
+    title: "Onboarding Tutorials vs. Contextual Help"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "don't necessarily improve task performance, and are quickly forgotten"
+    excerpt_word_count: 9
+    author: "Nielsen Norman Group"
+    published_date: "2023-02-12"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C1]
+
+  - id: S3
+    url: "https://grail.cs.washington.edu/projects/game-abtesting/chi2012/chi2012.pdf"
+    title: "The Impact of Tutorials on Games of Varying Complexity"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "the usefulness of tutorials depends greatly on game complexity."
+    excerpt_word_count: 9
+    author: "Andersen et al., CHI 2012"
+    published_date: "2012"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Peer reviewed, over 45,000 players. Play time rose by as much as 29% in the most complex game and not significantly in the two simpler ones. Older than the recency window; the only controlled study at this scale we found."
+    claim_ids: [C1, C2]
+
+  - id: S4
+    url: "https://www.chameleon.io/blog/effective-product-tour-metrics"
+    title: "Effective product tour metrics"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: 3-step tours complete at 72%, 4-step at 74%, 7 or more at 16%; tours a user starts complete at 67%, delayed ones at 31%."
+    excerpt_word_count: 25
+    author: "Chameleon"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Vendor of tour software. Customers choose their own tours, so this is not a controlled comparison."
+    claim_ids: [C1]
+
+  - id: S5
+    url: "https://www.indiehackers.com/post/onboarding-benchmarks-from-real-data-across-464-saas-products-median-tour-completion-is-29-6288651c93"
+    title: "Onboarding benchmarks from real data across 464 SaaS products"
+    tier: T3
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Median tour completion is 29% per company, and the middle half runs 15% to 55%."
+    excerpt_word_count: 15
+    author: "Produktly founder on Indie Hackers"
+    published_date: "2026-08-13"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Vendor of tour software. Tours with one or two steps complete at a median of 73%, with nine or more at 8%."
+    claim_ids: [C1]
+
+  - id: S6
+    url: "https://hn.svelte.dev/item/48028546"
+    title: "Discussion of product tours"
+    tier: T3
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "no amount of \"good ux\" can replace a good overview/tour"
+    excerpt_word_count: 10
+    author: "Hacker News commenters"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Mostly hostile to tours; this excerpt is from the minority side. One commenter prefers a checklist with sample data."
+    claim_ids: [C1, C2]
+
+  - id: S7
+    url: "https://www.woshipm.com/pd/5546190.html"
+    title: "Beginner guidance in products (Chinese)"
+    tier: T3
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: at most five steps on a page, an obvious skip, visible progress and a permanent way to replay; sample data in empty states works well."
+    excerpt_word_count: 26
+    author: "Woshipm contributor"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Practitioner article in Chinese."
+    claim_ids: [C1, C2]
+
+  - id: S8
+    url: "https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/persistent-app-tours"
+    title: "Creating Persistent App Tours"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Focus must not be moved to these popovers on page load."
+    excerpt_word_count: 11
+    author: "Chrome for Developers"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Recommends manual popovers with anchor positioning, and its sample makes the page behind inert."
+    claim_ids: [C3, C4]
+
+  - id: S9
+    url: "https://base-ui.com/react/components/popover"
+    title: "Popover"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: anchor accepts an element, a virtual element, a ref or a function; modal can be true, false or 'trap-focus'; initialFocus and finalFocus are supported."
+    excerpt_word_count: 25
+    author: "Base UI"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Also confirmed in the docs shipped inside npm package @base-ui/react 1.10.0."
+    claim_ids: [C3, C4]
+
+  - id: S10
+    url: "https://www.npmjs.com/package/driver.js"
+    title: "driver.js 1.14.0 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: MIT licence; the package source contains a Tab trap, keyboard control, reduced-motion CSS and a headless entry."
+    excerpt_word_count: 18
+    author: "driver.js"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the package itself. We measured about 15 KB gzipped; an older listing says 5 KB."
+    claim_ids: [C3]
+
+  - id: S11
+    url: "https://www.npmjs.com/package/shepherd.js"
+    title: "shepherd.js 16.0.0 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: the package metadata gives the licence as AGPL-3.0."
+    excerpt_word_count: 9
+    author: "Shepherd"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "intro.js 8.8.0 has the same licence in its own metadata."
+    claim_ids: [C3]
+
+  - id: S12
+    url: "https://ui.shadcn.com/docs/changelog/2026-07-base-ui-default"
+    title: "Base UI by default"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Radix is not being deprecated."
+    excerpt_word_count: 5
+    author: "shadcn/ui"
+    published_date: "2026-07"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Base UI is what a new project gets."
+    claim_ids: [C5]
+
+  - id: S13
+    url: "https://ui.shadcn.com/docs/theming"
+    title: "Theming"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: themes are CSS variables; a custom color is added as a variable and exposed to Tailwind with @theme inline."
+    excerpt_word_count: 20
+    author: "shadcn/ui"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C5]
+
+  - id: S14
+    url: "https://tailwindcss.com/docs/theme"
+    title: "Theme variables"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "When defining theme variables that reference other variables, use the `inline` option"
+    excerpt_word_count: 12
+    author: "Tailwind CSS"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C5]
+
+  - id: S15
+    url: "https://wxt.dev/guide/resources/faq"
+    title: "Frequently Asked Questions"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "isolation blocks the styles from being applied to your UI."
+    excerpt_word_count: 10
+    author: "WXT"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Also covers portals that render outside the shadow root and rem units that follow the page."
+    claim_ids: [C6]
+
+  - id: S16
+    url: "https://github.com/wxt-dev/wxt/issues/1955"
+    title: "CSS @property conflicts when extension uses Tailwind v4 and host page uses Tailwind v3"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "the extension's `@property` rules conflict with host pages that use Tailwind CSS v3."
+    excerpt_word_count: 13
+    author: "WXT issue tracker"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read through a mirror of the issue (goodfirstissue.org). Open when read."
+    claim_ids: [C6]
+
+  - id: S17
+    url: "https://storybook.js.org/docs/sharing/publish-storybook"
+    title: "Publish Storybook"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "can also publish it to any web host, including GitHub Pages, Netlify, AWS S3, and more."
+    excerpt_word_count: 16
+    author: "Storybook"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C7]
+
+  - id: S18
+    url: "https://storybook.js.org/docs/writing-tests/accessibility-testing"
+    title: "Accessibility tests"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "automatically catches up to 57% of WCAG issues."
+    excerpt_word_count: 8
+    author: "Storybook"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "The number is a claim by the makers of the checker."
+    claim_ids: [C7, C8]
+
+  - id: S19
+    url: "https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits"
+    title: "GitHub Pages limits"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "GitHub Pages is not intended for or allowed to be used as a free web-hosting service to run your online business"
+    excerpt_word_count: 21
+    author: "GitHub"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Component documentation is not the hosted service, but the hosted service must never move there."
+    claim_ids: [C7]
+
+  - id: S20
+    url: "https://playwright.dev/docs/test-snapshots"
+    title: "Visual comparisons"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "run tests in the same environment where the baseline screenshots were generated."
+    excerpt_word_count: 12
+    author: "Playwright"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C7]
+
+  - id: S21
+    url: "https://www.w3.org/TR/WCAG22/"
+    title: "Web Content Accessibility Guidelines (WCAG) 2.2"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "The visual presentation of text and images of text has a contrast ratio of at least 4.5:1"
+    excerpt_word_count: 17
+    author: "W3C"
+    published_date: "2024-12-12"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C8]
+
+  - id: S22
+    url: "https://www.deque.com/blog/en-301-549-v4-1-1-is-final-what-changed-what-it-means-and-what-you-should-do/"
+    title: "EN 301 549 v4.1.1 is final"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "testing only for WCAG 2.2 AA—where regulation calls for conformance with EN 301 549—will not be enough."
+    excerpt_word_count: 17
+    author: "Deque"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Secondary source. The Official Journal was not checked."
+    claim_ids: [C8]
+
+  - id: S23
+    url: "https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html"
+    title: "Understanding SC 2.1.4 Character Key Shortcuts"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: single-character shortcuts must be possible to turn off, to remap, or be active only on focus, because speech input can trigger them by accident."
+    excerpt_word_count: 25
+    author: "W3C"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C9]
+
+  - id: S24
+    url: "https://developer.chrome.com/docs/extensions/reference/api/commands"
+    title: "chrome.commands"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: an extension may suggest at most four shortcuts, each with Ctrl or Alt; a conflicting one is not registered."
+    excerpt_word_count: 20
+    author: "Chrome for Developers"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C9]
+
+  - id: S25
+    url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Global_attributes/accesskey"
+    title: "accesskey"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "`Alt` + `Shift` + `key`"
+    excerpt_word_count: 5
+    author: "MDN"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "The table row for Firefox on Windows: a page can own the same combination."
+    claim_ids: [C9]
+
+  - id: S26
+    url: "https://www.nngroup.com/articles/animation-duration/"
+    title: "Executing UX Animations: Duration and Motion Characteristics"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "the duration of most animations should be in the range of 100–500 ms"
+    excerpt_word_count: 13
+    author: "Nielsen Norman Group"
+    published_date: "2020-02-09"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "200 to 300 ms for substantial changes such as a modal."
+    claim_ids: [C10]
+
+  - id: S27
+    url: "https://www.viget.com/articles/a-bone-to-pick-with-skeleton-screens"
+    title: "A Bone to Pick with Skeleton Screens"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: average perceived wait was 2.82 s with a skeleton, 2.41 s with a spinner and 2.29 s with a blank screen."
+    excerpt_word_count: 22
+    author: "Viget"
+    published_date: "2017-10-19"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "136 people, very short waits."
+    claim_ids: [C11]
+
+  - id: S28
+    url: "https://dspace.library.uu.nl/bitstream/handle/1874/431886/3552327.3552329.pdf?sequence=1"
+    title: "Time for a change: Reducing perceived waiting time by making it more active"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "skeleton screens are perceived faster and easier to navigate"
+    excerpt_word_count: 9
+    author: "Utrecht University, ECCE 2022"
+    published_date: "2022"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "From its related-work section. Its own test did not compare skeletons with spinners."
+    claim_ids: [C11]
+
+  - id: S29
+    url: "https://www.nngroup.com/articles/response-times-3-important-limits/"
+    title: "Response Times: The 3 Important Limits"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "0.1 second is about the limit for having the user feel that the system is reacting instantaneously"
+    excerpt_word_count: 17
+    author: "Nielsen Norman Group"
+    published_date: "1993-01-01"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Updated in 2014. Also gives 1.0 second as the limit for an uninterrupted flow of thought."
+    claim_ids: [C11]
+
+  - id: S30
+    url: "https://www.patternfly.org/ai/guidelines/color"
+    title: "AI color guidelines"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Do not use gradients and color coding for AI features."
+    excerpt_word_count: 10
+    author: "PatternFly (Red Hat)"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C12]
+
+  - id: S31
+    url: "https://carbondesignsystem.com/guidelines/carbon-for-ai/"
+    title: "Carbon for AI"
+    tier: T1
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "a component used as an indicator of AI instances in the UI."
+    excerpt_word_count: 12
+    author: "Carbon Design System (IBM)"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Gives AI its own look, with a required label."
+    claim_ids: [C12]
+
+  - id: S32
+    url: "https://docs.sentry.io/product/explore/session-replay/web/replay-details"
+    title: "Replay Details"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Entries are synced with the replay player and will auto-scroll as the video plays."
+    excerpt_word_count: 14
+    author: "Sentry"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    claim_ids: [C13]
+
+  - id: S33
+    url: "https://extensionworkshop.com/documentation/develop/onboard-upboard-offboard-users/"
+    title: "Onboard, upboard, and offboard users"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Your onboarding page or popup should provide the essential information people need to get started."
+    excerpt_word_count: 15
+    author: "Firefox Extension Workshop"
+    published_date: "2022-10-18"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Asks for at least one simple activity that the person can do at once."
+    claim_ids: [C14]
+
+  - id: S34
+    url: "https://developer.chrome.com/docs/extensions/reference/api/action"
+    title: "chrome.action"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Whether the extension's action icon is visible on browser windows' top-level toolbar"
+    excerpt_word_count: 12
+    author: "Chrome for Developers"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "getUserSettings needs Chrome 91 or later."
+    claim_ids: [C14]
+
+  - id: S35
+    url: "https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegiblenext/OFL.txt"
+    title: "Atkinson Hyperlegible Next licence"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: SIL Open Font License 1.1. Gabarito and Atkinson Hyperlegible Mono carry the same licence."
+    excerpt_word_count: 15
+    author: "Braille Institute"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the OFL.txt files in the google/fonts repository."
+    claim_ids: [C15]
+
+  - id: S36
+    url: "https://www.pkgpulse.com/guides/storybook-8-vs-ladle-vs-histoire-2026"
+    title: "Storybook 8 vs Ladle vs Histoire"
+    tier: T3
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "React support is experimental (Vue/Svelte are primary)"
+    excerpt_word_count: 7
+    author: "PkgPulse"
+    published_date: "2026-03-08"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Compares Storybook 8, not 11. Cold start about 8 s for Storybook with Vite, 2 s for Histoire and 1.2 s for Ladle. Lists no add-ons for Ladle."
+    claim_ids: [C7]
+
+  - id: S37
+    url: "https://www.npmjs.com/package/@ladle/react"
+    title: "@ladle/react 5.1.1 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: the package registry lists 5.1.1 as the latest version, last changed on 2025-11-04."
+    excerpt_word_count: 14
+    author: "Ladle"
+    published_date: "2025-11"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the package registry."
+    claim_ids: [C7]
+
+  - id: S38
+    url: "https://www.npmjs.com/package/histoire"
+    title: "histoire 1.0.0-beta.7 package"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T00:00:00Z"
+    excerpt: "Paraphrase: the package registry lists 1.0.0-beta.7 as the latest version, last changed on 2026-12-14."
+    excerpt_word_count: 14
+    author: "Histoire"
+    published_date: "2026-12"
+    accessed_date: "2026-12-23"
+    domain_tags: [technical]
+    notes: "Read from the package registry."
+    claim_ids: [C7]
+
+claims:
+  - id: C1
+    text: "A tour should be short, offered and replayable; four steps is our choice, not a proven best length."
+    source_ids: [S1, S2, S3, S4, S5, S6, S7]
+    confidence:
+      headline: 73
+      SQ: 80
+      EC: 68
+      CG: 76
+      CO: 55
+      VR: 80
+    verify_status: verified
+
+  - id: C2
+    text: "A sample report plus a short checklist should teach better than a tour."
+    source_ids: [S3, S6, S7]
+    confidence:
+      headline: 50
+      SQ: 45
+      EC: 45
+      CG: 50
+      CO: 40
+      VR: 65
+    verify_status: contested
+
+  - id: C3
+    text: "Building our own small tour on Base UI Popover is reasonable, with driver.js as the fallback."
+    source_ids: [S8, S9, S10, S11]
+    confidence:
+      headline: 71
+      SQ: 80
+      EC: 60
+      CG: 68
+      CO: 65
+      VR: 80
+    verify_status: verified
+
+  - id: C4
+    text: "A tour that only explains should hold focus; a step where the person must use the page should not."
+    source_ids: [S8, S9]
+    confidence:
+      headline: 70
+      SQ: 85
+      EC: 55
+      CG: 65
+      CO: 60
+      VR: 80
+    verify_status: verified
+
+  - id: C5
+    text: "shadcn/ui with Base UI and Tailwind variables is a sound base."
+    source_ids: [S12, S13, S14]
+    confidence:
+      headline: 84
+      SQ: 92
+      EC: 75
+      CG: 85
+      CO: 78
+      VR: 85
+    verify_status: verified
+
+  - id: C6
+    text: "In-page extension interface needs a shadow root, and that alone is not enough isolation."
+    source_ids: [S15, S16]
+    confidence:
+      headline: 75
+      SQ: 80
+      EC: 68
+      CG: 82
+      CO: 65
+      VR: 75
+    verify_status: verified
+
+  - id: C7
+    text: "Storybook as a static website is the best playground for us."
+    source_ids: [S17, S18, S19, S20, S36, S37, S38]
+    confidence:
+      headline: 72
+      SQ: 85
+      EC: 60
+      CG: 72
+      CO: 62
+      VR: 78
+    verify_status: verified
+
+  - id: C8
+    text: "WCAG 2.2 AA is the right target, and automatic checks find only part of the problems."
+    source_ids: [S18, S21, S22]
+    confidence:
+      headline: 83
+      SQ: 92
+      EC: 78
+      CG: 85
+      CO: 75
+      VR: 82
+    verify_status: verified
+
+  - id: C9
+    text: "Single-letter shortcuts must be avoidable, and Alt+Shift shortcuts will sometimes conflict."
+    source_ids: [S23, S24, S25]
+    confidence:
+      headline: 84
+      SQ: 94
+      EC: 82
+      CG: 88
+      CO: 65
+      VR: 84
+    verify_status: verified
+
+  - id: C10
+    text: "Motion of 120, 200 and 300 ms, and none for keyboard actions."
+    source_ids: [S26]
+    confidence:
+      headline: 71
+      SQ: 78
+      EC: 62
+      CG: 74
+      CO: 60
+      VR: 78
+    verify_status: verified
+
+  - id: C11
+    text: "Skeleton screens do not reliably feel faster than a spinner."
+    source_ids: [S27, S28, S29]
+    confidence:
+      headline: 55
+      SQ: 68
+      EC: 50
+      CG: 70
+      CO: 50
+      VR: 72
+    verify_status: contested
+
+  - id: C12
+    text: "A fixed color for people, AI and the bug helps, as long as words and icons carry the meaning."
+    source_ids: [S30, S31]
+    confidence:
+      headline: 55
+      SQ: 75
+      EC: 45
+      CG: 55
+      CO: 50
+      VR: 75
+    verify_status: contested
+
+  - id: C13
+    text: "The report should keep video, events, console and network on one clock."
+    source_ids: [S32]
+    confidence:
+      headline: 74
+      SQ: 84
+      EC: 60
+      CG: 82
+      CO: 58
+      VR: 80
+    verify_status: verified
+
+  - id: C14
+    text: "The extension needs its own one-page welcome, with one practice action."
+    source_ids: [S33, S34]
+    confidence:
+      headline: 78
+      SQ: 90
+      EC: 65
+      CG: 84
+      CO: 65
+      VR: 80
+    verify_status: verified
+
+  - id: C15
+    text: "The chosen fonts can be used in the product."
+    source_ids: [S35]
+    confidence:
+      headline: 82
+      SQ: 92
+      EC: 70
+      CG: 85
+      CO: 75
+      VR: 86
+    verify_status: verified
