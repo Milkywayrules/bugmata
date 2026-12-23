@@ -22,7 +22,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Links to other pages
 
-These are settings of the build. A step without its link says so, or leaves the button out.
+These are settings of the build, so a server image takes them as `--build-arg`. A step without its link says so, or leaves the button out.
 
 | Setting | What it is |
 | --- | --- |
