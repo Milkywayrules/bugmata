@@ -26,14 +26,14 @@ const handover = (url: string, note: string): Handover => ({
   after: noEvidence,
 });
 
-const required = process.env.LOOP_REQUIRED === "1";
-
 for (const browser of ["chrome", "firefox"] satisfies BrowserName[]) {
-  const reason = missing(browser) ?? notReady();
+  const reason = notReady() ?? missing(browser);
+  // A skip is honest while parts are missing. After that, CI must have both browsers.
+  const mustRun = process.env.LOOP_REQUIRED === "1" || (process.env.CI && !notReady());
 
   describe(
     `loop in ${browser}`,
-    { concurrency: 1, skip: !required && reason ? reason : false },
+    { concurrency: 1, skip: !mustRun && reason ? reason : false },
     () => {
       let product: Product;
       let driver: WebDriver;
@@ -46,7 +46,10 @@ for (const browser of ["chrome", "firefox"] satisfies BrowserName[]) {
       };
 
       async function look(url: string, bug: Bug, captured = false) {
-        await driver.manage().window().setRect({ width: 1280, height: 900 });
+        await driver
+          .manage()
+          .window()
+          .setRect(reproductions[bug.id]!.window ?? { width: 1280, height: 900 });
         await driver.get(url + bug.page);
         if (captured) await product.startCapture(driver);
         await reproductions[bug.id]!.steps(driver);
@@ -58,8 +61,13 @@ for (const browser of ["chrome", "firefox"] satisfies BrowserName[]) {
       const capture = (url: string, bug: Bug) => look(url, bug, true);
 
       async function assertNoLeaks(everything: string) {
-        const session = await driver.manage().getCookie("practice_session");
-        const secrets = [...plantedSecrets, { value: session.value, where: "a cookie" }];
+        const cookies = await driver.manage().getCookies();
+        const sessions = cookies.filter(({ name }) => name.startsWith("practice_session"));
+        assert.notEqual(sessions.length, 0);
+        const secrets = [
+          ...plantedSecrets,
+          ...sessions.map(({ value }) => ({ value, where: "a cookie" })),
+        ];
         assert.deepEqual(leaks(everything, secrets), []);
       }
 

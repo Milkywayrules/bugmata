@@ -20,7 +20,9 @@ const types: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
 };
-const maxBody = 1_000_000;
+const maxBody = 100_000;
+/** Photos from a camera must fit, or the bug about their names cannot be seen. */
+const maxPhoto = 20_000_000;
 const sessionCookie = "practice_session";
 
 /** Read once at the start, so a request can only ever name a file in this list. */
@@ -107,7 +109,18 @@ function answerSheet(fixed: ReadonlySet<string>): string {
   );
   return `<h1>Known bugs</h1>
 <p>These are the answers. To practise, look for the bugs yourself first.</p>
-${items.join("\n")}`;
+<p>Press Start over before each bug, because one bug can get in the way of another.</p>
+<button id="reset">Start over</button>
+<p role="status"></p>
+${items.join("\n")}
+<script type="module" src="/home.js"></script>`;
+}
+
+function parseAddress(address = "/"): URL {
+  // Adding the origin in front, and not as a base, keeps "//other" a path.
+  const url = URL.parse(`http://practice.invalid${address}`);
+  if (!url) throw new HttpError(400, "Bad address");
+  return url;
 }
 
 class HttpError extends Error {
@@ -121,7 +134,7 @@ class HttpError extends Error {
 async function readBody(request: IncomingMessage): Promise<Buffer> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request) {
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
     if (size > maxBody) throw new HttpError(413, "Too large");
     chunks.push(chunk);
@@ -226,7 +239,11 @@ const api: Record<string, Handler> = {
   },
   "POST /api/products/photo": async ({ request, url, fixed }) => {
     // The photo is read and thrown away. Only its name matters here.
-    await readBody(request);
+    let size = 0;
+    for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+      size += chunk.length;
+      if (size > maxPhoto) throw new HttpError(413, "Too large");
+    }
     const name = text(url.searchParams.get("name"));
     const checked = fixed.has("capital-file-name") ? name.toLowerCase() : name;
     return /\.(jpg|png)$/.test(checked) ? { status: 201, json: {} } : { status: 415, json: {} };
@@ -269,7 +286,7 @@ export function createPracticeServer({
   const build = `export const fixed = new Set(${JSON.stringify([...fixed])});\n`;
   const answers = document("/bugs", answerSheet(fixed), buildName(fixed));
 
-  return createServer(async (request, response) => {
+  const server = createServer(async (request, response) => {
     response.setHeader(
       "content-security-policy",
       "default-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'",
@@ -291,7 +308,7 @@ export function createPracticeServer({
     };
 
     try {
-      const url = new URL(request.url ?? "/", "http://practice.invalid");
+      const url = parseAddress(request.url);
       path = url.pathname;
       isApi = path.startsWith("/api/");
 
@@ -305,13 +322,15 @@ export function createPracticeServer({
           return send(404, html, document("", "<h1>Page not found</h1>", buildName(fixed)));
       }
 
-      const cookie = new RegExp(`(?:^|; )${sessionCookie}=([^;]+)`).exec(
+      // Browsers share cookies between ports, and two builds often run side by side.
+      const cookieName = `${sessionCookie}_${request.socket.localPort}`;
+      const cookie = new RegExp(`(?:^|; )${cookieName}=([^;]+)`).exec(
         request.headers.cookie ?? "",
       )?.[1];
-      const visitor = shops.get(cookie);
+      const visitor = shops.get(cookie, method !== "GET");
       // Readable by scripts on purpose, so that a capture tool could leak it.
-      if (visitor.isNew)
-        response.setHeader("set-cookie", `${sessionCookie}=${visitor.id}; Path=/; SameSite=Lax`);
+      if (visitor.id !== cookie)
+        response.setHeader("set-cookie", `${cookieName}=${visitor.id}; Path=/; SameSite=Lax`);
 
       if (!isApi) {
         const page = method === "GET" ? pages.get(path) : undefined;
@@ -329,6 +348,8 @@ export function createPracticeServer({
       const answer = await handler({ request, url, shop: visitor.shop, fixed });
       finish(answer.status ?? 200, answer.raw ?? JSON.stringify(answer.json));
     } catch (error) {
+      // The visitor left in the middle of an upload.
+      if (request.destroyed && !request.complete) return;
       const status = error instanceof HttpError ? error.status : 500;
       if (status === 413) response.setHeader("connection", "close");
       if (status === 500) console.error(error);
@@ -337,9 +358,13 @@ export function createPracticeServer({
           status,
           JSON.stringify({ error: status === 500 ? "Unexpected error" : (error as Error).message }),
         );
-      else send(status, "text/plain", "Unexpected error");
+      else
+        send(status, "text/plain", status === 500 ? "Unexpected error" : (error as Error).message);
     }
   });
+  server.headersTimeout = 10_000;
+  server.requestTimeout = 60_000;
+  return server;
 }
 
 export function listen(server: Server, port = 0, host = "127.0.0.1"): Promise<string> {

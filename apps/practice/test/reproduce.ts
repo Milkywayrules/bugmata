@@ -8,6 +8,8 @@ import { button, field, settle } from "./browsers.ts";
 export type Reproduction = {
   /** Does what the steps in bugs.ts say, starting from the bug's page. */
   steps: (driver: WebDriver) => Promise<void>;
+  /** The size of the window before the page opens, when it matters. */
+  window?: { width: number; height: number };
   /** Reads the one thing on the page that shows whether the bug happened. */
   result: (driver: WebDriver) => Promise<string>;
   whenBroken: string;
@@ -182,8 +184,8 @@ export const reproductions: Record<string, Reproduction> = {
     whenFixed: "12 rows are ready.",
   },
   "covered-save": {
+    window: { width: 700, height: 700 },
     steps: async (driver) => {
-      await driver.manage().window().setRect({ width: 700, height: 700 });
       await type(driver, "Shop name", "Practice Roastery 2");
       // A person clicks a place on the screen, not an element.
       const { x, y, width, height } = await driver.findElement(button("Save")).getRect();

@@ -65,27 +65,30 @@ export function newShop(): Shop {
   };
 }
 
-/** Keeps shops in memory and forgets the oldest, so that visitors cannot fill it up. */
+const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+
+/**
+ * Keeps changed shops in memory and forgets the one that was used longest ago.
+ * Only a change is kept, so that crawlers and health checks take no space.
+ */
 export class Shops {
   #shops = new Map<string, Shop>();
   readonly limit: number;
 
-  constructor(limit = 500) {
+  constructor(limit = 5000) {
     this.limit = limit;
   }
 
-  get(id: string | undefined): { id: string; shop: Shop; isNew: boolean } {
-    const known = id ? this.#shops.get(id) : undefined;
-    if (id && known) {
+  get(cookie: string | undefined, keep: boolean): { id: string; shop: Shop } {
+    const id = cookie && uuid.test(cookie) ? cookie : randomUUID();
+    const known = this.#shops.get(id);
+    const shop = known ?? newShop();
+    if (known || keep) {
       this.#shops.delete(id);
-      this.#shops.set(id, known);
-      return { id, shop: known, isNew: false };
+      this.#shops.set(id, shop);
+      if (this.#shops.size > this.limit) this.#shops.delete(this.#shops.keys().next().value!);
     }
-    const fresh = randomUUID();
-    const shop = newShop();
-    this.#shops.set(fresh, shop);
-    if (this.#shops.size > this.limit) this.#shops.delete(this.#shops.keys().next().value!);
-    return { id: fresh, shop, isNew: true };
+    return { id, shop };
   }
 
   forget(id: string) {

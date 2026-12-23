@@ -6,7 +6,7 @@ export type RequestEvidence = {
   method: "GET" | "POST" | "PUT";
   path: string;
   status: number;
-  /** At least this many of them. */
+  /** At least this many of them after QA presses Start on the open page. */
   times: number;
 };
 
@@ -25,6 +25,10 @@ export type Bug = {
     /** The error's name. Its message differs between browsers. */
     error?: "TypeError" | "SyntaxError";
     environment?: "timezone" | "viewport";
+    /** An earlier request to this path ends after a later one. */
+    overtaken?: string;
+    /** The click was on one of several equal elements. */
+    pressed?: { nth: number; of: number };
     /** The bug happens inside an embedded frame, where capture may see less. */
     insideFrame?: true;
   };
@@ -41,6 +45,7 @@ export const bugs: Bug[] = [
     evidence: {
       actions: ["type"],
       requests: [{ method: "GET", path: "/api/customers", status: 200, times: 4 }],
+      overtaken: "/api/customers",
     },
   },
   {
@@ -101,7 +106,7 @@ export const bugs: Bug[] = [
     steps: ["Open Orders", "Sort by Highest total", "Press Details in the second row"],
     expected: "The order from the second row opens, number 1009.",
     actual: "Order 1002 opens.",
-    evidence: { actions: ["select", "click", "navigate"] },
+    evidence: { actions: ["select", "click", "navigate"], pressed: { nth: 2, of: 5 } },
   },
   {
     id: "archives-too-many",
@@ -169,7 +174,7 @@ export const bugs: Bug[] = [
     actual: "Entries 21 to 40 appear twice, and 41 to 60 never do.",
     evidence: {
       actions: ["scroll"],
-      requests: [{ method: "GET", path: "/api/activity", status: 200, times: 3 }],
+      requests: [{ method: "GET", path: "/api/activity", status: 200, times: 2 }],
     },
   },
   {

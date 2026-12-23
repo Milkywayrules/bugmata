@@ -19,11 +19,13 @@ const { environment } = captureSchema.parse(sampleCapture);
 
 function sample(id: string, change: (sample: FullReport) => void = () => {}): FullReport {
   const { title, expected, actual, evidence } = bug(id);
-  const steps = evidence.actions.map((action) => ({ t_ms: 0, action }));
+  const steps = evidence.actions.map((action) => ({ t_ms: 0, action, ...evidence.pressed }));
   const network = (evidence.requests ?? []).flatMap(({ method, path, status, times }) =>
     Array.from({ length: times }, (_, i) => ({
       id: i + 1,
-      start_ms: 0,
+      start_ms: i * 10,
+      // Later requests end earlier, as in a search that was overtaken.
+      end_ms: 1000 - i * 10,
       method,
       url: `${path}?q=[masked]`,
       status,
@@ -101,6 +103,30 @@ describe("lacks", () => {
   }
 
   const incomplete: [string, string, (sample: FullReport) => void, RegExp][] = [
+    [
+      "a click that could be on any row",
+      "wrong-order",
+      (r) => {
+        r.steps = r.steps.map(({ t_ms, action }) => ({ t_ms, action }));
+      },
+      /number 2 of 5/,
+    ],
+    [
+      "requests without their end",
+      "stale-search",
+      (r) => {
+        r.network = r.network.map((n) => ({ ...n, end_ms: undefined }));
+      },
+      /overtaken/,
+    ],
+    [
+      "requests that ended in order",
+      "stale-search",
+      (r) => {
+        r.network = r.network.map((n) => ({ ...n, end_ms: n.start_ms + 5 }));
+      },
+      /overtaken/,
+    ],
     [
       "a missing action",
       "drag-to-end",
@@ -188,6 +214,10 @@ describe("leaks", () => {
     "a note in an address": `/orders?note=${encodeURIComponent(noteText)}`,
     "a note in a form address": `/orders?note=${noteText.replaceAll(" ", "+")}`,
     "a card number without spaces": cardNumber.replaceAll(" ", ""),
+    "a card number with dashes": cardNumber.replaceAll(" ", "-"),
+    "a token without its signature": accessToken.split(".").slice(0, 2).join("."),
+    "a password that was cut off": account.password.slice(0, -1),
+    "a note that was encoded twice": encodeURIComponent(encodeURIComponent(noteText)),
     "a password in base64": Buffer.from(account.password).toString("base64"),
   };
   for (const [name, text] of Object.entries(forms)) {

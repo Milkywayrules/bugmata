@@ -11,6 +11,9 @@ export type FullReport = {
   logs: LogEntry[];
 };
 
+const pathOf = (request: NetworkRequest) =>
+  new URL(request.url, "http://practice.invalid").pathname;
+
 /** Lists what the report lacks. An empty list means that the report is good. */
 export function lacks({ report, steps, network, logs }: FullReport, bug: Bug): string[] {
   const { evidence } = bug;
@@ -30,12 +33,25 @@ export function lacks({ report, steps, network, logs }: FullReport, bug: Bug): s
   for (const { method, path, status, times } of evidence.requests ?? []) {
     const seen = network.filter(
       (request) =>
-        request.method === method &&
-        request.status === status &&
-        new URL(request.url, "http://practice.invalid").pathname === path,
+        request.method === method && request.status === status && pathOf(request) === path,
     ).length;
     if (seen < times)
       problems.push(`${method} ${path} with status ${status}: expected ${times}, found ${seen}`);
+  }
+  if (evidence.overtaken) {
+    const ends = network
+      .filter((request) => pathOf(request) === evidence.overtaken)
+      .toSorted((a, b) => a.start_ms - b.start_ms)
+      .map((request) => request.end_ms ?? Infinity);
+    if (!ends.some((end, i) => ends.slice(i + 1).some((later) => later < end))) {
+      problems.push(`the times do not show that a request to ${evidence.overtaken} was overtaken`);
+    }
+  }
+  if (evidence.pressed) {
+    const { nth, of } = evidence.pressed;
+    if (!steps.some((step) => step.action === "click" && step.nth === nth && step.of === of)) {
+      problems.push(`no click on number ${nth} of ${of} equal elements`);
+    }
   }
   if (
     evidence.error &&
@@ -53,19 +69,28 @@ export function lacks({ report, steps, network, logs }: FullReport, bug: Bug): s
   return problems;
 }
 
-/** Lists the planted secrets that appear in the text, also when encoded in a common way. */
+const decode = (text: string) =>
+  text.replace(/%([0-7][0-9a-f])/gi, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+
+/**
+ * Lists the planted secrets that appear in the text, also when they are encoded
+ * in a common way, written with other separators, or cut off near the end.
+ */
 export function leaks(text: string, secrets: PlantedSecret[]): string[] {
-  const haystack = text.toLowerCase();
+  const once = decode(text);
+  const haystacks = [text, once, decode(once)].map((form) => form.toLowerCase());
+  const contains = (value: string) => {
+    const start = value.slice(0, Math.ceil(value.length * 0.75)).toLowerCase();
+    return haystacks.some((haystack) => haystack.includes(start));
+  };
   return secrets
     .filter(({ value }) =>
       [
         value,
-        value.replaceAll(" ", ""),
-        encodeURIComponent(value),
-        value.replaceAll(" ", "+"),
-        Buffer.from(value).toString("base64").replace(/=+$/, ""),
+        ...["", "+", "-"].map((separator) => value.replaceAll(" ", separator)),
+        Buffer.from(value).toString("base64"),
         Buffer.from(value).toString("base64url"),
-      ].some((form) => haystack.includes(form.toLowerCase())),
+      ].some(contains),
     )
     .map(({ where }) => `a value from ${where}`);
 }

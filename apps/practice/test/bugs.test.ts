@@ -18,11 +18,16 @@ async function play(driver: WebDriver, bug: Bug, fixed: ReadonlySet<string>) {
   const url = await listen(server);
   const reproduction = reproductions[bug.id]!;
   try {
-    await driver.manage().window().setRect({ width: 1280, height: 900 });
+    await driver
+      .manage()
+      .window()
+      .setRect(reproduction.window ?? { width: 1280, height: 900 });
     await driver.get(url + bug.page);
     // The page around the card form has no requests of its own to wait for.
     if (!bug.evidence.insideFrame) await settle(driver);
     await driver.executeScript(recordErrors);
+    // A capture starts on the open page, so what the page loaded before does not count.
+    requests.length = 0;
     await reproduction.steps(driver);
     await settle(driver);
     return {

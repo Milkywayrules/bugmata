@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import type { Server } from "node:http";
+import { get, type Server } from "node:http";
 import { bugIds, bugs, parseFixed } from "../src/bugs.ts";
+import { inviteCode } from "../src/planted-secrets.ts";
 import { createPracticeServer, listen } from "../src/server.ts";
 import { Shops } from "../src/shop.ts";
+
+const sendPhoto = async (url: string, name: string, bytes: number) => {
+  const body = new Uint8Array(bytes);
+  return (await fetch(`${url}/api/products/photo?name=${name}`, { method: "POST", body })).status;
+};
 
 describe("server", () => {
   let server: Server;
@@ -60,21 +66,49 @@ describe("server", () => {
     }
   });
 
+  test("a strange address is not a server error", async () => {
+    const { hostname, port } = new URL(url);
+    const status = await new Promise((resolve, reject) =>
+      get({ hostname, port, path: "//" }, (response) => {
+        response.resume();
+        resolve(response.statusCode);
+      }).on("error", reject),
+    );
+    assert.equal(status, 404);
+  });
+
+  test("a photo as large as a camera makes is judged by its name", async () => {
+    assert.equal(await sendPhoto(url, "a.JPG", 8_000_000), 415);
+    assert.equal(await sendPhoto(url, "a.jpg", 8_000_000), 201);
+    assert.equal(await sendPhoto(url, "a.jpg", 20_000_001), 413);
+  });
+
+  test("the shop really holds the planted invitation", async () => {
+    assert.ok((await (await fetch(url)).text()).includes(inviteCode));
+  });
+
   test("bad and oversized input is refused", async () => {
     const cookie = await visit();
     assert.equal((await add(cookie, "not json")).status, 400);
     assert.equal((await add(cookie, JSON.stringify({ name: 1, email: "x" }))).status, 400);
-    assert.equal((await add(cookie, "x".repeat(1_000_001))).status, 413);
+    assert.equal((await add(cookie, "x".repeat(100_001))).status, 413);
   });
 });
 
-test("the oldest visitor is forgotten when there are too many", () => {
+test("only changed shops are kept, and the one used longest ago is forgotten first", () => {
   const shops = new Shops(2);
-  const [first, second] = [shops.get(undefined), shops.get(undefined)];
-  shops.get(first.id);
-  shops.get(undefined);
-  assert.equal(shops.get(first.id).isNew, false);
-  assert.equal(shops.get(second.id).isNew, true);
+  const change = () => {
+    const { id, shop } = shops.get(undefined, true);
+    shop.shopName = "Changed";
+    return id;
+  };
+  const [first, second] = [change(), change()];
+  const name = (id: string) => shops.get(id, false).shop.shopName;
+  for (let i = 0; i < 10; i++) shops.get(undefined, false);
+  assert.equal(name(first), "Changed");
+  change();
+  assert.equal(name(first), "Changed");
+  assert.equal(name(second), "Practice Roastery");
 });
 
 test("parseFixed reads all, none, a list, and refuses a typo", () => {

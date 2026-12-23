@@ -46,7 +46,7 @@ find("#photo").addEventListener("change", async (event) => {
   else
     say(
       answer.status === 413
-        ? "The photo is larger than 1 MB."
+        ? "The photo is larger than 20 MB."
         : "Only JPG and PNG files are allowed.",
     );
 });
