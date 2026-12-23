@@ -37,7 +37,10 @@ function SignIn() {
     mutationFn: () => signIn(email, code),
     onSuccess: () => router.navigate({ href: next ?? "/", replace: true }),
   });
-  const step = send.isSuccess ? enter : send;
+  // After a failed request, a code that came before still works.
+  const [hasCode, setHasCode] = useState(false);
+  const asksCode = send.isSuccess || hasCode;
+  const step = asksCode ? enter : send;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -51,12 +54,14 @@ function SignIn() {
         <p className="text-muted-foreground">
           {send.isSuccess
             ? `We sent a code to ${email}. It works for 10 minutes.`
-            : "We send you a code by email. If you are new, this also makes your account."}
+            : hasCode
+              ? `Type the newest code that we sent to ${email}.`
+              : "We send you a code by email. If you are new, this also makes your account."}
         </p>
       </header>
       <form onSubmit={submit}>
         <FieldGroup>
-          {send.isSuccess ? (
+          {asksCode ? (
             <Field data-invalid={enter.isError || undefined}>
               <FieldLabel htmlFor="code">Code</FieldLabel>
               <Input
@@ -94,15 +99,21 @@ function SignIn() {
             </Field>
           )}
           <Button type="submit" aria-disabled={step.isPending || undefined}>
-            {send.isSuccess ? "Sign in" : "Send me a code"}
+            {asksCode ? "Sign in" : "Send me a code"}
           </Button>
-          {send.isSuccess && (
+          {send.isError && !hasCode && (
+            <Button variant="ghost" onClick={() => setHasCode(true)}>
+              I already have a code
+            </Button>
+          )}
+          {asksCode && (
             <Button
               variant="ghost"
               onClick={() => {
                 send.reset();
                 enter.reset();
                 setCode("");
+                setHasCode(false);
               }}
             >
               Use another email or ask for a new code

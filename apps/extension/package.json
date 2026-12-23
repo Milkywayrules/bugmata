@@ -1,0 +1,38 @@
+{
+  "name": "@usetarsee/extension",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Record a bug once, with what your team needs to fix it.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build && wxt build -b firefox",
+    "zip": "STORE_BUILD=1 wxt zip && STORE_BUILD=1 wxt zip -b firefox",
+    "typecheck": "wxt prepare && tsc -p .",
+    "test": "bun test src",
+    "test:browser": "wxt build --mode test && wxt zip -b firefox --mode test && playwright test --trace off"
+  },
+  "dependencies": {
+    "@usetarsee/contract": "workspace:*",
+    "@usetarsee/ui": "workspace:*",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "catalog:",
+    "@tailwindcss/vite": "catalog:",
+    "@types/bun": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/selenium-webdriver": "4.35.7",
+    "@vitejs/plugin-react": "catalog:",
+    "selenium-webdriver": "4.55.0",
+    "tailwindcss": "catalog:",
+    "vite": "catalog:",
+    "wxt": "0.21.5"
+  }
+}

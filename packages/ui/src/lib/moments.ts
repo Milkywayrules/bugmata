@@ -110,3 +110,18 @@ export function namesIn(steps: readonly Step[] | null): { at: number; step: Step
     step.name && step.name !== MASKED ? [{ at, step }] : [],
   );
 }
+
+/** Marks closer than this share of the line cover each other anyway. */
+const MARK_PLACES = 200;
+
+/**
+ * The moments worth a mark on a line that ends at `endMs`: at each place, the
+ * first one and the first one that failed. A recording can have thousands.
+ */
+export function marksOf(moments: readonly Moment[], endMs: number): Moment[] {
+  const taken = new Set<string>();
+  return moments.filter(({ atMs, failed }) => {
+    const place = `${Math.floor(Math.min(1, atMs / endMs) * MARK_PLACES)} ${failed}`;
+    return !taken.has(place) && taken.add(place);
+  });
+}

@@ -25,12 +25,15 @@ async function call(path: string, body: object): Promise<void> {
     throw new Error("The server could not be reached. Check your connection and try again.");
   }
   if (response.ok) return;
-  if (response.status === 429) throw new Error("Too many tries. Wait a minute and try again.");
+  if (response.status === 429) throw new Error("Too many tries. Wait a while and try again.");
+  if (response.status === 503) {
+    throw new Error("The email could not be sent. Check the address, or try again later.");
+  }
   if (response.status >= 500) throw new Error("Something went wrong on our side. Try again.");
   if (path === "sign-out") throw new Error("Signing out did not work. Try again.");
   throw new Error(
     path === "sign-in/email-otp"
-      ? "This code is wrong or too old. Check it, or ask for a new one."
+      ? "This code is wrong or too old. Check it, or ask for a new one in this browser."
       : "Check the email address and try again.",
   );
 }

@@ -1,0 +1,108 @@
+// A real API on a new and empty database, with a simple page at /connect. The
+// person on that page is already signed in. Playwright starts this. It needs
+// `bun scripts/dev-services.ts`.
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
+import { answerConnection, type ClientSettings, getMe } from "@usetarsee/contract/client";
+import { devEnv, PORTS } from "../../../scripts/dev-env.ts";
+
+const DATABASE = "usetarsee_extension_test";
+const EMAIL = "qa@example.test";
+const origin = `http://localhost:${PORTS.extensionTest}`;
+const apiPort = PORTS.extensionTest + 1;
+const mail = await mkdtemp(`${tmpdir()}/usetarsee-extension-mail-`);
+const cwd = fileURLToPath(new URL("../../api", import.meta.url));
+const env = {
+  ...process.env,
+  ...devEnv(DATABASE, mail),
+  PORT: String(apiPort),
+  PUBLIC_URL: origin,
+};
+
+const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
+await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
+await admin.unsafe(`create database ${DATABASE}`);
+await admin.close();
+
+const output = { stdout: "inherit", stderr: "inherit" } as const;
+if (!Bun.spawnSync(["bun", "src/db/migrate.ts"], { cwd, env, ...output }).success) process.exit(1);
+const api = Bun.spawn(["bun", "src/server.ts"], { cwd, env, ...output });
+
+const forward = (path: string, init?: RequestInit) =>
+  fetch(`http://127.0.0.1:${apiPort}${path}`, { ...init, redirect: "manual" });
+
+let person: Promise<{ client: ClientSettings; projectId: string }> | undefined;
+async function signIn() {
+  // A code works only in the browser that asked for it, so keep the cookies.
+  const cookies = new Map<string, string>();
+  const cookie = () => [...cookies].map((pair) => pair.join("=")).join("; ");
+  const post = async (path: string, body: object) => {
+    const answer = await forward(path, {
+      method: "POST",
+      headers: { "content-type": "application/json", origin, cookie: cookie() },
+      body: JSON.stringify(body),
+    });
+    for (const line of answer.headers.getSetCookie()) {
+      const [, key, value] = /^([^=]+)=([^;]*)/.exec(line)!;
+      cookies.set(key!, value!);
+    }
+    return answer;
+  };
+  await post("/api/auth/email-otp/send-verification-otp", { email: EMAIL, type: "sign-in" });
+  const { text } = JSON.parse(
+    await readFile(`${mail}/${encodeURIComponent(EMAIL)}.json`, "utf8"),
+  ) as { text: string };
+  await post("/api/auth/sign-in/email-otp", { email: EMAIL, otp: /\d{6}/.exec(text)?.[0] });
+  const client: ClientSettings = {
+    server: origin,
+    fetch: (url, init) => {
+      const headers = new Headers(init.headers);
+      headers.set("cookie", cookie());
+      headers.set("origin", origin);
+      return forward(new URL(url).pathname, { ...init, headers });
+    },
+  };
+  const me = await getMe({ client });
+  return { client, projectId: me.workspaces[0]!.projects[0]!.id };
+}
+
+const page = Bun.serve({
+  port: PORTS.extensionTest,
+  hostname: "localhost",
+  async fetch(request) {
+    const { pathname, search, searchParams } = new URL(request.url);
+    if (pathname.startsWith("/api/")) {
+      const body = request.body ? await request.text() : undefined;
+      return forward(pathname + search, { method: request.method, headers: request.headers, body });
+    }
+    if (pathname === "/connect" && request.method === "GET") {
+      return new Response(
+        `<!doctype html><title>Connect</title><form method="post">
+          <button name="answer" value="allow">Allow</button>
+          <button name="answer" value="deny">Refuse</button></form>`,
+        { headers: { "content-type": "text/html" } },
+      );
+    }
+    if (pathname === "/connect" && request.method === "POST") {
+      const { client, projectId } = await (person ??= signIn());
+      const { answer } = Object.fromEntries(await request.formData());
+      const asked = Object.fromEntries(searchParams);
+      const { redirect_to } = await answerConnection(
+        { ...asked, answer, project_id: projectId } as never,
+        { client },
+      );
+      return Response.redirect(redirect_to, 303);
+    }
+    return new Response("Not found", { status: 404 });
+  },
+});
+
+const stop = () => {
+  api.kill("SIGTERM");
+  void page.stop(true);
+};
+process.on("SIGINT", stop);
+process.on("SIGTERM", stop);
+await api.exited;
+void page.stop(true);
