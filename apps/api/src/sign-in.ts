@@ -10,7 +10,8 @@ import type { Database } from "./db/client.ts";
 import { verifications } from "./db/schema.ts";
 import { newId } from "./id.ts";
 import { take, takeMail } from "./limits.ts";
-import type { SendMail } from "./mail.ts";
+import { log } from "./log.ts";
+import { isRefusedAddress, type SendMail } from "./mail.ts";
 
 export const SEND_CODE = "/email-otp/send-verification-otp";
 export const TRY_CODE = "/sign-in/email-otp";
@@ -45,7 +46,7 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
     // Better Auth can take an unknown caller for this machine, so look first.
     const caller = headers && isIP(headers.get(header)?.trim() ?? "") && getIP(headers, options);
     if (caller) return caller;
-    console.error(JSON.stringify({ level: "error", what: "trusted-ip-header-unusable" }));
+    log({ level: "error", what: "trusted-ip-header-unusable" });
     throw new APIError("BAD_REQUEST", { message: "This server is not set up correctly." });
   }
 
@@ -87,7 +88,9 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
       });
     } catch (error) {
       const { message } = error as Error;
-      console.error(JSON.stringify({ level: "error", what: "code-mail", message }));
+      // Anyone can type an address that does not exist, and that is no reason to call us.
+      const level = isRefusedAddress(message) ? "warn" : "error";
+      log({ level, what: "code-mail", message });
       throw new APIError("SERVICE_UNAVAILABLE", { message: "The email could not be sent." });
     }
   }

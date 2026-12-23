@@ -292,7 +292,7 @@ test("a handover whose answer got lost still counts, and a bad address names its
   await page.route(
     "**/actions",
     async (route) => {
-      await route.fetch();
+      expect((await route.fetch()).status()).toBe(200);
       await route.abort();
     },
     { times: 1 },

@@ -7,6 +7,7 @@ import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
 import * as schema from "./db/schema.ts";
 import { newId } from "./id.ts";
+import { log } from "./log.ts";
 import type { SendMail } from "./mail.ts";
 import { SEND_CODE, signInWithCode, TRY_CODE } from "./sign-in.ts";
 
@@ -99,7 +100,7 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
       // Its own messages hold whole queries, with addresses and session tokens.
       log: (level, _message, ...details) => {
         const why = details.map(reasonOf).find(Boolean);
-        console.error(JSON.stringify({ level, what: "sign-in", ...(why && { why }) }));
+        if (level !== "debug") log({ level, what: "sign-in", ...(why && { why }) });
       },
     },
   });

@@ -8,8 +8,6 @@ import { securityHeaders } from "./security-headers.ts";
 // The API answers on the same address, as it does on a real server.
 const proxy = { "/api": `http://127.0.0.1:${PORTS.api}` };
 
-const { S3_ENDPOINT, S3_BUCKET } = devEnv();
-
 export default defineConfig({
   plugins: [tanstackRouter({ target: "react", autoCodeSplitting: true }), react(), tailwind()],
   server: { port: PORTS.web, strictPort: true, proxy },
@@ -18,7 +16,7 @@ export default defineConfig({
     port: PORTS.web,
     strictPort: true,
     proxy,
-    headers: securityHeaders(`${S3_ENDPOINT}/${S3_BUCKET}/`),
+    headers: securityHeaders(devEnv()),
   },
   build: { assetsInlineLimit: 0 },
 });

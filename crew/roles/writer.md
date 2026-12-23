@@ -17,4 +17,4 @@ You write what people read in the product and around it.
 ## Never
 
 - Promise a feature that does not exist.
-- Hide that AI helped to make something.
+- Deny that AI helped when someone asks. Posts do not have to announce it.

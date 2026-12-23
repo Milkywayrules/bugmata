@@ -6,6 +6,11 @@ const databaseUrl = (role: string) =>
   });
 
 const DEVELOPMENT_SECRET = "development-only";
+/** Anyone can build or upload an extension with these ids. See docs/decisions/. */
+const DEVELOPMENT_EXTENSIONS = [
+  "ldifklbilnhmibiajkilokacjcgfielk.chromiumapp.org",
+  "62d81f7ff5dd1d6e9170fa133461573aec26ae9b.extensions.allizom.org",
+];
 
 /** Files and links to them travel over the internet, so a real server needs https. */
 function checkStorage(
@@ -24,6 +29,11 @@ const isEncrypted = (smtp: string) => {
 
 const shared = {
   APP_ENV: z.enum(["development", "staging", "production"]),
+  /** Such as https://hc-ping.com/<ping key>. Without it, nobody hears about errors. */
+  HEARTBEAT_URL: z
+    .url({ protocol: /^https$/ })
+    .transform((url) => url.replace(/\/+$/, ""))
+    .optional(),
   S3_ENDPOINT: z.url(),
   S3_BUCKET: z.string().min(1),
   S3_REGION: z.string().default("auto"),
@@ -76,6 +86,13 @@ const apiSchema = z
     if (env.AUTH_SECRET.includes(DEVELOPMENT_SECRET)) {
       context.addIssue({ code: "custom", message: "AUTH_SECRET is the one for development" });
     }
+    if (
+      env.APP_ENV === "production" &&
+      env.EXTENSION_REDIRECTS.some((url) => DEVELOPMENT_EXTENSIONS.includes(new URL(url).hostname))
+    ) {
+      const message = "EXTENSION_REDIRECTS has an extension that is for development";
+      context.addIssue({ code: "custom", message });
+    }
     // Without it, nothing limits how often a stranger asks for a code or guesses one.
     if (!env.TRUSTED_IP_HEADER) {
       context.addIssue({ code: "custom", message: "TRUSTED_IP_HEADER is missing" });
@@ -95,8 +112,43 @@ const migrateSchema = z.object({
   DATABASE_ADMIN_URL: z.url(),
   DATABASE_URL: databaseUrl("usetarsee_app"),
   DATABASE_WORKER_URL: databaseUrl("usetarsee_worker"),
+  /** Only a server that makes backups needs this role. */
+  DATABASE_BACKUP_URL: databaseUrl("usetarsee_backup").optional(),
 });
 export type MigrateConfig = z.output<typeof migrateSchema>;
+
+const { APP_ENV, HEARTBEAT_URL } = shared;
+const https = z.url({ protocol: /^https$/ });
+const copyKeys = [
+  "BACKUP_COPY_S3_ENDPOINT",
+  "BACKUP_COPY_S3_BUCKET",
+  "BACKUP_COPY_S3_ACCESS_KEY_ID",
+  "BACKUP_COPY_S3_SECRET_ACCESS_KEY",
+] as const;
+const opsSchema = z
+  .object({
+    APP_ENV,
+    HEARTBEAT_URL,
+    PUBLIC_URL: https.transform((url) => new URL(url).origin),
+    DATABASE_BACKUP_URL: databaseUrl("usetarsee_backup"),
+    /** Made with `backup-key`. Whoever holds it can read every backup. */
+    BACKUP_KEY: z.string().regex(/^AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]+$/),
+    BACKUP_S3_ENDPOINT: https,
+    BACKUP_S3_BUCKET: z.string().min(1),
+    BACKUP_S3_REGION: z.string().default("auto"),
+    BACKUP_S3_ACCESS_KEY_ID: z.string().min(1),
+    BACKUP_S3_SECRET_ACCESS_KEY: z.string().min(1),
+    /** A second place, with another provider, for one backup of each week. */
+    BACKUP_COPY_S3_ENDPOINT: https.optional(),
+    BACKUP_COPY_S3_BUCKET: z.string().optional(),
+    BACKUP_COPY_S3_REGION: z.string().default("auto"),
+    BACKUP_COPY_S3_ACCESS_KEY_ID: z.string().optional(),
+    BACKUP_COPY_S3_SECRET_ACCESS_KEY: z.string().optional(),
+  })
+  .refine((env) => new Set(copyKeys.map((key) => env[key] === undefined)).size === 1, {
+    message: `Set all of these or none: ${copyKeys.join(", ")}`,
+  });
+export type OpsConfig = z.output<typeof opsSchema>;
 
 export type StorageConfig = Pick<
   ApiConfig,
@@ -116,4 +168,5 @@ function read<T extends z.ZodType>(schema: T, env: Env): z.output<T> {
 
 export const readApiConfig = (env: Env = process.env) => read(apiSchema, env);
 export const readWorkerConfig = (env: Env = process.env) => read(workerSchema, env);
+export const readOpsConfig = (env: Env = process.env) => read(opsSchema, env);
 export const readMigrateConfig = (env: Env = process.env) => read(migrateSchema, env);

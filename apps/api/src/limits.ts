@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Database, Transaction } from "./db/client.ts";
 import { Failure } from "./failure.ts";
+import { log } from "./log.ts";
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
@@ -66,7 +67,8 @@ export async function takeMail(
   // A code is always tried: the provider may allow more than we think.
   const sent = await count(db, "mail", kind === "code" ? NO_LIMIT : others, DAY);
   if (sent === others) {
-    console.warn(JSON.stringify({ level: "warn", what: "mail-limit-near", sent, perDay }));
+    // An error, because somebody has to act before the day ends.
+    log({ level: "error", what: "mail-limit-near", sent, perDay });
   }
   return sent !== undefined;
 }

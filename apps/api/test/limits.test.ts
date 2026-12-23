@@ -223,7 +223,7 @@ test("a mail server that is down does not cost an earlier invitation", async () 
 
 test("near the provider's limit only sign-in codes go out, and the log says so", async () => {
   await setCount("mail", 69);
-  const warn = spyOn(console, "warn").mockImplementation(() => {});
+  const warn = spyOn(console, "error").mockImplementation(() => {});
   try {
     expect((await askForCode("last@example.test", "10.0.3.1")).status).toBe(200);
     expect(JSON.stringify(warn.mock.calls)).toContain("mail-limit-near");

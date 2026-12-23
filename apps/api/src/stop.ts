@@ -10,4 +10,6 @@ export function onStop(stop: () => Promise<void>, seconds = 20): void {
   };
   process.on("SIGTERM", handle);
   process.on("SIGINT", handle);
+  // A closed terminal.
+  process.on("SIGHUP", handle);
 }
