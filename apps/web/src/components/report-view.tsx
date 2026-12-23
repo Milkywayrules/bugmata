@@ -3,9 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
 import { ReportStatus } from "@usetarsee/ui/report-status";
 import { reportTour } from "@usetarsee/ui/report-tour";
 import { blockText, closeReasonText, confirmText, fixText } from "@usetarsee/ui/text";
-import { Tour } from "@usetarsee/ui/tour";
-import { type ReactNode, useEffect, useRef } from "react";
-import { closeTour, useTourOpen } from "../lib/tour.ts";
+import { Tour, TourOffer } from "@usetarsee/ui/tour";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { closeTour, openTour, useTourMemory, useTourOpen } from "../lib/tour.ts";
 import { Events, Player, useRecording } from "./recording.tsx";
 import { When } from "./when.tsx";
 
@@ -25,7 +25,6 @@ export function ReportView({
   above,
   fixActions,
   confirmActions,
-  onTourEnd,
 }: {
   data: Report;
   /** The person who is looking. */
@@ -33,12 +32,20 @@ export function ReportView({
   above: ReactNode;
   fixActions: ReactNode;
   confirmActions: ReactNode;
-  onTourEnd?: Parameters<typeof Tour>[0]["onEnd"];
 }) {
   const { report, untrusted } = data;
   const { qa, attempts, close_proposal: proposal } = untrusted;
   const recording = useRecording(data);
   const touring = useTourOpen();
+  const tours = useTourMemory();
+  // Stays until it is answered here, so that it never goes away under a finger.
+  const [offered, setOffered] = useState(tours.isNew);
+  // Saved at the start, because a person can also leave the page in the middle.
+  const isUnseen = touring && (tours.isNew || tours.hasChanged);
+  const rememberStart = useEffectEvent(() => tours.remember({ outcome: "skipped" }));
+  useEffect(() => {
+    if (isUnseen) void rememberStart();
+  }, [isUnseen]);
   const help = useRef<HTMLElement>(null);
   useEffect(() => {
     help.current = document.querySelector<HTMLElement>("[data-help]");
@@ -54,6 +61,18 @@ export function ReportView({
 
   return (
     <article className="space-y-6">
+      {offered && (
+        <TourOffer
+          {...reportTour.offer}
+          onStart={openTour}
+          onDismiss={() => {
+            setOffered(false);
+            void tours.remember({ outcome: "skipped" });
+            // The offer goes away with its button, and the tour stays in Help.
+            help.current?.focus();
+          }}
+        />
+      )}
       <header className="space-y-3">
         {above}
         <h1 className="text-3xl leading-tight font-bold wrap-anywhere">
@@ -140,7 +159,8 @@ export function ReportView({
         returnFocusTo={help}
         onEnd={(result) => {
           closeTour();
-          onTourEnd?.(result);
+          if (result.outcome !== "unavailable") setOffered(false);
+          void tours.remember(result);
         }}
       />
     </article>

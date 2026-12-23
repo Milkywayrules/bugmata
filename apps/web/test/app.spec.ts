@@ -302,6 +302,62 @@ test("Help starts the tour from any page, and Back leaves it", async ({ page }) 
   await expect(help).toBeFocused();
 });
 
+test("a person is offered the tour once, on any device", async ({ page, browser }) => {
+  const email = `${crypto.randomUUID()}@example.test`;
+  await page.goto("/");
+  await signIn(page, email);
+  const { report } = await newReport(page);
+  const address = `/reports/${report.id}`;
+  await page.goto(address);
+  const offer = page.getByRole("region", { name: "New to reports?" });
+  await offer.getByRole("button", { name: "Show me around" }).click();
+  const tours = async () => (await api.getMe({ client: clientOf(page) })).tours;
+  await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("dialog")).toContainText("2 of 4");
+  await page.keyboard.press("Escape");
+  await expect(offer).toBeHidden();
+  await expect(page.getByRole("button", { name: "Help" })).toBeFocused();
+  await expect
+    .poll(tours)
+    .toMatchObject([{ id: "report", outcome: "skipped", last_step: "events" }]);
+
+  const other = await (await browser.newContext()).newPage();
+  await other.goto(address);
+  await signIn(other, email);
+  await expect(other.locator("#report-status")).toBeVisible();
+  await expect(other.getByRole("region", { name: "New to reports?" })).toBeHidden();
+  await other.context().close();
+
+  // Someone who knows an older version gets a hint on Help, and nothing opens.
+  await page.route("**/api/v1/me", async (route) => {
+    const response = await route.fetch();
+    const me = (await response.json()) as api.Me;
+    await route.fulfill({ response, json: { ...me, tours: [{ ...me.tours[0]!, version: 0 }] } });
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Help (something is new)" }).click();
+  await expect(page.getByRole("menuitem", { name: "Show me around New" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(offer).toBeHidden();
+  await expectAccessible(page);
+});
+
+test("leaving the page in the middle of the tour counts as an answer", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  await page.getByRole("link", { name: "Open the sample" }).click();
+  await page.getByRole("button", { name: "Show me around" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+  await page.getByRole("link", { name: "Open the sample" }).click();
+  await expect(page.locator("#report-status")).toBeVisible();
+  await expect(page.getByRole("region", { name: "New to reports?" })).toBeHidden();
+  const { tours } = await api.getMe({ client: clientOf(page) });
+  expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
+});
+
 test("the timeline and the events show one moment, also past the first page", async ({ page }) => {
   await page.goto("/");
   await signIn(page);

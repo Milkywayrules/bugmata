@@ -9,7 +9,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | `src/lib/queries.ts` | Every question that the app asks the API |
 | `src/lib/auth.ts` | Sign-in and sign-out |
 | `src/components/report-view.tsx` | One report on screen. The real page and the sample both use it |
-| `src/lib/tour.ts` | Whether the tour is open. Help starts it, and `data-tour` marks what it points at |
+| `src/lib/tour.ts` | Whether the tour is open, and what this person did with it. Help starts it, and `data-tour` marks what it points at |
 | `src/components/actions.tsx` | What a person may do with a report. The server decides, and this only shows it |
 
 ## Run and test
@@ -27,4 +27,4 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Not here yet
 
-Comparing before and after, assigning and handing over, a place to set your name, invitations, connecting the extension and the CLI, settings, a list of first steps, and remembering for each person if they took the tour.
+Comparing before and after, assigning and handing over, a place to set your name, invitations, connecting the extension and the CLI, settings, a list of first steps.
