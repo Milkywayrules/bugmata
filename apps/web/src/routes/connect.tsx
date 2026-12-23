@@ -15,10 +15,12 @@ const PROGRAMS = {
   extension: {
     title: "Connect your browser?",
     may: "The usetarsee extension will send bug reports to this project. It can't read them.",
+    warning: undefined,
   },
   cli: {
     title: "Connect the command line tool?",
-    may: "It will read the reports of this project, take them and hand over fixes. AI coding tools can use it too.",
+    may: "It will read the reports of this project with their recordings and screenshots, take them and hand over fixes. AI coding tools can use it too.",
+    warning: "Never send anyone the address of the page that opens next. It would let them in.",
   },
 };
 
@@ -77,12 +79,12 @@ function Connect() {
     onSuccess: () => router.navigate({ to: "/sign-in", search: { next: location.href } }),
   });
 
-  const isWhole = connectionAnswerSchema.safeParse({
+  const whole = connectionAnswerSchema.safeParse({
     ...asked,
     answer: "allow",
     project_id: "any",
-  }).success;
-  if (!isWhole) {
+  });
+  if (!whole.success || whole.data.answer !== "allow") {
     return (
       <Page title="This link is not complete">
         <p>Go back to the extension or the command line tool, and start again from there.</p>
@@ -96,7 +98,7 @@ function Connect() {
       </Page>
     );
   }
-  const program = PROGRAMS[asked.client as keyof typeof PROGRAMS];
+  const program = PROGRAMS[whole.data.client];
   const [only] = projects;
   return (
     <Page key="ask" title={program.title}>
@@ -128,15 +130,22 @@ function Connect() {
                 </Field>
               )}
               <p>{program.may} It can never confirm a fix. Only a person can do that here.</p>
-              <p className="wrap-anywhere">
-                The program calls itself “{asked.name}”. We can't check that name. The connection
-                ends after 90 days.
-              </p>
+              <p>The connection ends after 90 days.</p>
+              {/* The program wrote the name, so it must not look like words of ours. */}
+              <dl className="border-t pt-4">
+                <dt className="text-muted-foreground text-sm">
+                  The program chose this name. We can't check it.
+                </dt>
+                <dd className="font-mono text-sm wrap-anywhere">
+                  <bdi>{whole.data.name}</bdi>
+                </dd>
+              </dl>
             </CardContent>
           </Card>
           <p>
             <strong>Did you just start this yourself?</strong> If not, press “Don't allow”.
           </p>
+          {program.warning && <p>{program.warning}</p>}
         </>
       ) : (
         <p>You are not in any project yet. Ask someone in your team to invite you.</p>

@@ -88,6 +88,8 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
     ({ number, handover }) =>
       number < attempt.number && idsOf(handover.after).some((id) => idsOf(after).includes(id)),
   );
+  const isAllOld =
+    usedBefore && idsOf(after).every((id) => idsOf(usedBefore.handover.after).includes(id));
   const recheck = attempt.verdict?.recheck_capture_id;
   const [jump, setJump] = useState<Jump>();
 
@@ -128,7 +130,9 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
         {(["before", "after"] as const).map((side) => (
           <Side key={side} title={confirmText[side]}>
             {side === "after" && usedBefore && (
-              <p className="font-bold">Attempt {usedBefore.number} already showed this.</p>
+              <p className="font-bold">
+                Attempt {usedBefore.number} already showed {isAllOld ? "this" : "some of this"}.
+              </p>
             )}
             <EvidenceView
               data={data}

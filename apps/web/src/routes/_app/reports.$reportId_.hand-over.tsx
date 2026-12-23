@@ -4,7 +4,6 @@ import {
   ApiError,
   type CaptureInfo,
   type Evidence,
-  getReport,
   type Report,
 } from "@usetarsee/contract/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -143,6 +142,8 @@ function HandOverForm({ data }: { data: Report }) {
         // oxlint-disable-next-line no-await-in-loop
         await checkFiles(files);
       }
+      // A second try sends what the first one did, also when a new recording arrives.
+      setChanges(proofs);
       const evidenceOf = async (side: Side): Promise<Evidence> => {
         const { kind, files, captureId, reason } = proofs[side];
         if (kind === "none") return { kind, reason };
@@ -163,7 +164,9 @@ function HandOverForm({ data }: { data: Report }) {
         },
       }).catch(async (error: unknown) => {
         // The answer can get lost after the server took the fix, and a second try is then refused.
-        const now = await getReport(reportId).catch(() => undefined);
+        const now = await client
+          .fetchQuery({ ...reportQuery(reportId), staleTime: 0, retry: 2, networkMode: "always" })
+          .catch(() => undefined);
         const latest = now?.untrusted.attempts.at(-1);
         const isThisOne =
           now?.report.status === "fix_ready" &&
@@ -196,8 +199,6 @@ function HandOverForm({ data }: { data: Report }) {
       onSubmit={(event) => {
         event.preventDefault();
         if (send.isPending) return;
-        // A second try sends what the first one did, also when a new recording arrives.
-        setChanges(proofs);
         send.mutate();
       }}
     >

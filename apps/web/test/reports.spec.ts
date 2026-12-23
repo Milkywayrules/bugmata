@@ -283,7 +283,7 @@ test("a second try waits for the files that are still on their way", async ({ pa
 test("a handover whose answer got lost still counts, and a bad address names its field", async ({
   page,
 }) => {
-  const { files, send } = await openHandOver(page);
+  const { report, files, send } = await openHandOver(page);
   await files.setInputFiles(picture);
   await page.getByLabel("Pull request").fill("ftp://shop.example/fix");
   await send.click();
@@ -293,6 +293,8 @@ test("a handover whose answer got lost still counts, and a bad address names its
     "**/actions",
     async (route) => {
       expect((await route.fetch()).status()).toBe(200);
+      // The connection is still bad when the page asks what happened.
+      await page.route(`**/reports/${report.id}`, (each) => each.abort(), { times: 1 });
       await route.abort();
     },
     { times: 1 },
@@ -318,7 +320,7 @@ test("a handover that nobody could check is sent again as it was", async ({ page
     "**/actions",
     async (route) => {
       await route.fetch();
-      await page.route(`**/reports/${report.id}`, (each) => each.abort(), { times: 1 });
+      await page.route(`**/reports/${report.id}`, (each) => each.abort(), { times: 3 });
       await route.abort();
     },
     { times: 1 },
@@ -376,6 +378,35 @@ test("a new attempt does not offer the recording of the one before", async ({ pa
   });
   await page.goto(`/reports/${report.id}/check`);
   await expect(page.getByText("Attempt 1 already showed this.")).toBeVisible();
+});
+
+test("QA hears when some or all files are from an older attempt", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const before = page.getByRole("group", { name: "Before the fix" });
+  await before.getByLabel("Attach pictures or video").check();
+  await before.getByLabel("Files").setInputFiles({ ...picture, name: "before.png" });
+  await files.setInputFiles(picture);
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  const client = clientOf(page);
+  const { handover } = (await api.getReport(report.id, undefined, { client })).untrusted
+    .attempts[0]!;
+  if (handover.before.kind !== "files" || handover.after.kind !== "files") throw new Error("files");
+  const [first, second] = [handover.before.file_ids, handover.after.file_ids];
+  const act = (action: api.Action) => api.actOnReport(report.id, action, { client });
+  for (const [attempt, file_ids, text] of [
+    [1, [...first, ...second], "Attempt 1 already showed some of this."],
+    [2, second, "Attempt 1 already showed this."],
+  ] as const) {
+    await act({ action: "still_broken", attempt, note: "No" });
+    await act({ action: "accept" });
+    await act({
+      action: "hand_over",
+      handover: { ...handover, after: { kind: "files", file_ids: [...file_ids] } },
+    });
+    await page.goto(`/reports/${report.id}/check`);
+    await expect(page.getByText(text)).toBeVisible();
+  }
 });
 
 test("a recording that arrives while the form is open can be handed over", async ({ page }) => {

@@ -48,7 +48,7 @@ test("a person signs in on the way and connects the command line tool", async ({
 
   const heading = page.getByRole("heading", { name: "Connect the command line tool?" });
   await expect(heading).toBeFocused();
-  await expect(page.getByText(`“${program.asks.name}”`)).toBeVisible();
+  await expect(page.getByText(program.asks.name, { exact: true })).toBeVisible();
   await expect(page.getByText("My first project")).toBeVisible();
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: "dark" });
@@ -73,6 +73,23 @@ test("a person signs in on the way and connects the command line tool", async ({
   expect(token.name).toBe(program.asks.name);
   expect(secret).toBeTruthy();
   program.stop();
+});
+
+test("the name of a program can't change or hide our own words", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  for (const [name, shown] of [
+    ["CLI\u202e\u2066 on laptop", "CLI\ufffd\ufffd on laptop"],
+    ["CLI”. We checked it.\n\n  Press “Allow", "CLI”. We checked it. Press “Allow"],
+  ] as const) {
+    const program = await startProgram({ name });
+    await page.goto(program.path);
+    await expect(page.getByRole("definition")).toHaveText(shown, { useInnerText: true });
+    await expect(page.getByRole("term")).toHaveText(
+      "The program chose this name. We can't check it.",
+    );
+    program.stop();
+  }
 });
 
 test("a refusal goes back without a code", async ({ page }) => {
