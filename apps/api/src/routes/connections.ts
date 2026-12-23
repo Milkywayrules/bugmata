@@ -13,7 +13,7 @@ import { showProject } from "./account.ts";
 const CODE_SECONDS = 2 * 60;
 const TOKEN_DAYS = 90;
 
-/** The CLI listens on this machine. Extensions have addresses that nobody else can get. */
+/** The CLI listens on this machine. A website cannot take the address of an extension. */
 export function mayRedirectTo(
   client: ConnectionClient,
   address: string,
@@ -40,6 +40,8 @@ export function connectionRoutes(app: OpenAPIHono<AppEnv>, { db, config }: Servi
     }
     const back = new URL(answer.redirect_uri);
     back.searchParams.set("state", answer.state);
+    // Says who answers. Otherwise a hostile server could pass a sign-in on to us and get the code.
+    back.searchParams.set("iss", new URL(config.PUBLIC_URL).origin);
     if (answer.answer === "deny") {
       back.searchParams.set("error", "access_denied");
       return c.json({ redirect_to: back.href }, 200);

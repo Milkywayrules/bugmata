@@ -56,13 +56,15 @@ sequenceDiagram
   P->>W: Open /connect in the browser
   W->>W: The person signs in, picks a project, presses Allow
   W->>A: answerConnection
-  A-->>P: Browser goes to redirect_uri with code and state
-  P->>P: Is it the same state?
+  A-->>P: Browser goes to redirect_uri with code, state and iss
+  P->>P: Is it the same state, and is iss my server?
   P->>A: finishConnection with code and code_verifier
   A-->>P: Project token for 90 days
 ```
 
 **The program** makes 32 random bytes for `code_verifier` and others for `state`, both as base64url. It opens `/connect` with `client`, `redirect_uri`, `state`, `code_challenge` (SHA-256 of the verifier, as base64url) and `name`. If the person refuses, the address comes back with `error=access_denied` and no code. Ignore an answer with another `state`.
+
+**The answer must come from the server that the program asked.** Compare `iss` with the origin of that server, before anything else is sent ([RFC 9207](https://www.rfc-editor.org/rfc/rfc9207)). Stop when it is missing or different. Otherwise a hostile server could pass the sign-in on to a real one, and receive a code that works there.
 
 | | CLI | Extension |
 | --- | --- | --- |

@@ -25,6 +25,7 @@ async function allow({ asks }: ReturnType<typeof program>) {
   );
   const back = new URL(redirect_to);
   expect(back.searchParams.get("state")).toBe(asks.state);
+  expect(back.searchParams.get("iss")).toBe(new URL(server.config.PUBLIC_URL).origin);
   return { back, code: back.searchParams.get("code")! };
 }
 const finish = (code: string, code_verifier: string, redirect_uri: string) =>
