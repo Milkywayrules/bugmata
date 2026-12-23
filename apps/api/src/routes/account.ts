@@ -3,28 +3,19 @@ import { CAPTURE_SCHEMA, REPORT_SCHEMA } from "@usetarsee/contract";
 import { routes } from "@usetarsee/contract/routes";
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import packageJson from "../../package.json" with { type: "json" };
-import { type AppEnv, enter, hashSecret, newSecret } from "../actor.ts";
+import { type AppEnv, enter } from "../actor.ts";
 import { accessTokens, memberships, projects, users, workspaces } from "../db/schema.ts";
 import { Failure, notFound } from "../failure.ts";
 import { newId } from "../id.ts";
 import type { Services } from "../services.ts";
+import { makeToken, showToken } from "../tokens.ts";
 
 type ProjectRow = typeof projects.$inferSelect;
-const showProject = (project: ProjectRow) => ({
+export const showProject = (project: ProjectRow) => ({
   id: project.id,
   workspace_id: project.workspaceId,
   name: project.name,
   created_at: project.createdAt.toISOString(),
-});
-
-type TokenRow = typeof accessTokens.$inferSelect;
-const showToken = (token: TokenRow) => ({
-  id: token.id,
-  name: token.name,
-  scopes: token.scopes,
-  created_at: token.createdAt.toISOString(),
-  expires_at: token.expiresAt.toISOString(),
-  last_used_at: token.lastUsedAt?.toISOString() ?? null,
 });
 
 const ownTokens = (projectId: string, userId: string) =>
@@ -142,26 +133,10 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
     const { projectId } = c.req.valid("param");
     const { name, scopes, expires_in_days } = c.req.valid("json");
     const { actor, run } = await enter(c, db, "person");
-    const secret = newSecret();
-    const token = await run(async (tx) => {
-      const [project] = await tx.select().from(projects).where(eq(projects.id, projectId));
-      if (!project) throw notFound("project");
-      const [row] = await tx
-        .insert(accessTokens)
-        .values({
-          id: newId("tok"),
-          workspaceId: project.workspaceId,
-          projectId,
-          userId: actor.userId,
-          name,
-          scopes: [...new Set(scopes)],
-          secretHash: hashSecret(secret),
-          expiresAt: new Date(Date.now() + expires_in_days * 24 * 60 * 60 * 1000),
-        })
-        .returning();
-      return row!;
-    });
-    return c.json({ token: showToken(token), secret }, 201);
+    const { token, secret } = await run((tx) =>
+      makeToken(tx, { userId: actor.userId, projectId, name, scopes, days: expires_in_days }),
+    );
+    return c.json({ token, secret }, 201);
   });
 
   app.openapi(routes.revokeToken, async (c) => {

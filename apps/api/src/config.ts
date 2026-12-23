@@ -5,6 +5,23 @@ const databaseUrl = (role: string) =>
     message: `Must sign in as ${role}, which the migration creates`,
   });
 
+const DEVELOPMENT_SECRET = "development-only";
+
+/** Files and links to them travel over the internet, so a real server needs https. */
+function checkStorage(
+  env: { APP_ENV: string; S3_ENDPOINT: string },
+  context: z.core.$RefinementCtx,
+) {
+  if (env.APP_ENV !== "development" && !env.S3_ENDPOINT.startsWith("https://")) {
+    context.addIssue({ code: "custom", message: "S3_ENDPOINT must use https" });
+  }
+}
+
+const isEncrypted = (smtp: string) => {
+  const url = new URL(smtp);
+  return url.protocol === "smtps:" || url.searchParams.get("requireTLS") === "true";
+};
+
 const shared = {
   APP_ENV: z.enum(["development", "staging", "production"]),
   S3_ENDPOINT: z.url(),
@@ -24,9 +41,23 @@ const apiSchema = z
     MAIL_FROM: z.string().min(3),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     MAIL_FOLDER: z.string().optional(),
+    /** What the mail provider allows in a day. Without it, nothing is counted. */
+    MAIL_PER_DAY: z.coerce.number().int().min(1).optional(),
     TRUSTED_IP_HEADER: z.string().optional(),
+    /** Answers of identity.getRedirectURL() in our extensions, with commas between them. */
+    EXTENSION_REDIRECTS: z
+      .string()
+      .default("")
+      .transform((list) =>
+        list
+          .split(",")
+          .map((address) => address.trim())
+          .filter(Boolean),
+      )
+      .pipe(z.array(z.url({ protocol: /^https$/ }))),
   })
   .superRefine((env, context) => {
+    checkStorage(env, context);
     if (env.APP_ENV === "development") {
       if (!env.SMTP_URL && !env.MAIL_FOLDER) {
         context.addIssue({ code: "custom", message: "Set SMTP_URL or MAIL_FOLDER" });
@@ -38,6 +69,13 @@ const apiSchema = z
       context.addIssue({ code: "custom", message: "MAIL_FOLDER is for development only" });
     }
     if (!env.SMTP_URL) context.addIssue({ code: "custom", message: "SMTP_URL is missing" });
+    else if (!isEncrypted(env.SMTP_URL)) {
+      const message = "SMTP_URL must start with smtps:// or end with ?requireTLS=true";
+      context.addIssue({ code: "custom", message });
+    }
+    if (env.AUTH_SECRET.includes(DEVELOPMENT_SECRET)) {
+      context.addIssue({ code: "custom", message: "AUTH_SECRET is the one for development" });
+    }
     // Without it, nothing limits how often a stranger asks for a code or guesses one.
     if (!env.TRUSTED_IP_HEADER) {
       context.addIssue({ code: "custom", message: "TRUSTED_IP_HEADER is missing" });
@@ -48,7 +86,9 @@ const apiSchema = z
   });
 export type ApiConfig = z.output<typeof apiSchema>;
 
-const workerSchema = z.object({ ...shared, DATABASE_WORKER_URL: databaseUrl("usetarsee_worker") });
+const workerSchema = z
+  .object({ ...shared, DATABASE_WORKER_URL: databaseUrl("usetarsee_worker") })
+  .superRefine(checkStorage);
 export type WorkerConfig = z.output<typeof workerSchema>;
 
 const migrateSchema = z.object({

@@ -16,7 +16,15 @@ export function createMailer(
   if (config.SMTP_URL) {
     const transport = createTransport(config.SMTP_URL, { from: config.MAIL_FROM });
     return async (mail) => {
-      await transport.sendMail(mail);
+      try {
+        await transport.sendMail(mail);
+      } catch (error) {
+        // The server's own words often quote the address, and this ends up in the log.
+        // So the original error is left out on purpose.
+        const { code, responseCode } = error as { code?: string; responseCode?: number };
+        // oxlint-disable-next-line preserve-caught-error
+        throw new Error(`The mail server refused: ${responseCode ?? code ?? "no reason given"}`);
+      }
     };
   }
   const folder = config.MAIL_FOLDER!;

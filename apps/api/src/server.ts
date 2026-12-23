@@ -10,8 +10,9 @@ import { createStorage } from "./storage.ts";
 const config = readApiConfig();
 const { pool, db } = connect(config.DATABASE_URL);
 await assertLimitedRole(db);
-const auth = createAuth(config, db, createMailer(config));
-const app = createApp({ config, db, auth, storage: createStorage(config) });
+const sendMail = createMailer(config);
+const auth = createAuth(config, db, sendMail);
+const app = createApp({ config, db, auth, sendMail, storage: createStorage(config) });
 
 const server = Bun.serve({ port: config.PORT, fetch: app.fetch, idleTimeout: 30 });
 console.log(

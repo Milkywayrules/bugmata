@@ -49,10 +49,15 @@ export async function startApi(change: Record<string, string> = {}) {
   const { pool, db } = connect(config.DATABASE_URL);
   const worker = connect(readWorkerConfig(env).DATABASE_WORKER_URL, 2);
   const mails: Mail[] = [];
+  const mailServer = { works: true };
   const logs: Record<string, unknown>[] = [];
   const storage = createStorage(config);
-  const auth = createAuth(config, db, async (mail) => void mails.push(mail));
-  const app = createApp({ config, db, auth, storage }, (entry) => void logs.push(entry));
+  const sendMail = async (mail: Mail) => {
+    if (!mailServer.works) throw new Error("The mail server refused: 550");
+    mails.push(mail);
+  };
+  const auth = createAuth(config, db, sendMail);
+  const app = createApp({ config, db, auth, sendMail, storage }, (entry) => void logs.push(entry));
 
   afterAll(async () => {
     await pool.end();
@@ -67,7 +72,12 @@ export async function startApi(change: Record<string, string> = {}) {
   const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
     send(path, {
       method: "POST",
-      headers: { "content-type": "application/json", origin: config.PUBLIC_URL, ...headers },
+      headers: {
+        "content-type": "application/json",
+        origin: config.PUBLIC_URL,
+        "x-real-ip": "127.0.0.1",
+        ...headers,
+      },
       body: JSON.stringify(body),
     });
 
@@ -110,6 +120,7 @@ export async function startApi(change: Record<string, string> = {}) {
     worker: worker.db,
     storage,
     mails,
+    mailServer,
     logs,
     send,
     post,

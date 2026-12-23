@@ -40,6 +40,28 @@ const attacks = (client: api.ClientSettings): Record<string, () => Promise<unkno
     ),
   completeAsset: () => api.completeAsset(assetId, { client }),
   getAssetLink: () => api.getAssetLink(assetId, { client }),
+  deleteReport: () => api.deleteReport(mine.report.id, { client }),
+  renameWorkspace: () => api.renameWorkspace(ana.workspace.id, { name: "x" }, { client }),
+  updateMember: () =>
+    api.updateMember(ana.workspace.id, ana.me.person.id, { is_qa: false }, { client }),
+  removeMember: () => api.removeMember(ana.workspace.id, ana.me.person.id, { client }),
+  listInvitations: () => api.listInvitations(ana.workspace.id, { client }),
+  createInvitation: () =>
+    api.createInvitation(ana.workspace.id, { email: "x@example.test" }, { client }),
+  revokeInvitation: () => api.revokeInvitation(ana.workspace.id, "inv_x", { client }),
+  answerConnection: () =>
+    api.answerConnection(
+      {
+        answer: "allow",
+        client: "cli",
+        redirect_uri: "http://127.0.0.1:5000/callback",
+        state: "s".repeat(20),
+        code_challenge: "c".repeat(43),
+        name: "x",
+        project_id: ana.project.id,
+      },
+      { client },
+    ),
   actOnReport: () => api.actOnReport(mine.report.id, { action: "accept" }, { client }),
 });
 
@@ -93,6 +115,11 @@ describe("tokens", () => {
       "actOnReport",
       "addFiles",
       "createToken",
+      "deleteReport",
+      "updateMember",
+      "removeMember",
+      "createInvitation",
+      "answerConnection",
     ]) {
       expect((await failureOf(attacks(token)[name]!())).code).toBe("not_allowed");
     }

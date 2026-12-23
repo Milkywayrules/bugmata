@@ -107,7 +107,7 @@ export async function storeCapture(
     })
     .onConflictDoNothing()
     .returning();
-  // The same capture arrived for another report at the same moment.
+  // Not visible, but there: it was sent for another report, or its report is deleted.
   if (!row) throw new Failure("invalid_request", "This capture is already used somewhere else.");
   const files = await insertFiles(
     tx,
