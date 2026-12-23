@@ -74,8 +74,8 @@ for name in sorted(os.listdir(skills)) if os.path.isdir(skills) else []:
     if not os.path.isdir(folder):
         continue
     path = os.path.join(folder, "SKILL.md")
-    if not name.startswith("userepro-"):
-        errors.append(f"{folder} must start with userepro-")
+    if not name.startswith("usetarsee-"):
+        errors.append(f"{folder} must start with usetarsee-")
     if not os.path.isfile(path):
         errors.append(f"{folder} has no SKILL.md")
         continue
