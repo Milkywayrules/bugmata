@@ -15,7 +15,8 @@ flowchart LR
 | `src/routes/` | One function for each route in `@usetarsee/contract/routes` |
 | `src/reports/` | How a report is stored, shown and moved on |
 | `src/actor.ts` | The one door to the data. Every route calls `enter` and uses the `run` it returns |
-| `src/auth.ts` | Sign-in with a code by email. Better Auth is used here and nowhere else |
+| `src/auth.ts` | Sessions. Better Auth is used here and in `sign-in.ts`, and nowhere else |
+| `src/sign-in.ts` | Sign-in with a code by email |
 | `src/db/schema.ts` | Tables. `migrations/0001_access.sql` says who may touch which row |
 | `src/jobs.ts` | Work for the worker |
 | `src/server.ts` | The only file that needs Bun's server |
@@ -33,6 +34,10 @@ flowchart LR
 ## Settings
 
 `src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `usetarsee_app` and the worker as `usetarsee_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
+
+## Sign-in
+
+A code works only in the browser that asked for it, which holds a secret in a cookie. So someone who knows an address can neither replace a code nor use up its three tries. After sign-in, the browser keeps a signed note that it knows this address, and then has its own limit for new codes. A new browser shares the limits of the address and of its network, so a flood of requests can still make it wait.
 
 ## Limits
 

@@ -81,16 +81,39 @@ export async function startApi(change: Record<string, string> = {}) {
       body: JSON.stringify(body),
     });
 
+  const codeFor = (email: string) =>
+    /\d{6}/.exec(mails.findLast((mail) => mail.to === email)?.text ?? "")?.[0] ?? "";
+
+  /** The sign-in page in one browser, which keeps its cookies like a real one. */
+  function browser(ip = "127.0.0.1") {
+    const cookies = new Map<string, string>();
+    const cookie = () => [...cookies].map((pair) => pair.join("=")).join("; ");
+    const call = async (path: string, body: object) => {
+      const headers = { "x-real-ip": ip, ...(cookies.size > 0 && { cookie: cookie() }) };
+      const answer = await post(`/api/auth/${path}`, body, headers);
+      for (const line of answer.headers.getSetCookie()) {
+        const [, key, value] = /^([^=]+)=([^;]*)/.exec(line)!;
+        cookies.set(key!, value!);
+      }
+      return answer;
+    };
+    return {
+      cookie,
+      forget: (part: string) => {
+        for (const key of cookies.keys()) if (key.includes(part)) cookies.delete(key);
+      },
+      ask: (email: string, type = "sign-in") =>
+        call("email-otp/send-verification-otp", { email, type }),
+      enter: (email: string, otp: string) => call("sign-in/email-otp", { email, otp }),
+    };
+  }
+
   /** Signs in the way a person does: asks for a code and types it. */
-  async function signIn(email: string) {
-    await post("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
-    const code = /\d{6}/.exec(mails.findLast((mail) => mail.to === email)?.text ?? "")?.[0];
-    const answer = await post("/api/auth/sign-in/email-otp", { email, otp: code });
+  async function signIn(email: string, from = browser()) {
+    await from.ask(email);
+    const answer = await from.enter(email, codeFor(email));
     if (!answer.ok) throw new Error(`Sign-in failed: ${await answer.text()}`);
-    const cookie = answer.headers
-      .getSetCookie()
-      .map((line) => line.split(";")[0])
-      .join("; ");
+    const cookie = from.cookie();
     const client: ClientSettings = {
       server: "",
       fetch: (url, init) => {
@@ -124,6 +147,8 @@ export async function startApi(change: Record<string, string> = {}) {
     logs,
     send,
     post,
+    browser,
+    codeFor,
     signIn,
     tokenFor,
     /** Runs SQL as the owner of the database, past all row security. */

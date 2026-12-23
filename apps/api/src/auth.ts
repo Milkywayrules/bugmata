@@ -1,30 +1,18 @@
-import { isIP } from "node:net";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
-import { emailOTP } from "better-auth/plugins/email-otp";
+import { APIError } from "better-auth/api";
 import { nameSchema } from "@usetarsee/contract";
 import { sql } from "drizzle-orm";
-import { z } from "zod";
 import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
 import * as schema from "./db/schema.ts";
 import { newId } from "./id.ts";
-import { take, takeMail } from "./limits.ts";
 import type { SendMail } from "./mail.ts";
+import { SEND_CODE, signInWithCode, TRY_CODE } from "./sign-in.ts";
 
 export const AUTH_PATH = "/api/auth";
-const CODE_MINUTES = 10;
-
-const SEND_CODE = "/email-otp/send-verification-otp";
-const TRY_CODE = "/sign-in/email-otp";
-
 // Better Auth has many more doors, and some had serious flaws. Only these open.
 const OPEN_PATHS = new Set([SEND_CODE, TRY_CODE, "/get-session", "/sign-out", "/update-user"]);
-
-const address = z.string().toLowerCase().max(254).pipe(z.email());
-const codeRequest = z.object({ type: z.literal("sign-in"), email: address });
-const tryRequest = z.object({ email: address });
 
 /** What went wrong, without any value from the request. */
 function reasonOf(error: unknown): string | undefined {
@@ -73,8 +61,9 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
       enabled: true,
       storage: "database",
       customRules: {
-        [SEND_CODE]: { window: 60, max: 3 },
-        [TRY_CODE]: { window: 60, max: 10 },
+        // Only against a flood. An office shares one address, and limits.ts does the rest.
+        [SEND_CODE]: { window: 60, max: 30 },
+        [TRY_CODE]: { window: 60, max: 60 },
       },
     },
     advanced: {
@@ -86,51 +75,6 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
           { ipAddressHeaders: [config.TRUSTED_IP_HEADER], ipv6Subnet: 48 }
         : { disableIpTracking: true },
       database: { generateId: ({ model }) => newId(model === "user" ? "per" : "row") },
-    },
-    hooks: {
-      // Before the old code is replaced, so that it still works when a new one is refused.
-      before: createAuthMiddleware(async (context) => {
-        const isTry = context.path === TRY_CODE;
-        if (!isTry && context.path !== SEND_CODE) return;
-        const asked = (isTry ? tryRequest : codeRequest).safeParse(context.body);
-        // Other types send no mail, so they must not use up anything either.
-        if (!asked.success) {
-          throw new APIError("BAD_REQUEST", { message: "This is not an email address." });
-        }
-        const { email } = asked.data;
-        const header = config.TRUSTED_IP_HEADER;
-        // Better Auth can take an unknown caller for this machine, so look first.
-        const caller =
-          header && isIP(context.headers?.get(header)?.trim() ?? "")
-            ? getIP(context.headers!, context.context.options)
-            : null;
-        if (header && !caller) {
-          console.error(JSON.stringify({ level: "error", what: "trusted-ip-header-unusable" }));
-          throw new APIError("BAD_REQUEST", { message: "This server is not set up correctly." });
-        }
-        if (isTry) {
-          const mayTry =
-            !caller ||
-            ((await take(db, "triesByCaller", `${email} ${caller}`)) &&
-              (await take(db, "triesByCallerInADay", `${email} ${caller}`)));
-          if (mayTry) return;
-          throw new APIError("TOO_MANY_REQUESTS", {
-            message: "Too many tries. Wait a while before you try again.",
-          });
-        }
-        const allowed =
-          (!caller ||
-            ((await take(db, "codesToAddressByCaller", `${email} ${caller}`)) &&
-              (await take(db, "codesToAddressByCallerInADay", `${email} ${caller}`)) &&
-              (await take(db, "codesByCaller", caller)))) &&
-          (await take(db, "codesToAddressInAnHour", email)) &&
-          (await take(db, "codesToAddressInADay", email));
-        if (!allowed) {
-          throw new APIError("TOO_MANY_REQUESTS", {
-            message: "Too many codes. Use the newest one, or try again later.",
-          });
-        }
-      }),
     },
     databaseHooks: {
       user: {
@@ -147,31 +91,7 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
         },
       },
     },
-    plugins: [
-      emailOTP({
-        otpLength: 6,
-        expiresIn: CODE_MINUTES * 60,
-        allowedAttempts: 3,
-        storeOTP: "hashed",
-        async sendVerificationOTP({ email, otp, type }) {
-          if (type !== "sign-in") return;
-          await takeMail(db, config.MAIL_PER_DAY, "code");
-          const mail = {
-            to: email,
-            subject: `${otp} is your usetarsee code`,
-            text: `Your sign-in code is ${otp}. It works for ${CODE_MINUTES} minutes.\n\nIf you did not ask for it, you can ignore this email.\n`,
-          };
-          try {
-            await sendMail(mail);
-          } catch (error) {
-            // Better Auth hides this from everyone, so it has to show up here.
-            const { message } = error as Error;
-            console.error(JSON.stringify({ level: "error", what: "code-mail", message }));
-            throw error;
-          }
-        },
-      }),
-    ],
+    plugins: [signInWithCode(config, db, sendMail)],
     telemetry: { enabled: false },
     // Otherwise its router writes the whole error, see `handle` below.
     onAPIError: { throw: true },

@@ -6,43 +6,95 @@ import { readApiConfig, readWorkerConfig } from "../src/config.ts";
 import { failureOf, startApi } from "./setup.ts";
 
 const server = await startApi();
-const ask = (email: string) =>
-  server.post("/api/auth/email-otp/send-verification-otp", { email, type: "sign-in" });
-const enterCode = (email: string, otp: string) =>
-  server.post("/api/auth/sign-in/email-otp", { email, otp });
-const codeFor = (email: string) =>
-  /\d{6}/.exec(server.mails.findLast((mail) => mail.to === email)!.text)![0];
+const { codeFor } = server;
 
 test("a code works once, even when it is used many times at once", async () => {
-  await ask("once@example.test");
-  const code = codeFor("once@example.test");
-  const answers = await Promise.all(
-    Array.from({ length: 8 }, () => enterCode("once@example.test", code)),
-  );
+  const email = "once@example.test";
+  const mine = server.browser();
+  await mine.ask(email);
+  const code = codeFor(email);
+  const answers = await Promise.all([1, 2, 3].map(() => mine.enter(email, code)));
   expect(answers.filter((answer) => answer.ok)).toHaveLength(1);
+  expect((await mine.enter(email, code)).status).toBe(400);
 });
 
-test("three wrong tries use up the code", async () => {
-  await ask("guess@example.test");
-  const code = codeFor("guess@example.test");
+test("three wrong tries use up the code, also when they come at once", async () => {
+  const email = "guess@example.test";
+  const mine = server.browser();
+  await mine.ask(email);
+  const code = codeFor(email);
   const wrong = code === "000000" ? "000001" : "000000";
-  for (let i = 0; i < 3; i++) expect((await enterCode("guess@example.test", wrong)).ok).toBe(false);
-  expect((await enterCode("guess@example.test", code)).ok).toBe(false);
+  await Promise.all([1, 2, 3].map(() => mine.enter(email, wrong)));
+  expect((await mine.enter(email, code)).status).toBe(400);
+  await mine.ask(email);
+  expect((await mine.enter(email, codeFor(email))).status).toBe(200);
 });
 
-test("the database does not hold the code", async () => {
-  await ask("stored@example.test");
-  const rows = await server.asOwner("select value from verifications");
+test("a stranger can neither replace a code nor use up its tries", async () => {
+  const email = "calm@example.test";
+  const mine = server.browser();
+  const stranger = server.browser();
+  await mine.ask(email);
+  const code = codeFor(email);
+  await stranger.ask(email);
+  for (let i = 0; i < 4; i++) expect((await stranger.enter(email, code)).status).toBe(400);
+  expect((await server.browser().enter(email, code)).status).toBe(400);
+  expect((await mine.enter("other@example.test", code)).status).toBe(400);
+  expect((await mine.enter(email, code)).status).toBe(200);
+});
+
+test("only the newest code of a browser works, and not after its time", async () => {
+  const email = "newest@example.test";
+  const mine = server.browser();
+  await mine.ask(email);
+  const old = codeFor(email);
+  await mine.ask(email);
+  const fresh = codeFor(email);
+  if (old !== fresh) expect((await mine.enter(email, old)).status).toBe(400);
+  await server.asOwner("update verifications set expires_at = now()");
+  expect((await mine.enter(email, fresh)).status).toBe(400);
+});
+
+test("a code that could not be sent says so, and an earlier one still works", async () => {
+  const email = "outage@example.test";
+  const mine = server.browser();
+  await mine.ask(email);
+  server.mailServer.works = false;
+  const quiet = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    expect((await mine.ask(email)).status).toBe(503);
+    expect(JSON.stringify(quiet.mock.calls)).toContain("code-mail");
+    expect(JSON.stringify(quiet.mock.calls)).not.toContain(email);
+  } finally {
+    server.mailServer.works = true;
+    quiet.mockRestore();
+  }
+  expect((await mine.enter(email, codeFor(email))).status).toBe(200);
+});
+
+test("the database holds neither the code nor the secret of the browser", async () => {
+  const email = "stored@example.test";
+  const mine = server.browser();
+  await mine.ask(email);
+  const rows = await server.asOwner("select identifier, value from verifications");
   expect(rows.length).toBeGreaterThan(0);
-  expect(JSON.stringify(rows)).not.toContain(codeFor("stored@example.test"));
+  for (const secret of [codeFor(email), email, mine.cookie().split("=")[1]!]) {
+    expect(JSON.stringify(rows)).not.toContain(secret);
+  }
 });
 
-test("the session cookie is hidden from scripts and other sites", async () => {
-  await ask("cookie@example.test");
-  const answer = await enterCode("cookie@example.test", codeFor("cookie@example.test"));
-  const cookie = answer.headers.getSetCookie().find((line) => line.includes("session_token"))!;
-  expect(cookie).toMatch(/HttpOnly/i);
-  expect(cookie).toMatch(/SameSite=Lax/i);
+test("the cookies are hidden from scripts and other sites", async () => {
+  const mine = server.browser();
+  const asked = await mine.ask("cookie@example.test");
+  const answer = await mine.enter("cookie@example.test", codeFor("cookie@example.test"));
+  const cookies = [...asked.headers.getSetCookie(), ...answer.headers.getSetCookie()];
+  for (const name of ["code_browser", "session_token", "known_browser"]) {
+    const cookie = cookies.find((line) => line.includes(name));
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+  }
+  // The page never needs the session itself.
+  expect(await answer.json()).toEqual({ success: true });
 });
 
 test("other ways into Better Auth stay shut", async () => {
@@ -114,16 +166,12 @@ test("another site cannot use the cookie to change something", async () => {
 
 test("one address on the network cannot ask for codes without end", async () => {
   const limited = await startApi({ TRUSTED_IP_HEADER: "x-real-ip" });
-  const askFrom = (from: string) =>
-    limited.post(
-      "/api/auth/email-otp/send-verification-otp",
-      { email: "victim@example.test", type: "sign-in" },
-      { "x-real-ip": from },
-    );
+  const askFrom = async (ip: string) =>
+    (await limited.browser(ip).ask("victim@example.test")).status;
   const statuses = [];
-  for (let i = 0; i < 4; i++) statuses.push((await askFrom("192.0.2.1")).status);
-  expect(statuses).toEqual([200, 200, 200, 429]);
-  expect((await askFrom("192.0.2.2")).status).toBe(200);
+  for (let i = 0; i < 6; i++) statuses.push(await askFrom("192.0.2.1"));
+  expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
+  expect(await askFrom("192.0.2.2")).toBe(200);
 });
 
 test("a real server does not start without that limit", () => {
@@ -193,10 +241,7 @@ test("a broken database puts no address or session in the log", async () => {
   try {
     expect((await client.fetch!("/api/v1/me", {})).status).toBe(500);
     await client.fetch!("/api/auth/get-session", {});
-    await broken.post("/api/auth/email-otp/send-verification-otp", {
-      email: "private@example.test",
-      type: "sign-in",
-    });
+    expect((await broken.browser().ask("private@example.test")).status).toBe(500);
     const written = JSON.stringify([quiet.mock.calls, broken.logs]);
     expect(quiet.mock.calls.length).toBeGreaterThan(0);
     expect(written).toContain("42P01");

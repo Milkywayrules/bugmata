@@ -12,8 +12,8 @@ const setCount = (key: string, count: number) =>
     "insert into counters values ($1, now(), $2) on conflict (key) do update set count = $2, started_at = now()",
     [key, count],
   );
-const askForCode = (email: string, ip: string, type = "sign-in") =>
-  server.post("/api/auth/email-otp/send-verification-otp", { email, type }, { "x-real-ip": ip });
+const askForCode = (email: string, ip: string, type?: string) =>
+  server.browser(ip).ask(email, type);
 
 test("a limit holds when many ask at once, and ends with its time", async () => {
   const { most } = LIMITS.codesToAddressByCaller;
@@ -30,32 +30,33 @@ test("a stranger who asks for many codes does not lock the person out", async ()
   const sent = server.mails.length;
   expect((await askForCode("Victim@Example.test", "10.0.0.1")).status).toBe(429);
   expect(server.mails).toHaveLength(sent);
+  await server.signIn(email, server.browser("10.0.0.2"));
+});
 
-  expect((await askForCode(email, "10.0.0.2")).status).toBe(200);
-  const otp = /\d{6}/.exec(server.mails.at(-1)!.text)![0];
-  const signIn = await server.post("/api/auth/sign-in/email-otp", { email, otp });
-  expect(signIn.status).toBe(200);
+test("a browser that signed in before gets a code when strangers used up all others", async () => {
+  const email = "known@example.test";
+  const mine = server.browser("10.0.6.1");
+  await server.signIn(email, mine);
+  // The rest of the office shares this address, and one of them is a nuisance.
+  await setCount(`codesToAddressByCaller:${email} 10.0.6.1`, 1000);
+  await setCount("codesByCaller:10.0.6.1", 1000);
+  await setCount(`codesToAddressInAnHour:${email}`, 1000);
+  await setCount(`codesToAddressInADay:${email}`, 1000);
+  expect((await askForCode(email, "10.0.6.1")).status).toBe(429);
+  expect((await mine.ask(email)).status).toBe(200);
+
+  // Only at its own address, and not without end.
+  await setCount("codesByCaller:10.0.6.1", 1000);
+  expect((await mine.ask("someone-else@example.test")).status).toBe(429);
+  for (let i = 1; i < LIMITS.codesByKnownBrowser.most; i++) await mine.ask(email);
+  expect((await mine.ask(email)).status).toBe(429);
+  mine.forget("known_browser");
+  expect((await mine.ask(email)).status).toBe(429);
 });
 
 test("one caller at their limit leaves codes for another", () => {
   const perHour = 4 * LIMITS.codesToAddressByCaller.most;
   expect(LIMITS.codesToAddressInAnHour.most).toBeGreaterThan(perHour);
-});
-
-test("a caller cannot guess without end, and others can still sign in", async () => {
-  const email = "guessed@example.test";
-  const tryCode = (otp: string, ip: string, to = email) =>
-    server.post("/api/auth/sign-in/email-otp", { email: to, otp }, { "x-real-ip": ip });
-  await setCount(`triesByCaller:${email} 10.0.5.1`, LIMITS.triesByCaller.most - 1);
-  expect((await tryCode("000000", "10.0.5.1", "Guessed@Example.test")).status).toBe(400);
-  expect((await tryCode("000000", "10.0.5.1")).status).toBe(429);
-  await setCount(`triesByCallerInADay:${email} 10.0.5.2`, LIMITS.triesByCallerInADay.most);
-  expect((await tryCode("000000", "10.0.5.2")).status).toBe(429);
-
-  expect((await askForCode(email, "10.0.5.3")).status).toBe(200);
-  const otp = /\d{6}/.exec(server.mails.at(-1)!.text)![0];
-  expect((await tryCode(otp, "10.0.5.1")).status).toBe(429);
-  expect((await tryCode(otp, "10.0.5.3")).status).toBe(200);
 });
 
 test("a request that sends no mail is refused and counts for nothing", async () => {
