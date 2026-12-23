@@ -3,7 +3,7 @@
 - Status: accepted
 - Decided by: owner
 
-The owner chose the animal from five concepts. Its look, poses and name are still open.
+The owner chose the animal from five concepts. Its look is now chosen: [yellow and friendly](2026-12-23-logo-peeking-tarsier.md). Its own name is still open.
 
 ## Why
 
