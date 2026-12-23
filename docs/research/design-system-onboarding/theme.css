@@ -1,0 +1,124 @@
+/* Proposed theme for shadcn/ui on Tailwind CSS 4. Not wired into an app yet. */
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #ffffff;
+  --foreground: #171716;
+  --card: #fffaf3;
+  --card-foreground: #171716;
+  --popover: #ffffff;
+  --popover-foreground: #171716;
+  --sidebar: #fde6c8;
+  --sidebar-foreground: #171716;
+  --primary: #fdd000;
+  --primary-foreground: #171716;
+  --secondary: #f6efe4;
+  --secondary-foreground: #171716;
+  --muted: #f6efe4;
+  --muted-foreground: #625c52;
+  --accent: #f6efe4;
+  --accent-foreground: #171716;
+  --border: #e6dccb;
+  --input: #8a8170;
+  --ring: #2e1bae;
+  --link: #2e1bae;
+  --destructive: #c22f10;
+  --success: #17693f;
+  --warning: #8a5300;
+  --success-bg: #e0f3e7;
+  --destructive-bg: #ffe8e1;
+  --warning-bg: #fff0c2;
+  --ai: #2e1bae;
+  --ai-foreground: #ffffff;
+  --ai-subtle: #ebe8fb;
+  --ai-subtle-foreground: #2e1bae;
+  --bug: #f94927;
+  --radius: 0.625rem;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.dark {
+  --background: #14121f;
+  --foreground: #fffaf3;
+  --card: #1e1b2e;
+  --card-foreground: #fffaf3;
+  --popover: #1e1b2e;
+  --popover-foreground: #fffaf3;
+  --sidebar: #191627;
+  --sidebar-foreground: #fffaf3;
+  --primary: #fdd000;
+  --primary-foreground: #171716;
+  --secondary: #28243b;
+  --secondary-foreground: #fffaf3;
+  --muted: #28243b;
+  --muted-foreground: #b5aec6;
+  --accent: #28243b;
+  --accent-foreground: #fffaf3;
+  --border: #37324d;
+  --input: #797190;
+  --ring: #fdd000;
+  --link: #b9afff;
+  --destructive: #ff8a6b;
+  --success: #6fd49a;
+  --warning: #ffc24a;
+  --success-bg: #17372a;
+  --destructive-bg: #4a2018;
+  --warning-bg: #41310f;
+  --ai: #b9afff;
+  --ai-foreground: #171235;
+  --ai-subtle: #332c5c;
+  --ai-subtle-foreground: #ddd7ff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-link: var(--link);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-success-bg: var(--success-bg);
+  --color-destructive-bg: var(--destructive-bg);
+  --color-warning-bg: var(--warning-bg);
+  --color-ai: var(--ai);
+  --color-ai-foreground: var(--ai-foreground);
+  --color-ai-subtle: var(--ai-subtle);
+  --color-ai-subtle-foreground: var(--ai-subtle-foreground);
+  --color-bug: var(--bug);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --font-heading: "Gabarito Variable", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next Variable", sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", monospace;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
