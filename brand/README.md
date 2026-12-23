@@ -4,14 +4,14 @@ The usetarsee logo and its mascot, a yellow [tarsier](../docs/decisions/2026-12-
 
 ## Logo
 
-![The word usetarsee, with the last two letters as the eyes of a yellow tarsier](logo/logo-on-light.svg)
+![The word usetarsee, with a yellow tarsier peeking around its last letter](logo/logo-on-light.svg)
 
 | Use | On a light background | On a dark background |
 | --- | --- | --- |
 | Logo | [logo-on-light.svg](logo/logo-on-light.svg) | [logo-on-dark.svg](logo/logo-on-dark.svg) |
-| Wordmark without the face | [wordmark-on-light.svg](logo/wordmark-on-light.svg) | [wordmark-on-dark.svg](logo/wordmark-on-dark.svg) |
+| Wordmark without the tarsier | [wordmark-on-light.svg](logo/wordmark-on-light.svg) | [wordmark-on-dark.svg](logo/wordmark-on-dark.svg) |
 
-The face splits the word, so the logo gets hard to read when it is small. Use the square icon there instead.
+Where the logo would be too small to read, use the square icon instead.
 
 ## Mascot
 
