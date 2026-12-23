@@ -5,6 +5,18 @@ import { CHROME_KEY, FIREFOX_ID } from "./ids.ts";
 
 const SERVERS = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"];
 
+const forStores = () => process.env["STORE_BUILD"] === "1";
+
+/** The id for the store, or a stop. The one for development must never be uploaded. */
+function firefoxId(): string {
+  if (!forStores()) return FIREFOX_ID;
+  const id = process.env["STORE_FIREFOX_ID"];
+  if (!id || id === FIREFOX_ID) {
+    throw new Error("Set STORE_FIREFOX_ID to the id of the store. See docs/decisions/.");
+  }
+  return id;
+}
+
 export default defineConfig({
   srcDir: "src",
   // Every import is written out, as in the other packages.
@@ -29,15 +41,18 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              id: FIREFOX_ID,
+              id: firefoxId(),
               strict_min_version: "140.0",
               data_collection_permissions: { required: ["authenticationInfo"] },
             },
           },
         }
-      : { key: CHROME_KEY, minimum_chrome_version: "126" }),
+      : { ...(!forStores() && { key: CHROME_KEY }), minimum_chrome_version: "126" }),
   }),
   hooks: {
+    "zip:extension:start": ({ config }) => {
+      if (config.mode !== "test" && !forStores()) throw new Error("Use: bun run zip");
+    },
     // What people install must not get more rights by accident, such as those of a test build.
     "build:manifestGenerated": ({ config }, manifest) => {
       if (config.command !== "build" || config.mode === "test") return;
