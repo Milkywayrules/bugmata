@@ -2,20 +2,24 @@ import { ApiError, type Report } from "@usetarsee/contract/client";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ReportStatus } from "@usetarsee/ui/report-status";
-import type { ReactNode } from "react";
-import { Actions } from "../../components/actions.tsx";
+import { type ReactNode, useRef } from "react";
+import { Actions, CLOSE_REASONS } from "../../components/actions.tsx";
 import { When } from "../../components/when.tsx";
 import { assetLinkQuery, reportQuery } from "../../lib/queries.ts";
 
 export const Route = createFileRoute("/_app/reports/$reportId")({
   loader: async ({ context, params }) => {
     try {
-      await context.queryClient.ensureQueryData(reportQuery(params.reportId));
+      const { report } = await context.queryClient.ensureQueryData(reportQuery(params.reportId));
+      return { number: report.number };
     } catch (error) {
       if (error instanceof ApiError && error.code === "not_found") throw notFound();
       throw error;
     }
   },
+  head: ({ loaderData }) => ({
+    meta: [{ title: loaderData ? `Report #${loaderData.number} · usetarsee` : "usetarsee" }],
+  }),
   component: ReportPage,
 });
 
@@ -28,8 +32,10 @@ function ReportPage() {
   const { qa, page } = untrusted;
   const { me } = Route.useRouteContext();
   const nameOf = (id: string) =>
-    untrusted.people.find((person) => person.id === id)?.name ||
-    (id === me.person.id ? "you" : "someone without a name");
+    // First, because someone else could call themselves "you".
+    id === me.person.id
+      ? "you"
+      : untrusted.people.find((person) => person.id === id)?.name || "someone without a name";
 
   // Everything under `untrusted` is drawn as plain text, never as HTML or a link.
   return (
@@ -57,8 +63,8 @@ function ReportPage() {
         )}
         {untrusted.close_proposal && (
           <p className="wrap-anywhere">
-            {nameOf(untrusted.close_proposal.by)} proposes to close this report:{" "}
-            {untrusted.close_proposal.note}
+            {nameOf(untrusted.close_proposal.by)} proposes to close this report as{" "}
+            {CLOSE_REASONS[untrusted.close_proposal.reason]}: {untrusted.close_proposal.note}
           </p>
         )}
         <Actions report={data} />
@@ -185,6 +191,7 @@ function Entries<T>({
 }
 
 function AssetView({ asset, number }: { asset: Asset; number: number }) {
+  const resumeAt = useRef(0);
   const link = useQuery({ ...assetLinkQuery(asset.id), enabled: asset.state === "ready" });
   const name = `${asset.kind === "video" ? "Video" : "Screenshot"} ${number}`;
   if (asset.gone) {
@@ -200,7 +207,21 @@ function AssetView({ asset, number }: { asset: Asset; number: number }) {
   return asset.kind === "video" ? (
     // A recording of a bug has no captions that we could show.
     // oxlint-disable-next-line jsx-a11y/media-has-caption
-    <video src={link.data.url} controls preload="metadata" aria-label={name} />
+    <video
+      src={link.data.url}
+      controls
+      preload="metadata"
+      aria-label={name}
+      onError={(event) => {
+        // The link has run out. Get a new one, and go on from the same moment.
+        if (Date.parse(link.data.expires_at) > Date.now()) return;
+        resumeAt.current = event.currentTarget.currentTime;
+        void link.refetch();
+      }}
+      onLoadedMetadata={(event) => {
+        event.currentTarget.currentTime = resumeAt.current;
+      }}
+    />
   ) : (
     <img src={link.data.url} alt={name} className="rounded-lg border" />
   );

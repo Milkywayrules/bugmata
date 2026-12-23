@@ -325,7 +325,14 @@
             "description": "The person who answers for the fix, even when their AI does the work"
           },
           "blocked": {
-            "$ref": "#/components/schemas/Block"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Block"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "still_broken_count": {
             "type": "integer",
@@ -383,14 +390,10 @@
         ]
       },
       "Block": {
-        "type": [
-          "string",
-          "null"
-        ],
+        "type": "string",
         "enum": [
           "close_proposed",
-          "attempt_limit",
-          null
+          "attempt_limit"
         ],
         "description": "Why nobody can accept an open report: QA has to answer a proposal to close it, or a person has to allow another attempt"
       },
@@ -1085,7 +1088,14 @@
                 "description": "The person who answers for the fix, even when their AI does the work"
               },
               "blocked": {
-                "$ref": "#/components/schemas/Block"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Block"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "still_broken_count": {
                 "type": "integer",
@@ -1115,7 +1125,14 @@
                 "description": "Suggested when the report is open again"
               },
               "close_reason": {
-                "$ref": "#/components/schemas/CloseReason"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CloseReason"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "follows": {
                 "type": [
@@ -1383,37 +1400,13 @@
                 "description": "Oldest first. Each handover is from a fixer and each verdict is from QA"
               },
               "close_proposal": {
-                "type": [
-                  "object",
-                  "null"
-                ],
-                "properties": {
-                  "reason": {
-                    "$ref": "#/components/schemas/CloseReason"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CloseProposal"
                   },
-                  "note": {
-                    "type": "string"
-                  },
-                  "by": {
-                    "type": "string",
-                    "maxLength": 64,
-                    "description": "Id of a person in the workspace"
-                  },
-                  "via_token": {
-                    "type": "boolean",
-                    "description": "Came through the CLI or the extension, so an AI may have done it for this person"
-                  },
-                  "at": {
-                    "type": "string",
-                    "format": "date-time"
+                  {
+                    "type": "null"
                   }
-                },
-                "required": [
-                  "reason",
-                  "note",
-                  "by",
-                  "via_token",
-                  "at"
                 ],
                 "description": "From a fixer, waiting for QA"
               }
@@ -1458,15 +1451,11 @@
         ]
       },
       "CloseReason": {
-        "type": [
-          "string",
-          "null"
-        ],
+        "type": "string",
         "enum": [
           "not_a_bug",
           "duplicate",
-          "wont_fix",
-          null
+          "wont_fix"
         ]
       },
       "CaptureRole": {
@@ -1695,7 +1684,14 @@
             "$ref": "#/components/schemas/Handover"
           },
           "verdict": {
-            "$ref": "#/components/schemas/Verdict"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1810,10 +1806,7 @@
         "description": "A capture from our extension, attached images or video, or the reason why there is neither"
       },
       "Verdict": {
-        "type": [
-          "object",
-          "null"
-        ],
+        "type": "object",
         "properties": {
           "result": {
             "type": "string",
@@ -1843,6 +1836,37 @@
         "required": [
           "result",
           "by",
+          "at"
+        ]
+      },
+      "CloseProposal": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/CloseReason"
+          },
+          "note": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Id of a person in the workspace"
+          },
+          "via_token": {
+            "type": "boolean",
+            "description": "Came through the CLI or the extension, so an AI may have done it for this person"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "reason",
+          "note",
+          "by",
+          "via_token",
           "at"
         ]
       },

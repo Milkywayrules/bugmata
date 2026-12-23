@@ -18,6 +18,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 
 ## Rules
 
+- Whatever serves the built files must send the headers in `security-headers.ts`.
 - Everything under `untrusted` in a report is drawn as plain text. Never as HTML, and never as a link that a person can open without seeing where it leads.
 - The API is on the same address under `/api`. The app holds no token.
 - A page asks the API through `queries.ts`, so that one place knows how long an answer stays fresh.

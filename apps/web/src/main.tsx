@@ -3,7 +3,7 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { NotFound } from "./components/not-found.tsx";
-import { queryClient } from "./lib/queries.ts";
+import { meQuery, queryClient, whenSessionEnds } from "./lib/queries.ts";
 import { followSystemTheme } from "./lib/theme.ts";
 import { routeTree } from "./routeTree.gen.ts";
 import "./main.css";
@@ -15,6 +15,13 @@ const router = createRouter({
   context: { queryClient },
   defaultPreload: "intent",
   defaultNotFoundComponent: NotFound,
+});
+
+whenSessionEnds(() => {
+  if (queryClient.getQueryData(meQuery.queryKey) === null) return;
+  queryClient.setQueryData(meQuery.queryKey, null);
+  // The frame around the pages sees that nobody is signed in, and asks for a code.
+  void router.invalidate();
 });
 
 declare module "@tanstack/react-router" {

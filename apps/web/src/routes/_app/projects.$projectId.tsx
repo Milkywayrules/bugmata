@@ -1,5 +1,6 @@
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { Alert, AlertDescription } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@usetarsee/ui/empty";
 import { ReportStatus } from "@usetarsee/ui/report-status";
@@ -16,6 +17,7 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
   },
   loader: ({ context, params }) =>
     context.queryClient.ensureInfiniteQueryData(reportsQuery(params.projectId)),
+  head: ({ match }) => ({ meta: [{ title: `${match.context.project.name} · usetarsee` }] }),
   component: Reports,
 });
 
@@ -55,6 +57,11 @@ function Reports() {
             </li>
           ))}
         </ul>
+      )}
+      {query.isFetchNextPageError && (
+        <Alert variant="destructive" className="mt-4">
+          <AlertDescription>{query.error?.message}</AlertDescription>
+        </Alert>
       )}
       {query.hasNextPage && (
         <Button

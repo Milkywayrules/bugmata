@@ -12,7 +12,7 @@ import {
 import { Field, FieldLabel } from "@usetarsee/ui/field";
 import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { Textarea } from "@usetarsee/ui/textarea";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useId, useRef, useState } from "react";
 
 type Name = Action["action"];
 interface Look {
@@ -23,6 +23,14 @@ interface Look {
   reason?: boolean;
 }
 
+export const CLOSE_REASONS = {
+  not_a_bug: "Not a bug",
+  duplicate: "Duplicate",
+  wont_fix: "Won\u2019t fix",
+};
+
+const VERDICTS: readonly Name[] = ["confirm", "still_broken", "cannot_check"];
+
 // Assigning and handing over need forms of their own, which are not built yet.
 const LOOK: Partial<Record<Name, Look>> = {
   accept: { label: "Accept" },
@@ -31,7 +39,7 @@ const LOOK: Partial<Record<Name, Look>> = {
   confirm: { label: "Fixed" },
   still_broken: { label: "Still broken", ask: "What did you see?" },
   cannot_check: { label: "Cannot check", ask: "What stopped you?" },
-  close: { label: "Close", ask: "Why is there nothing to fix?", reason: true },
+  close: { label: "Close report", ask: "Why is there nothing to fix?", reason: true },
   decline_close: { label: "Keep it open", ask: "Why is this a bug?" },
   reopen: { label: "Reopen", ask: "Why do you open it again?" },
 };
@@ -39,12 +47,25 @@ const LOOK: Partial<Record<Name, Look>> = {
 /** What this person may do now. The server decides, and this only shows it. */
 export function Actions({ report }: { report: Report }) {
   const client = useQueryClient();
-  const [asking, setAsking] = useState<Name>();
-  // Names the attempt on screen, so a verdict cannot land on a newer one.
+  // Holds the attempt that was on screen when the form opened. The report behind
+  // it can change, and a verdict must not land on an attempt that QA did not see.
+  const [asking, setAsking] = useState<{ name: Name; attempt: number | undefined }>();
   const attempt = report.untrusted.attempts.at(-1)?.number;
+  const result = useRef<HTMLOutputElement>(null);
+  const done = useRef(false);
   const act = useMutation({
-    mutationFn: (action: Action) => actOnReport(report.report.id, action),
-    onSuccess: () => setAsking(undefined),
+    mutationFn: async (action: Action) => {
+      await actOnReport(report.report.id, action);
+      return { action: action.action };
+    },
+    onMutate: () => {
+      done.current = false;
+    },
+    onSuccess: () => {
+      done.current = true;
+      setAsking(undefined);
+      result.current?.focus();
+    },
     // Also after a refusal, because it often means that someone was faster.
     onSettled: () =>
       Promise.all([
@@ -52,12 +73,14 @@ export function Actions({ report }: { report: Report }) {
         client.invalidateQueries({ queryKey: ["reports", report.report.project_id] }),
       ]),
   });
-  const run = (name: Name, more: object = {}) => {
-    const verdict = name === "confirm" || name === "still_broken" || name === "cannot_check";
-    act.mutate({ action: name, ...(verdict && { attempt }), ...more } as Action);
-  };
+  const run = (name: Name, seen: number | undefined, more: object = {}) =>
+    act.mutate({
+      action: name,
+      ...(VERDICTS.includes(name) && { attempt: seen }),
+      ...more,
+    } as Action);
   const names = report.report.possible_actions.filter((name) => LOOK[name]);
-  const look = asking && LOOK[asking];
+  const look = asking && LOOK[asking.name];
 
   return (
     <div className="space-y-3">
@@ -69,14 +92,18 @@ export function Actions({ report }: { report: Report }) {
             disabled={act.isPending}
             onClick={() => {
               act.reset();
-              if (LOOK[name]?.ask) setAsking(name);
-              else run(name);
+              if (LOOK[name]?.ask) setAsking({ name, attempt });
+              else run(name, attempt);
             }}
           >
             {LOOK[name]?.label}
           </Button>
         ))}
       </div>
+      {/* The button that was pressed often goes away, so the focus moves here. */}
+      <output ref={result} tabIndex={-1} className="block text-sm">
+        {act.isSuccess && `Done: ${LOOK[act.data.action]?.label}`}
+      </output>
       {act.isError && !asking && (
         <Alert variant="destructive">
           <AlertDescription>{act.error.message}</AlertDescription>
@@ -86,11 +113,18 @@ export function Actions({ report }: { report: Report }) {
         {asking && look && (
           <ReasonForm
             look={look}
+            title={
+              VERDICTS.includes(asking.name)
+                ? `${look.label}: attempt ${asking.attempt}`
+                : look.label
+            }
+            proposed={report.untrusted.close_proposal?.reason}
+            focusAfter={() => (done.current ? result.current : true)}
             pending={act.isPending}
             error={act.error?.message}
             onSubmit={(note, reason) =>
-              run(asking, {
-                [asking === "hand_back" ? "reason" : "note"]: note,
+              run(asking.name, asking.attempt, {
+                [asking.name === "hand_back" ? "reason" : "note"]: note,
                 ...(look.reason && { reason }),
               })
             }
@@ -103,27 +137,33 @@ export function Actions({ report }: { report: Report }) {
 
 function ReasonForm({
   look,
+  title,
+  proposed = "not_a_bug",
+  focusAfter,
   pending,
   error,
   onSubmit,
 }: {
   look: Look;
+  title: string;
+  proposed: keyof typeof CLOSE_REASONS | undefined;
+  focusAfter: () => HTMLElement | null | true;
   pending: boolean;
   error: string | undefined;
   onSubmit: (note: string, reason: string) => void;
 }) {
   const id = useId();
   const [note, setNote] = useState("");
-  const [reason, setReason] = useState("not_a_bug");
+  const [reason, setReason] = useState<string>(proposed);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!pending) onSubmit(note, reason);
   };
   return (
-    <DialogContent>
+    <DialogContent finalFocus={focusAfter}>
       <form onSubmit={submit} className="space-y-4">
         <DialogHeader>
-          <DialogTitle>{look.label}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {look.reason && (
           <Field>
@@ -133,9 +173,11 @@ function ReasonForm({
               value={reason}
               onChange={(event) => setReason(event.target.value)}
             >
-              <NativeSelectOption value="not_a_bug">Not a bug</NativeSelectOption>
-              <NativeSelectOption value="duplicate">Duplicate</NativeSelectOption>
-              <NativeSelectOption value="wont_fix">Won&apos;t fix</NativeSelectOption>
+              {Object.entries(CLOSE_REASONS).map(([value, label]) => (
+                <NativeSelectOption key={value} value={value}>
+                  {label}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
           </Field>
         )}

@@ -1,4 +1,6 @@
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useRouter } from "@tanstack/react-router";
+import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import {
   DropdownMenu,
@@ -7,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
 import { ChevronDown, LogOut } from "lucide-react";
+import { useEffect } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
@@ -14,7 +17,7 @@ import { meQuery } from "../lib/queries.ts";
 /** Everything below this needs a person who is signed in. */
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
-    const me = await context.queryClient.ensureQueryData(meQuery);
+    const me = await context.queryClient.fetchQuery(meQuery);
     if (!me) throw redirect({ to: "/sign-in", search: { next: location.href } });
     return { me };
   },
@@ -25,6 +28,18 @@ export const Route = createFileRoute("/_app")({
 function Shell() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
+  const leave = useMutation({
+    mutationFn: signOut,
+    onSuccess: () => router.navigate({ to: "/sign-in" }),
+  });
+
+  // Asks again when the person comes back to this tab. Somebody else may have
+  // signed in on this computer, and their name must not stay hidden.
+  const now = useQuery(meQuery).data;
+  const changed = now !== undefined && now?.person.id !== me.person.id;
+  useEffect(() => {
+    if (changed) location.reload();
+  }, [changed]);
   return (
     <div className="flex min-h-dvh flex-col">
       <a
@@ -57,18 +72,19 @@ function Shell() {
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem
-              onClick={async () => {
-                await signOut();
-                await router.navigate({ to: "/sign-in" });
-              }}
-            >
+            <DropdownMenuItem onClick={() => leave.mutate()}>
               <LogOut aria-hidden />
               Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
+      {leave.isError && (
+        <Alert variant="destructive" className="mx-auto my-4 max-w-lg">
+          <AlertTitle>You are still signed in</AlertTitle>
+          <AlertDescription>{leave.error.message}</AlertDescription>
+        </Alert>
+      )}
       <main id="main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 p-4 sm:p-6">
         <Outlet />
       </main>

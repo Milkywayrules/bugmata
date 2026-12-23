@@ -237,3 +237,11 @@ test("openapi.json is up to date", async () => {
   // Run `bun run generate` when this fails.
   expect(JSON.parse(JSON.stringify(buildOpenApi()))).toEqual(committed);
 });
+
+test("no named schema allows null, because every use of it would", () => {
+  const { schemas = {} } = buildOpenApi().components ?? {};
+  const loose = Object.entries(schemas).filter(([, schema]) =>
+    JSON.stringify((schema as { type?: unknown }).type ?? "").includes("null"),
+  );
+  expect(loose.map(([name]) => name)).toEqual([]);
+});
