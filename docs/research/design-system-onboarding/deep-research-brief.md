@@ -3,8 +3,8 @@
 - Date: 2026-12-23
 - Covers topics 1.7, 5.1, 5.2, 5.3 and 6.2.2 of the [topic tree](../../topic-tree.md)
 - Depth: standard research with a skeptic pass. Public sources only, in English and Chinese, plus Indonesian searches that found nothing usable
-- Files: [source-ledger.yaml](source-ledger.yaml) and [theme.css](theme.css)
-- Status: proposal. Nothing is built until the owner approves the design
+- Files: [source-ledger.yaml](source-ledger.yaml) and [theme.css](theme.css), which is the one source for color values
+- Status: the owner approved the look. The rest is a proposal
 
 The product name is "usetarsee": one word, always lowercase, never shortened. The repository keeps its old name for now.
 
@@ -32,8 +32,8 @@ flowchart LR
   E --> F{QA compares before and after}
   F -->|fixed| G[Confirmed]
   F -->|still broken| B
-  classDef person fill:#fdd000,color:#171716,stroke:#171716
-  classDef ai fill:#2e1bae,color:#ffffff,stroke:#2e1bae
+  classDef person fill:#fccf08,color:#181719,stroke:#181719
+  classDef ai fill:#2f1da9,color:#ffffff,stroke:#2f1da9
   class A,C,F person
   class D ai
 ```
@@ -42,16 +42,16 @@ flowchart LR
 
 ### Theme
 
-Only the colors and the mood come from the reference image. Its logo and its cat are not used.
+Only the color families and the mood come from the reference image. Every value is our own, shifted slightly from it. Its logo and its cat are not used.
 
-| Raw color | Contrast | What we do with it |
+| Main color | Contrast | What we do with it |
 | --- | --- | --- |
-| Yellow `#fdd000` | 1.48 on white, 12.13 under dark ink | A fill with dark text on it. Never text on white |
-| Indigo `#2e1bae` | 11.15 under white | AI actions, links and the focus ring in the light theme |
-| Red-orange `#f94927` | 3.49 on white | Marks on the timeline. Text uses the darker `#c22f10` |
-| Cream `#fffaf3` | background only | Panels, with white for the page |
+| Yellow `#fccf08` | 1.49 on white, 11.97 under dark ink | A fill with dark text on it. Never text on white |
+| Indigo `#2f1da9` | 11.23 under white | AI actions, links and the focus ring in the light theme |
+| Red-orange `#f64b2b` | 3.52 on white | Marks on the timeline. Text uses the darker `#c1330f` |
+| Cream `#fef9f2` | background only | Panels, with white for the page |
 
-We computed 26 pairs of text or lines on their backgrounds. Text reaches at least 4.5:1, and input borders and focus rings at least 3:1, in both themes. The tightest is error text on its tinted background, at 4.82 in the light theme.
+We computed 26 pairs of text or lines on their backgrounds. Text reaches at least 4.5:1, and input borders and focus rings at least 3:1, in both themes. The tightest is error text on its tinted background, at 4.77 in the light theme.
 
 We also simulated the three kinds of color blindness. Yellow, indigo and red-orange stay apart in all of them. The green for success and the red for errors come close together for people who lack red cones, so a status must never be a colored dot alone.
 
@@ -62,7 +62,7 @@ Giving AI its own color is debated. Red Hat's PatternFly says not to [S30]. IBM'
 | Headings | Gabarito | Rounded and heavy, close to the mood of the image |
 | Text | Atkinson Hyperlegible Next | Made so that similar letters are easy to tell apart |
 | Logs and commands | Atkinson Hyperlegible Mono | Same family, so code does not feel foreign |
-| Corners | 10 px base | The shadcn/ui default scale |
+| Corners | 12 px base | A little rounder than the shadcn/ui default, to suit the mascot |
 | Shadow | Outline first, shadow only on floating parts | Works the same in both themes |
 
 All three fonts use the SIL Open Font License [S35]. Ship the font files ourselves instead of loading them from another company.
@@ -306,10 +306,7 @@ Not checked: screen readers, real browsers other than Chromium, and real users. 
 
 ## recommendation
 
-Decisions for the owner:
-
-1. **Approve or change the look** on the design canvas. This is the only thing that blocks the build.
-2. **Agree to Storybook on GitHub Pages** as the public playground.
+One decision for the owner: **agree to Storybook on GitHub Pages** as the public playground.
 
 Then build in this order:
 
