@@ -39,7 +39,10 @@ Production releases need the owner's approval. Staging does not.
 
 A plan is a GitHub milestone named after its outcome, such as "QA can capture and share a bug". Milestones have no version number, because plans change and a number would look like a promise. A milestone closes with one or more product releases.
 
+## How this fits the workflow
+
+One milestone is one outcome, its issues are the tasks, and it closes with the product release that delivers it. The [operating model](research/crew-and-workflow/operating-model.md#7-versioning) says how work moves through them.
+
 ## Still open
 
-- The release tool, which depends on the stack.
-- How milestones relate to the crew's workflow, which depends on the workflow research.
+- The release tool. release-please is on trial, and the operating model lists what it still has to show.
