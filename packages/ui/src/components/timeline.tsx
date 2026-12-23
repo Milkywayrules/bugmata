@@ -1,6 +1,7 @@
 import { Slider } from "@base-ui/react/slider";
+import { useMemo } from "react";
 import { cn } from "../lib/cn.ts";
-import { clock, momentAt, type Moment } from "../lib/moments.ts";
+import { clock, marksOf, momentAt, type Moment } from "../lib/moments.ts";
 
 /**
  * Moves through a recording. The marks are only a picture: the slider speaks the
@@ -20,6 +21,7 @@ export function Timeline({
   className?: string;
 }) {
   const end = Math.max(1, durationMs);
+  const marks = useMemo(() => marksOf(moments, end), [moments, end]);
   return (
     <Slider.Root
       data-slot="timeline"
@@ -35,7 +37,7 @@ export function Timeline({
         <Slider.Track className="bg-input relative h-1.5 w-full rounded-full">
           <Slider.Indicator className="bg-foreground rounded-full" />
           {/* Bugs sit above the line, where the handle cannot cover them. */}
-          {moments.map((moment) => (
+          {marks.map((moment) => (
             <span
               key={moment.key}
               aria-hidden
