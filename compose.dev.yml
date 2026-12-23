@@ -21,7 +21,9 @@ services:
     environment:
       ROOT_ACCESS_KEY: dev
       ROOT_SECRET_KEY: devdevdev
-      # The web app sends files straight to the storage, from its own address.
-      VGW_CORS_ALLOW_ORIGIN: http://localhost:4600
+      # The web app and the extension send files straight to the storage. Firefox gives
+      # each extension a random address, so no list can hold them. The signed link of
+      # each file is what protects the storage.
+      VGW_CORS_ALLOW_ORIGIN: "*"
     ports: ["127.0.0.1:4690:7070"]
     tmpfs: ["/data"]

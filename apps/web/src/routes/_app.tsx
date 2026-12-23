@@ -14,7 +14,7 @@ import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
-import { closeTour, openTour } from "../lib/tour.ts";
+import { closeTour, openTour, useTourMemory } from "../lib/tour.ts";
 
 /** Everything below this needs a person who is signed in. */
 export const Route = createFileRoute("/_app")({
@@ -116,10 +116,16 @@ function Shell() {
 
 function Help({ ref }: { ref: Ref<HTMLButtonElement> }) {
   const router = useRouter();
+  const { hasChanged } = useTourMemory();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger ref={ref} data-help render={<Button variant="ghost" />}>
         Help
+        {hasChanged && (
+          <span className="bg-primary border-foreground size-2.5 rounded-full border">
+            <span className="sr-only">(something is new)</span>
+          </span>
+        )}
         <ChevronDown aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
@@ -131,6 +137,7 @@ function Help({ ref }: { ref: Ref<HTMLButtonElement> }) {
           }}
         >
           Show me around
+          {hasChanged && <span className="ml-auto font-bold">New</span>}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => router.navigate({ to: "/sample" })}>
           {emptyText.noReports.action}
