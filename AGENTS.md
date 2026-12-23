@@ -1,6 +1,6 @@
-# Working in UseRepro
+# Working in usetarsee
 
-UseRepro captures bug reproductions that a human engineer or an AI coding agent can act on. We are in the planning phase: product code and the stack choice wait until the owner approves the proposals.
+usetarsee captures bug reproductions that a human engineer or an AI coding agent can act on. We are in the planning phase: product code and the stack choice wait until the owner approves the proposals.
 
 ## Start of a session
 
