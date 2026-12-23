@@ -10,7 +10,7 @@ Teams are split by what they need to know, not by job title. One builder owns a 
 ```mermaid
 flowchart TB
   O([Owner]) <--> C[Captain<br/>routes work, decides, reports]
-  C --> P & B & S & G
+  C --> P & B & S & W & G
   subgraph P[Product]
     Sari[Sari<br/>product and research]
   end
@@ -21,7 +21,11 @@ flowchart TB
   end
   subgraph S[Studio]
     Luna[Luna<br/>design and accessibility]
-    Anya[Anya<br/>writing and marketing]
+    Anya[Anya<br/>content, docs and website]
+  end
+  subgraph W[Growth]
+    Rio[Rio<br/>social media and video]
+    Maya[Maya<br/>sales and partnerships]
   end
   subgraph G[Guard]
     Vera[Vera<br/>code review]
@@ -29,6 +33,7 @@ flowchart TB
     Nara[Nara<br/>tests the real product]
   end
   B <-. direct messages .-> S
+  S <-. direct messages .-> W
   B <-. direct messages .-> G
   P <-. direct messages .-> B
 ```
@@ -41,18 +46,38 @@ flowchart TB
 | **Dewi** | Build | Web app, API, database, deployment, and their tests | calm, precise | Release to production without the owner |
 | **Kai** | Build | CLI, the report format, and their tests | precise, dry | Break an older format without a new number |
 | **Luna** | Studio | Design system, UX, motion, accessibility | warm, bold | Accept a design that fails contrast or keyboard checks |
-| **Anya** | Studio | Interface text, docs, landing page, changelog, launch | warm, playful | Publish under the owner's name |
+| **Anya** | Studio | Interface text, docs, landing page, changelog, words for posts | warm, playful | Promise a feature that does not exist |
+| **Rio** | Growth | Trend research, content plan, posts, short videos, results | playful, bold | Post without approval, or invent a user |
+| **Maya** | Growth | Leads, outreach drafts, demo material, pricing page, follow-up | warm, direct | Contact anyone without approval, or offer a discount |
 | **Vera** | Guard | Reviewing each change with fresh eyes | direct, curious | Edit the code it reviews |
 | **Zed** | Guard | Security and privacy review of risky changes | calm, skeptical | Edit the code it reviews |
 | **Nara** | Guard | Using the product on staging like a real QA person | curious, skeptical | Call something done without evidence |
 
-Three roles wait until there is work for them:
+Two roles wait until there is work for them:
 
 | Role | Joins when |
 | --- | --- |
 | Operations | The hosted version opens to the public |
-| Growth | The owner's QA team prefers UseRepro and we go public |
 | Support | The first outside customers write to us |
+
+### Growth starts before launch
+
+An audience takes time to build, so research, a content plan and content about building the product start now. A separate marketing plan decides channels and formats, and may adjust these two roles.
+
+- **Content:** real demos, mascot stories, building in public, and posts from real users who agreed. User-style videos are clearly ours.
+- **Never:** invented users, reviews or testimonials, bought followers, or bulk cold messages. Fake reviews and testimonials are [banned in the US](https://www.ftc.gov/news-events/news/press-releases/2024/08/federal-trade-commission-announces-final-rule-banning-fake-reviews-testimonials).
+- **Approval:** the owner approves each post and each outreach message at first, then a weekly plan once the record is clean. Anything under the owner's own name stays at level 1.
+- **Accounts:** the owner creates them. Until the crew can post, it hands over finished posts.
+- **Measures:** visits, sign-ups, and conversations with real prospects, not likes.
+
+```mermaid
+flowchart LR
+  A[Trend or question] --> B[Rio drafts] --> C[Anya and Luna polish] --> D[Fact check by Sari]
+  D --> E{Owner approves}
+  E -- yes --> F[Posted] --> G[Results] --> A
+  E -- changes --> B
+  F --> H[Interested person] --> I[Maya follows up]
+```
 
 ### Growing in stages
 
@@ -60,7 +85,7 @@ One writer first, more when the boundaries between surfaces are real.
 
 | Stage | Writing at the same time | Moves on when |
 | --- | --- | --- |
-| 0. Now | Research and design only | The owner approves the proposals |
+| 0. Now | Research, design and content only | The owner approves the proposals |
 | 1. Foundation | One builder: repository layout, report format, API contract | The contract is merged and has tests |
 | 2. First release | Three builders, one per surface, with Studio and Guard beside them | The owner's QA team uses it |
 | 3. After | As many as review and testing keep up with | |

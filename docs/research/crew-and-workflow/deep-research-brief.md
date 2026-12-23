@@ -4,7 +4,7 @@ How should an all-AI crew be organized for one owner who writes no code? Researc
 
 ## Answer
 
-- **Crew:** a captain and nine members in four teams, split by surface rather than job title. Each is a role plus personalities, kept as an agent definition. Personality sets the tone only.
+- **Crew:** a captain and eleven members in five teams, split by surface rather than job title. Each is a role plus personalities, kept as an agent definition. Personality sets the tone only.
 - **Workflow:** continuous flow with limits on open work, instead of Scrum. GitHub issues hold the state.
 - **Memory:** no tool now. Decisions and lessons are committed files, and tests hold whatever a machine can check.
 - **Learning loop:** a mistake becomes a fix and a lesson. If it returns, it moves into a stronger guard, from a written rule up to a test or a design change.
