@@ -23,7 +23,7 @@ flowchart LR
 ```
 
 - **Build first:** capture in Chrome and Firefox, a web app with the confirm screen, and a CLI.
-- **Test before building replay:** turn 20 old, already fixed bugs into failing tests. This is the riskiest assumption.
+- **Test before building reproduction tests into the product:** turn 20 old, already fixed bugs into failing tests. This is the riskiest assumption.
 - **CLI or MCP:** the CLI is enough for the first release. A small read-only MCP server can follow.
 - **Reverse engineering tool:** not needed.
 
@@ -67,9 +67,9 @@ Our captures hold more detail than a written report, so they may do better. Nobo
 
 | Result on 20 old bugs | What it means |
 | --- | --- |
-| 14 or more become a test that fails on the broken build and passes on the fixed one | Replay is the core of the product |
-| 8 to 13 | Replay helps, and people do part of the work |
-| Fewer than 8 | Leave replay out and sell the confirm step |
+| 14 or more become a test that fails on the broken build and passes on the fixed one | Reproduction tests are the core of the product |
+| 8 to 13 | Reproduction tests help, and people do part of the work |
+| Fewer than 8 | Leave reproduction tests out and sell the confirm step |
 
 The thresholds are our judgment, not an industry standard. The 20 bugs should include some behind a login, some that depend on data and some about timing.
 
@@ -91,7 +91,7 @@ The thresholds are our judgment, not an industry standard. The 20 bugs should in
 | A verdict that only a person can give | Astra Test, QA Runbook, yo-bug | Adapt: the core of the product | 1 |
 | Labels that separate what the fixer claims from what was checked | Clipy | Adapt | 1 |
 | Automatic expiry | OpenReplay Spot | Add | 1 |
-| Instant replay of the last moments | Jam, ReproJs | Add | 2 |
+| Instant replay: the last moments before the bug, always on | Jam, ReproJs | Add | 2 |
 | Telegram first, then Slack and webhooks | Jam (Slack) | Add | 2 |
 | GitHub, Jira and Linear | Jam | Add | 2 |
 | Small read-only MCP server | Most rivals | Add | 2 |
@@ -212,14 +212,14 @@ Scores are structured estimates, not statistical certainty. C4 is capped at 50 b
 ## recommendation
 
 1. **Position** the product on the confirm step: the person who found the bug decides when it is fixed.
-2. **Run the 20-bug test** before building replay. Interview QA people during the same test, because their voice is the biggest gap in this report.
+2. **Run the 20-bug test** before building reproduction tests into the product. Interview QA people during the same test, because their voice is the biggest gap in this report.
 3. **Scope release 1** to the smallest whole loop: capture in two browsers, the web app with the confirm screen, and the CLI.
 4. **Try the open source rivals** (TraceBug, Piwi, Crikket, ReproJs) before designing the confirm screen.
 5. **Prepare a contributor agreement** before accepting outside code.
 
 ```mermaid
 flowchart TB
-  T[Test: 20 old bugs] -->|result sets the role of replay| R1[Release 1: the whole loop<br/>capture, confirm screen, CLI]
+  T[Test: 20 old bugs] -->|result sets the role of reproduction tests| R1[Release 1: the whole loop<br/>capture, confirm screen, CLI]
   R1 -->|a QA team prefers it to today's way| R2[Release 2: reach<br/>instant replay, Telegram, issue trackers, small MCP]
-  R2 -->|teams pay for the hosted version| R3[Release 3: scale<br/>customer widget, single sign-on, replays run by us]
+  R2 -->|teams pay for the hosted version| R3[Release 3: scale<br/>customer widget, single sign-on, reproduction tests run by us]
 ```
