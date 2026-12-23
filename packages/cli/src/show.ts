@@ -12,10 +12,14 @@ import { visibleText } from "@usetarsee/contract/text";
  * Text that we did not write, on one line and with a mark in front. So a captured
  * text can never look like a line from us, for a person or for an AI.
  */
-export const quoted = (text: string) => `  | ${visibleText(text).replaceAll("\n", " / ")}`;
+export const quoted = (text: string) =>
+  `  | ${visibleText(text).replaceAll("\n", " / ").replaceAll("\t", " ")}`;
 
 /** For values that should never hold odd characters, such as an id. Keeps them on their line. */
-export const plain = (value: string) => visibleText(value).replaceAll("\n", " ").slice(0, 200);
+export const plain = (value: string) =>
+  visibleText(value)
+    .replace(/[\n\t]/g, " ")
+    .slice(0, 200);
 
 /** Breaks marked lines at the width of a terminal, which would drop the mark. */
 export function wrapQuoted(text: string, columns: number): string {
@@ -115,7 +119,7 @@ export function showReport(report: Report): string {
     `usetarsee report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${plain(capture.id)}`}`;
   const proposal = untrusted.close_proposal;
   const attempts = untrusted.attempts.flatMap((attempt) => [
-    `Attempt ${attempt.number}${attempt.fixer.via_token ? ", with a token" : ""}: ${attempt.verdict?.result ?? "waits for QA"}`,
+    `Attempt ${attempt.number}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
     `  From the fixer (${EVIDENCE}):`,
     quoted(attempt.handover.note),
     ...[attempt.handover.commit, attempt.handover.pull_request_url, attempt.handover.test_url]
@@ -131,17 +135,17 @@ export function showReport(report: Report): string {
   return [
     `Report #${facts.number} (${id})`,
     `Status: ${plain(facts.status)}${facts.blocked ? `, ${plain(facts.blocked)}` : ""}`,
-    `You may: ${facts.possible_actions.join(", ") || "only read"}`,
+    `You may: ${plain(facts.possible_actions.join(", ")) || "only read"}`,
     ...(facts.follows ? [`May come from the fix of: ${plain(facts.follows)}`] : []),
-    `This capture: ${plain(capture.id)} (${capture.role})`,
+    `This capture: ${plain(capture.id)} (${plain(capture.role)})`,
     ...report.other_captures.map(
       (other) =>
-        `Other capture: ${other.role}, usetarsee report show ${id} --capture ${plain(other.id)}`,
+        `Other capture: ${plain(other.role)}, usetarsee report show ${id} --capture ${plain(other.id)}`,
     ),
     "",
     ...(proposal
       ? [
-          `A fixer asks QA to close this as ${proposal.reason} (${EVIDENCE}):`,
+          `A fixer asks QA to close this as ${plain(proposal.reason)} (${EVIDENCE}):`,
           quoted(proposal.note),
           "",
         ]
@@ -170,7 +174,7 @@ export function showReport(report: Report): string {
       ? "Missing from this report:"
       : "Nothing is missing from this report.",
     ...report.missing.map(
-      (item) => `  ${words([`${item.what}: ${item.why}`, item.count && `(${item.count})`])}`,
+      (item) => `  ${words([plain(`${item.what}: ${item.why}`), item.count && `(${item.count})`])}`,
     ),
   ].join("\n");
 }

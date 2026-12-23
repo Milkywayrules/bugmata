@@ -95,6 +95,9 @@ const server = Bun.serve({
         },
       });
     }
+    if (pathname.endsWith("/reports/rep_odd")) {
+      return Response.json({ error: { code: 5, message: "x", fields: {} } }, { status: 400 });
+    }
     const error = { code: "not_found", message: "There is no report with this id." };
     return Response.json({ error }, { status: 404 });
   },
@@ -137,6 +140,8 @@ test("text from others cannot look like our own lines or control the terminal", 
   for (const line of out.split("\n").filter((text) => /rm -rf|Ignore the marks/.test(text))) {
     expect(line).toStartWith("  | ");
   }
+  // A terminal widens a tab, so it could push text past the end of a marked row.
+  expect(quoted("a\tb")).toBe("  | a b");
   expect(quoted("a\r\nb\u2028c").split(/[\n\r\u2028]/)).toHaveLength(1);
 });
 
@@ -178,6 +183,9 @@ test("has no command that takes QA's part", async () => {
 test("explains errors without a stack trace", async () => {
   const unknown = await run(["report", "show", "rep_2"]);
   expect(unknown).toMatchObject({ code: 1, err: "not_found: There is no report with this id.\n" });
+  const odd = await run(["report", "show", "rep_odd"]);
+  expect(odd).toMatchObject({ code: 1 });
+  expect(odd.err).toStartWith("unexpected_answer:");
   expect((await run(["report", "fly"])).code).toBe(2);
   expect((await run(["report", "list"], { USETARSEE_TOKEN: "" })).err).toContain("USETARSEE_TOKEN");
   const open = await run(["report", "list"], { USETARSEE_SERVER: "http://app.example" });
@@ -198,10 +206,10 @@ test("shows attempts, their evidence and the other captures", async () => {
 });
 
 test.each([
-  ["steps", "steps", true],
-  ["requests", "network", false],
-  ["logs", "logs", false],
-])("lists %s with a mark on each line", async (command, path, hasMore) => {
+  ["steps", "steps", ["More: add --after 100"]],
+  ["requests", "network", ["There is more, but the server gave no valid way to ask for it."]],
+  ["logs", "logs", []],
+])("lists %s with a mark on each line", async (command, path, rest) => {
   const { out, code } = await run(["report", command, "rep_1", "--after", "7"]);
   expect(code).toBe(0);
   expect(seen.at(-1)?.path).toBe(`/api/v1/captures/cap_1/${path}`);
@@ -210,7 +218,7 @@ test.each([
   expect(lines[0]).toStartWith("  | ");
   expect(lines[0]).toContain("Status: confirmed");
   // A cursor with odd characters is never printed as advice.
-  expect(lines.slice(1)).toEqual(hasMore ? ["More: add --after 100"] : []);
+  expect(lines.slice(1)).toEqual(rest);
 });
 
 test("says whether a box was checked, and that a request with a status still failed", () => {

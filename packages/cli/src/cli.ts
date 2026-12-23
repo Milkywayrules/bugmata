@@ -47,8 +47,11 @@ function print(data: unknown, text: string): void {
   const { isTTY, columns } = process.stdout;
   console.log(json ? visibleJson(data) : isTTY ? wrapQuoted(text, columns) : text);
 }
-const more = (cursor: string | null) =>
-  cursor && /^[\w=.-]{1,200}$/.test(cursor) ? [`More: add --after ${cursor}`] : [];
+function more(cursor: string | null): string[] {
+  if (!cursor) return [];
+  if (/^[\w=.-]{1,200}$/.test(cursor)) return [`More: add --after ${cursor}`];
+  return ["There is more, but the server gave no valid way to ask for it."];
+}
 const options = () => ({ client: readSettings(process.env) });
 
 async function projectId(): Promise<string> {
