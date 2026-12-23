@@ -1,4 +1,4 @@
-import { and, eq, inArray, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import type { PgBoss } from "pg-boss";
 import type { Database } from "./db/client.ts";
 import { assets, reports } from "./db/schema.ts";
@@ -20,7 +20,8 @@ export async function createQueues(boss: PgBoss): Promise<void> {
 }
 
 /**
- * Deletes expired reports and uploads that never finished. Files go first: when
+ * Deletes expired reports, and gives up on uploads that never finished. Those stay
+ * on the report as gone, so that nobody takes silence for proof. Files go first: when
  * something fails halfway, the row is still there and the next run tries again.
  */
 export async function cleanUp(db: Database, storage: Storage, now = new Date()) {
@@ -47,7 +48,11 @@ export async function cleanUp(db: Database, storage: Storage, now = new Date()) 
   }
 
   const abandoned = new Date(now.getTime() - UPLOAD_GRACE_HOURS * 60 * 60 * 1000);
-  const unfinished = and(eq(assets.ready, false), lt(assets.createdAt, abandoned));
+  const unfinished = and(
+    eq(assets.ready, false),
+    isNull(assets.goneSince),
+    lt(assets.createdAt, abandoned),
+  );
   for (;;) {
     const files = await db
       .select({ id: assets.id, key: assets.storageKey })
@@ -56,12 +61,15 @@ export async function cleanUp(db: Database, storage: Storage, now = new Date()) 
       .limit(BATCH);
     if (files.length === 0) break;
     for (const file of files) await storage.remove(file.key);
-    await db.delete(assets).where(
-      inArray(
-        assets.id,
-        files.map((file) => file.id),
-      ),
-    );
+    await db
+      .update(assets)
+      .set({ goneSince: now })
+      .where(
+        inArray(
+          assets.id,
+          files.map((file) => file.id),
+        ),
+      );
     removed.uploads += files.length;
   }
   return removed;

@@ -11,8 +11,10 @@ The one definition of what the extension, API, web app and CLI say to each other
 
 ## Two formats
 
-- **`usetarsee.capture.v1`** is what the extension uploads: everything between Start and Stop, already masked.
-- **`usetarsee.report.v1`** is what a fixer reads: a short first answer, with everything from a page or a person under `untrusted`. Longer lists have their own calls.
+- **`usetarsee.capture.v1`** is what the extension uploads, already masked: a recording from Start to Stop, or only a screenshot.
+- **`usetarsee.report.v1`** is what a fixer reads: a short first answer. Longer lists have their own calls.
+
+Everything that a page, QA or a fixer wrote sits under `untrusted`, grouped by who wrote it. An empty list means that nothing happened, and `null` means that nobody recorded it.
 
 ## Status
 
@@ -25,13 +27,18 @@ stateDiagram-v2
   fix_ready --> confirmed: confirm (QA)
   fix_ready --> open: still_broken or cannot_check (QA)
   open --> closed: close (QA)
-  in_progress --> closed: close (QA)
-  fix_ready --> closed: close (QA)
   confirmed --> open: reopen (QA)
   closed --> open: reopen (QA)
 ```
 
-No token can take a QA action. After three `still_broken` verdicts, only a person in the web app can accept again.
+No token can take a QA action. Two things keep an open report from being accepted:
+
+| `blocked` | Why | What ends it |
+| --- | --- | --- |
+| `close_proposed` | A fixer handed it back and proposed to close it | QA closes it or declines |
+| `attempt_limit` | QA has rejected three or more fixes | A person allows one more attempt in the web app |
+
+A verdict names the attempt that QA looked at, and is refused when a newer one exists.
 
 Each handover carries evidence from before and after the fix: a capture from our extension, attached images or video, or a reason why there is neither.
 

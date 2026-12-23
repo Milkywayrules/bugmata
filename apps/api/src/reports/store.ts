@@ -31,6 +31,7 @@ async function insertFiles(
   actor: Actor,
   report: Place,
   files: Timed[],
+  source: AssetRow["source"],
   captureId: string | null,
 ): Promise<AssetRow[]> {
   if (files.length === 0) return [];
@@ -41,6 +42,7 @@ async function insertFiles(
       ...inReport(report),
       captureId,
       userId: actor.userId,
+      source,
       kind: file.kind,
       mediaType: file.media_type,
       bytes: file.bytes,
@@ -54,7 +56,7 @@ async function insertFiles(
 }
 
 export const storeFiles = (tx: Transaction, actor: Actor, report: Place, files: NewFile[]) =>
-  insertFiles(tx, actor, report, files, null);
+  insertFiles(tx, actor, report, files, "fixer", null);
 
 export async function storeCapture(
   tx: Transaction,
@@ -69,6 +71,7 @@ export async function storeCapture(
       id: newId("cap"),
       ...inReport(report),
       role,
+      kind: capture.kind,
       userId: actor.userId,
       clientId: capture.client_id,
       capturedAt: new Date(capture.captured_at),
@@ -78,13 +81,14 @@ export async function storeCapture(
       environment: capture.environment,
       notCaptured: capture.not_captured,
       redactions: capture.redactions,
+      removed: capture.removed,
       steps: capture.steps,
       network: capture.network,
       logs: capture.logs,
-      failedRequests: capture.network.filter(
+      failedRequests: capture.network?.filter(
         (request) => request.error !== undefined || (request.status ?? 0) >= 400,
       ).length,
-      uncaughtErrors: capture.logs.filter((log) => log.kind === "exception").length,
+      uncaughtErrors: capture.logs?.filter((log) => log.kind === "exception").length,
     })
     .returning();
   const files = await insertFiles(
@@ -96,6 +100,7 @@ export async function storeCapture(
         ? { ...asset, startMs: asset.started_ms, durationMs: asset.duration_ms }
         : { ...asset, startMs: asset.taken_ms },
     ),
+    role === "original" || role === "recheck" ? "qa" : "fixer",
     row!.id,
   );
   return { capture: row!, files };
@@ -105,13 +110,16 @@ export const writeEvent = (
   tx: Transaction,
   actor: Actor,
   report: Place,
-  event: Pick<typeof events.$inferInsert, "what" | "fromStatus" | "toStatus" | "attempt" | "note">,
+  event: Pick<
+    typeof events.$inferInsert,
+    "what" | "fromStatus" | "toStatus" | "attempt" | "closeReason" | "note"
+  >,
 ) =>
   tx.insert(events).values({
     id: newId("evt"),
     ...inReport(report),
     userId: actor.userId,
-    viaAgent: actor.token !== undefined,
+    viaToken: actor.token !== undefined,
     ...event,
   });
 
@@ -119,7 +127,7 @@ export const writeEvent = (
 export const signUploads = (storage: Storage, files: AssetRow[]) =>
   Promise.all(
     files
-      .filter((file) => !file.ready)
+      .filter((file) => !file.ready && !file.goneSince)
       .map(async (file) => ({
         asset_id: file.id,
         kind: file.kind,

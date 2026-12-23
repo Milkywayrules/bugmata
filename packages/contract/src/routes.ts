@@ -225,6 +225,7 @@ const section = <N extends string, T extends z.ZodType>(name: N, operationId: st
     responses: {
       200: ok(
         z.object({
+          recorded: z.boolean().describe("false: we did not look, so the empty list says nothing"),
           total: z.int(),
           next_cursor: nextCursor,
           untrusted: z.object({ entries: z.array(entry) }),

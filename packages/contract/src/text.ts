@@ -21,3 +21,30 @@ export function cutText(text: string, limit: number): { text: string; truncated:
   if (text.length <= limit) return { text, truncated: false };
   return { text: text.slice(0, limit).replace(/[\ud800-\udbff]$/, ""), truncated: true };
 }
+
+/**
+ * Hides the parts of an address that often carry secrets: a name and password,
+ * every query value and everything after `#`. Secrets inside the path are left
+ * to the filter in the extension. Masking twice changes nothing.
+ */
+export function maskAddress(address: string): string {
+  // These hold a whole document or script instead of the place of one.
+  const inline = /^\s*(data|javascript):/i.exec(address);
+  if (inline) return `${inline[1]!.toLowerCase()}:${MASKED}`;
+
+  const [withoutHash = "", ...hash] = address.split("#");
+  const [place = "", ...query] = withoutHash.split("?");
+  const pairs = query
+    .join("?")
+    .split("&")
+    .map((pair) => {
+      const equals = pair.indexOf("=");
+      if (equals === -1) return pair && MASKED;
+      return pair.slice(0, equals + 1) + (equals + 1 < pair.length ? MASKED : "");
+    });
+  return (
+    place.replace(/^([a-z][a-z0-9+.-]*:)?\/\/[^/]*@/i, `$1//${MASKED}@`) +
+    (query.length > 0 ? `?${pairs.join("&")}` : "") +
+    (hash.join("#") ? `#${MASKED}` : "")
+  );
+}

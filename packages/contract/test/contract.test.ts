@@ -5,15 +5,18 @@ import {
   actionSchema,
   captureSchema,
   cutText,
+  maskAddress,
+  mediaTypeOf,
   nextStatus,
   possibleActions,
   refusal,
   reportStatusSchema,
   visibleText,
 } from "../src/index.ts";
-import { sampleCapture } from "../src/samples.ts";
+import { sampleCapture, sampleScreenshot } from "../src/samples.ts";
 
 const person = { viaToken: false, isQa: true, canWork: true, isAssignee: true, isAdmin: false };
+const fresh = { stillBrokenCount: 0, attemptAllowed: false, closeProposed: false };
 const agent = { ...person, viaToken: true };
 
 describe("status", () => {
@@ -33,7 +36,7 @@ describe("status", () => {
 
   test("a token never gets a QA action, in any status", () => {
     const allowed = reportStatusSchema.options.flatMap((status) =>
-      possibleActions(status, agent, 0),
+      possibleActions(status, agent, fresh),
     );
     expect([...new Set(allowed)].toSorted()).toEqual([
       "accept",
@@ -44,28 +47,39 @@ describe("status", () => {
   });
 
   test("a member without the QA role gets no QA action either", () => {
-    expect(possibleActions("fix_ready", { ...person, isQa: false }, 0)).toEqual([]);
+    expect(possibleActions("fix_ready", { ...person, isQa: false }, fresh)).toEqual([]);
   });
 
-  test("after three failed fixes, only a person can start the next one", () => {
-    expect(refusal("accept", agent, 2)).toBeUndefined();
-    expect(refusal("accept", agent, 3)).toBe("needs_person");
-    expect(refusal("accept", person, 3)).toBeUndefined();
+  test("after three failed fixes, a person has to allow the next one", () => {
+    const stuck = { ...fresh, stillBrokenCount: 3 };
+    expect(refusal("accept", agent, { ...fresh, stillBrokenCount: 2 })).toBeUndefined();
+    expect(refusal("accept", agent, stuck)).toBe("attempt_limit");
+    expect(refusal("accept", person, stuck)).toBe("attempt_limit");
+    expect(refusal("accept", agent, { ...stuck, attemptAllowed: true })).toBeUndefined();
+    expect(refusal("allow_attempt", agent, stuck)).toBe("person_only");
+    expect(refusal("allow_attempt", person, stuck)).toBeUndefined();
+    expect(refusal("allow_attempt", person, fresh)).toBe("nothing_to_allow");
+  });
+
+  test("nobody accepts while QA has to answer a proposal to close", () => {
+    const proposed = { ...fresh, closeProposed: true };
+    expect(possibleActions("open", person, proposed)).toEqual(["assign", "close", "decline_close"]);
+    expect(refusal("decline_close", person, fresh)).toBe("nothing_proposed");
   });
 
   test("only the assignee hands over, and an admin can free a stuck report", () => {
     const other = { ...person, isAssignee: false };
-    expect(refusal("hand_over", { ...other, isAdmin: true }, 0)).toBe("assignee_only");
-    expect(refusal("hand_back", other, 0)).toBe("assignee_only");
-    expect(refusal("hand_back", { ...other, isAdmin: true }, 0)).toBeUndefined();
-    expect(refusal("hand_back", { ...other, isAdmin: true, viaToken: true }, 0)).toBe(
+    expect(refusal("hand_over", { ...other, isAdmin: true }, fresh)).toBe("assignee_only");
+    expect(refusal("hand_back", other, fresh)).toBe("assignee_only");
+    expect(refusal("hand_back", { ...other, isAdmin: true }, fresh)).toBeUndefined();
+    expect(refusal("hand_back", { ...other, isAdmin: true, viaToken: true }, fresh)).toBe(
       "assignee_only",
     );
   });
 
   test("a read-only token gets nothing", () => {
     for (const action of actionNameSchema.options) {
-      expect(refusal(action, { ...agent, canWork: false }, 0)).toBeDefined();
+      expect(refusal(action, { ...agent, canWork: false }, fresh)).toBeDefined();
     }
   });
 });
@@ -76,6 +90,21 @@ describe("text", () => {
       "a\ufffdb\ufffdc\ufffdd\ufffd[31m",
     );
     expect(visibleText("one\r\ntwo\tthree")).toBe("one\ntwo\tthree");
+  });
+
+  test("masks what can carry a secret in an address", () => {
+    const cases = {
+      "https://a.example/x?token=abc&empty=&bare#access=1":
+        "https://a.example/x?token=[masked]&empty=&[masked]#[masked]",
+      "https://ana:pw@a.example/x": "https://[masked]@a.example/x",
+      "/orders?q=a?b=c": "/orders?q=[masked]",
+      "data:text/html,secret": "data:[masked]",
+      "https://a.example/orders/42": "https://a.example/orders/42",
+    };
+    for (const [address, masked] of Object.entries(cases)) {
+      expect(maskAddress(address)).toBe(masked);
+      expect(maskAddress(masked)).toBe(masked);
+    }
   });
 
   test("never cuts an emoji in half", () => {
@@ -94,6 +123,24 @@ describe("capture", () => {
     expect(captureSchema.safeParse({ ...sampleCapture, steps }).success).toBe(false);
   });
 
+  test("a list is empty or not recorded, never in doubt", () => {
+    const accepts = (capture: object) => captureSchema.safeParse(capture).success;
+    expect(accepts(sampleScreenshot)).toBe(true);
+    expect(accepts({ ...sampleScreenshot, steps: [] })).toBe(false);
+    expect(accepts({ ...sampleScreenshot, assets: [] })).toBe(false);
+    expect(accepts({ ...sampleCapture, network: null })).toBe(false);
+    expect(accepts({ ...sampleCapture, network: [] })).toBe(true);
+  });
+
+  test("knows a file by its content", () => {
+    const type = (text: string) => mediaTypeOf(Uint8Array.from(text, (c) => c.charCodeAt(0)));
+    expect(type("\x89PNG\r\n\x1a\n....")).toBe("image/png");
+    expect(type("RIFF....WEBPVP8 ")).toBe("image/webp");
+    expect(type("\x00\x00\x00\x20ftypisom")).toBe("video/mp4");
+    expect(type("<svg onload=alert(1)>")).toBeUndefined();
+    expect(type("")).toBeUndefined();
+  });
+
   test("needs a screenshot or steps", () => {
     expect(captureSchema.safeParse({ ...sampleCapture, steps: [] }).success).toBe(false);
   });
@@ -104,7 +151,7 @@ describe("capture", () => {
 
   test("cleans text from the page", () => {
     const logs = [{ t_ms: 1, kind: "log" as const, text: `\u001b]0;x\u0007${"a".repeat(600)}` }];
-    const [log] = captureSchema.parse({ ...sampleCapture, logs }).logs;
+    const [log] = captureSchema.parse({ ...sampleCapture, logs }).logs ?? [];
     expect(log?.text).toHaveLength(500);
     expect(log?.text).not.toContain("\u001b");
   });

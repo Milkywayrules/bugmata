@@ -1,8 +1,9 @@
 import type { CaptureInput } from "./capture.ts";
 
 /** A small, invented capture for tests, Storybook and the first run. */
-export const sampleCapture: CaptureInput = {
+export const sampleCapture = {
   schema: "usetarsee.capture.v1",
+  kind: "recording",
   client_id: "0198f3a2-6c1e-7b42-9d15-3f7a5c2e8b01",
   extension_version: "0.0.1",
   captured_at: "2026-12-01T03:15:00.000Z",
@@ -16,7 +17,14 @@ export const sampleCapture: CaptureInput = {
     timezone: "Asia/Jakarta",
     language: "en-US",
   },
-  not_captured: ["request_bodies", "typed_values", "url_parameters", "video"],
+  not_captured: [
+    "request_bodies",
+    "typed_values",
+    "url_parameters",
+    "video",
+    "microphone",
+    "page_sound",
+  ],
   redactions: { headers: 12, inputs: 1, urls: 1, secrets_in_text: 0 },
   steps: [
     { t_ms: 0, action: "navigate", url: "https://shop.example/orders" },
@@ -61,4 +69,16 @@ export const sampleCapture: CaptureInput = {
     },
   ],
   assets: [],
-};
+} satisfies CaptureInput;
+
+/** A bug that had already happened, so there is only a picture of it. */
+export const sampleScreenshot = {
+  ...sampleCapture,
+  kind: "screenshot",
+  client_id: "0198f3a2-6c1e-7b42-9d15-3f7a5c2e8b02",
+  duration_ms: 0,
+  steps: null,
+  network: null,
+  logs: null,
+  assets: [{ kind: "screenshot", media_type: "image/png", bytes: 2048, taken_ms: 0 }],
+} satisfies CaptureInput;

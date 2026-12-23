@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "./text.ts";
+import { cutText, maskAddress, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "./text.ts";
 
 export const CAPTURE_SCHEMA = "usetarsee.capture.v1";
 
@@ -17,6 +17,9 @@ export const capturedText = (limit = TEXT_LIMIT) =>
     .max(limit * 20)
     .transform((text) => cutText(visibleText(text), limit).text);
 
+// The mask can make a short value longer, so the limit counts before it.
+const address = capturedText(2000).transform(maskAddress);
+
 const milliseconds = z
   .int()
   .min(0)
@@ -25,8 +28,24 @@ const count = z.int().min(0).max(1_000_000);
 const token = (pattern: RegExp) => z.string().max(64).regex(pattern);
 
 export const stepActionSchema = z
-  .enum(["navigate", "click", "type", "select", "check", "key", "scroll", "drag", "upload"])
-  .meta({ id: "StepAction" });
+  .enum([
+    "navigate",
+    "click",
+    "type",
+    "select",
+    "check",
+    "key",
+    "scroll",
+    "drag",
+    "upload",
+    "new_tab",
+    "paused",
+  ])
+  .meta({
+    id: "StepAction",
+    description:
+      "`new_tab`: the page opened a tab that is not recorded. `paused`: the tab was on a site that QA had not allowed, until `until_ms`, or until the end when that is missing",
+  });
 
 export const stepSchema = z
   .object({
@@ -48,9 +67,7 @@ export const stepSchema = z
       .describe("Says that something was typed or chosen, never what"),
     checked: z.boolean().optional().describe("State of a box or switch after a check step"),
     keystrokes: count.optional(),
-    url: capturedText(2000)
-      .optional()
-      .describe("Where a navigate step went, with masked parameters"),
+    url: address.optional().describe("Where a navigate step went, with masked parameters"),
   })
   .meta({ id: "Step" });
 export type Step = z.output<typeof stepSchema>;
@@ -61,7 +78,7 @@ export const requestSchema = z
     start_ms: milliseconds,
     end_ms: milliseconds.optional().describe("Missing when the request never finished"),
     method: token(/^[A-Z]+$/),
-    url: capturedText(2000),
+    url: address,
     status: z.int().min(0).max(999).optional(),
     error: capturedText().optional().describe("Set when the browser could not finish the request"),
     request_headers: z.record(token(/^[a-z0-9-]+$/), capturedText()).optional(),
@@ -98,6 +115,18 @@ export const redactionsSchema = z
   .object({ headers: count, inputs: count, urls: count, secrets_in_text: count })
   .meta({ id: "Redactions" });
 
+/** What QA took out on the check screen. Only the kind and the number, never the content. */
+export const removedSchema = z
+  .object({
+    steps: count.default(0),
+    requests: count.default(0),
+    logs: count.default(0),
+    screenshots: count.default(0),
+    video: z.boolean().default(false),
+    sound: z.boolean().default(false),
+  })
+  .meta({ id: "Removed" });
+
 export const notCapturedSchema = z
   .enum([
     "request_bodies",
@@ -111,6 +140,7 @@ export const notCapturedSchema = z
     "logs",
     "screenshot",
     "video",
+    "microphone",
     "page_sound",
     "older_entries",
   ])
@@ -132,6 +162,7 @@ export const newAssetSchema = z
       duration_ms: milliseconds,
       surface: z.enum(["tab", "window", "screen"]),
       microphone: z.boolean(),
+      page_sound: z.boolean(),
     }),
   ])
   .meta({ id: "NewAsset" });
@@ -156,6 +187,27 @@ export const newFileSchema = z
   ])
   .meta({ id: "NewFile" });
 
+/** Every type of file that we store. Others, such as SVG and HTML, can carry scripts. */
+export type MediaType = NewAsset["media_type"] | z.output<typeof newFileSchema>["media_type"];
+
+/**
+ * The type of a file by its first bytes, or undefined when it is not one that we
+ * store. It needs about 64 bytes.
+ */
+export function mediaTypeOf(start: Uint8Array): MediaType | undefined {
+  const text = String.fromCharCode(...start.subarray(0, 64));
+  if (text.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
+  if (text.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (text.startsWith("RIFF") && text.startsWith("WEBP", 8)) return "image/webp";
+  if (text.startsWith("ftyp", 4)) return "video/mp4";
+  if (text.startsWith("\x1a\x45\xdf\xa3") && text.includes("webm")) return "video/webm";
+  return undefined;
+}
+
+/** The lists that only a recording has. */
+export const SECTIONS = ["steps", "network", "logs"] as const;
+export type Section = (typeof SECTIONS)[number];
+
 /**
  * What the extension uploads. Everything is masked before it gets here, and
  * every time counts from the same start.
@@ -163,29 +215,53 @@ export const newFileSchema = z
 export const captureSchema = z
   .object({
     schema: z.literal(CAPTURE_SCHEMA),
+    kind: z
+      .enum(["recording", "screenshot"])
+      .describe("From Start to Stop, or only a picture of a bug that has already happened"),
     client_id: z.uuid().describe("Made by the extension. Sending the same capture twice is safe"),
     extension_version: token(/^\d+(\.\d+){0,3}$/),
     captured_at: z.iso.datetime(),
     duration_ms: milliseconds,
-    page: z.object({ url: capturedText(2000), title: capturedText().default("") }),
+    page: z.object({
+      url: address,
+      title: capturedText().default(""),
+      missing_frames: z
+        .array(capturedText(300).transform(maskAddress))
+        .max(50)
+        .default([])
+        .describe("Sites of the frames that were not captured"),
+    }),
     environment: environmentSchema,
-    not_captured: z.array(notCapturedSchema).max(20),
+    not_captured: z.array(notCapturedSchema).max(30),
     redactions: redactionsSchema,
-    steps: z.array(stepSchema).max(MAX_ENTRIES),
-    network: z.array(requestSchema).max(MAX_ENTRIES),
-    logs: z.array(logSchema).max(MAX_ENTRIES),
+    removed: removedSchema.prefault({}),
+    steps: z.array(stepSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
+    network: z.array(requestSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
+    logs: z.array(logSchema).max(MAX_ENTRIES).nullable().describe("null: not recorded"),
     assets: z.array(newAssetSchema).max(MAX_SCREENSHOTS + 1),
   })
   .superRefine((capture, context) => {
+    const refuse = (path: string, message: string) =>
+      context.addIssue({ code: "custom", path: [path], message });
     const screenshots = capture.assets.filter((asset) => asset.kind === "screenshot").length;
-    if (screenshots === 0 && capture.steps.length === 0) {
-      context.addIssue({ code: "custom", path: ["steps"], message: "Needs a screenshot or steps" });
+    const videos = capture.assets.length - screenshots;
+    if (screenshots > MAX_SCREENSHOTS) refuse("assets", "Too many screenshots");
+    if (videos > 1) refuse("assets", "Only one video");
+
+    // An empty list says "nothing happened", and null says "we did not look".
+    for (const name of SECTIONS) {
+      if (capture.kind === "recording" && capture[name] === null) {
+        refuse(name, "A recording needs this list, even when it is empty");
+      }
+      if (capture.kind === "screenshot" && capture[name] !== null) {
+        refuse(name, "Must be null, because a screenshot records nothing else");
+      }
     }
-    if (screenshots > MAX_SCREENSHOTS) {
-      context.addIssue({ code: "custom", path: ["assets"], message: "Too many screenshots" });
-    }
-    if (capture.assets.length - screenshots > 1) {
-      context.addIssue({ code: "custom", path: ["assets"], message: "Only one video" });
+    if (capture.kind === "screenshot") {
+      if (screenshots === 0) refuse("assets", "Needs a screenshot");
+      if (videos > 0) refuse("assets", "A screenshot has no video");
+    } else if (capture.assets.length === 0 && capture.steps?.length === 0) {
+      refuse("steps", "Needs a step, a screenshot or a video");
     }
   })
   .meta({ id: "Capture" });
