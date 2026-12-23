@@ -531,6 +531,111 @@ sources:
     notes: "one company's practice"
     claim_ids: [C4]
 
+  - id: S36
+    url: "https://help.x.com/en/rules-and-policies/x-automation"
+    title: "Automation rules"
+    author: "X"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: "You may not post duplicative or substantially similar posts on one account or over multiple accounts you operate."
+    excerpt_word_count: 18
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "AI reply bots need prior written approval; scripting the website is prohibited"
+    claim_ids: [C8]
+
+  - id: S37
+    url: "https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy"
+    title: "Responsible Builder Policy"
+    author: "Reddit"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: "This includes posting identical or substantially similar content across subreddits."
+    excerpt_word_count: 10
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "access needs explicit approval, commercial use needs written approval"
+    claim_ids: [C6, C8]
+
+  - id: S38
+    url: "https://help.producthunt.com/en/articles/3615694-community-guidelines"
+    title: "Community guidelines"
+    author: "Product Hunt"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: "we require that profiles appear human and represent an individual, not a company, service, brand, or organization."
+    excerpt_word_count: 17
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "also bans bots and asking for upvotes"
+    claim_ids: [C6, C8]
+
+  - id: S39
+    url: "https://support.google.com/youtube/answer/1311392"
+    title: "YouTube channel monetization policies"
+    author: "YouTube"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: ""
+    excerpt_word_count: 0
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "paraphrased: AI is allowed, template-made repetitive videos cannot earn ad money"
+    claim_ids: [C8]
+
+  - id: S40
+    url: "https://viraly.io/blog/ai-content-label"
+    title: "AI content labels in 2026"
+    author: "Viraly"
+    tier: T2
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: ""
+    excerpt_word_count: 0
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "secondary summary of each network's label rules; text and cartoons exempt on Meta networks"
+    claim_ids: [C9]
+
+  - id: S41
+    url: "https://news.linkedin.com/2026/authentic-content-and-conversations"
+    title: "Authentic content and conversations on LinkedIn"
+    author: "LinkedIn"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: "actively limit[s] the reach of inauthentic activity"
+    excerpt_word_count: 7
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "engagement pods and automated comments"
+    claim_ids: [C8]
+
+  - id: S42
+    url: "https://dev.to/guidelines-for-ai-assisted-articles-on-dev"
+    title: "Guidelines for AI-assisted articles on DEV"
+    author: "DEV"
+    tier: T0
+    fetch_status: verified
+    verified_at: "2026-12-23T21:30:00Z"
+    excerpt: ""
+    excerpt_word_count: 0
+    accessed_date: "2026-12-23"
+    domain_tags: [market-competitive]
+    contradicts: []
+    notes: "paraphrased: disclose AI help, do not promote a business, no generated comments"
+    claim_ids: [C6]
+
 claims:
   - id: C1
     text: "The first customers of comparable tools came from personal contact, and content reach helped later"
@@ -594,7 +699,7 @@ claims:
 
   - id: C6
     text: "Several developer communities now restrict AI-made projects or AI-written posts"
-    source_ids: [S13, S14, S15, S16, S17, S18]
+    source_ids: [S13, S14, S15, S16, S17, S18, S37, S38, S42]
     confidence:
       headline: 80
       SQ: 85
@@ -618,7 +723,7 @@ claims:
 
   - id: C8
     text: "Posting can be automated for some networks, but TikTok does not accept a tool built only for your own accounts"
-    source_ids: [S23, S24, S25, S26]
+    source_ids: [S23, S24, S25, S26, S36, S37, S38, S39, S41]
     confidence:
       headline: 77
       SQ: 90
@@ -630,7 +735,7 @@ claims:
 
   - id: C9
     text: "Company-made content must be recognizable as such, testimonials must be real and documented, and cartoons need no AI label on Instagram and YouTube"
-    source_ids: [S27, S28, S29, S30, S31, S32, S33]
+    source_ids: [S27, S28, S29, S30, S31, S32, S33, S40]
     confidence:
       headline: 75
       SQ: 86
