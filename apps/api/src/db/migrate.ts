@@ -5,16 +5,17 @@ import { Client } from "pg";
 import { PgBoss } from "pg-boss";
 import { type MigrateConfig, readMigrateConfig } from "../config.ts";
 import { createQueues } from "../jobs.ts";
+import { retry } from "../retry.ts";
 
 const LOCK = 7_207_831;
 
-async function ensureRole(client: Client, url: string) {
+async function ensureRole(client: Client, url: string, seesAll = false) {
   const { username, password } = new URL(url);
   const name = client.escapeIdentifier(username);
   const secret = client.escapeLiteral(decodeURIComponent(password));
   const { rowCount } = await client.query("select 1 from pg_roles where rolname = $1", [username]);
   await client.query(
-    `${rowCount ? "alter" : "create"} role ${name} with login nosuperuser nobypassrls nocreatedb nocreaterole password ${secret}`,
+    `${rowCount ? "alter" : "create"} role ${name} with login nosuperuser ${seesAll ? "bypassrls" : "nobypassrls"} nocreatedb nocreaterole password ${secret}`,
   );
 }
 
@@ -27,6 +28,11 @@ export async function migrate(config: MigrateConfig): Promise<void> {
     await client.query("select pg_advisory_lock($1)", [LOCK]);
     await ensureRole(client, config.DATABASE_URL);
     await ensureRole(client, config.DATABASE_WORKER_URL);
+    if (config.DATABASE_BACKUP_URL) {
+      // It reads everything and can change nothing.
+      await ensureRole(client, config.DATABASE_BACKUP_URL, true);
+      await client.query("grant pg_read_all_data to usetarsee_backup");
+    }
     await runMigrations(drizzle(client), {
       migrationsFolder: fileURLToPath(new URL("../../migrations", import.meta.url)),
     });
@@ -42,6 +48,8 @@ export async function migrate(config: MigrateConfig): Promise<void> {
     await createQueues(boss);
     await boss.stop({ graceful: false });
     await client.query(`
+      grant usage on schema drizzle to usetarsee_app;
+      grant select on drizzle.__drizzle_migrations to usetarsee_app;
       grant usage on schema pgboss to usetarsee_worker;
       grant select, insert, update, delete on all tables in schema pgboss to usetarsee_worker;
       grant usage, select on all sequences in schema pgboss to usetarsee_worker;
@@ -51,7 +59,16 @@ export async function migrate(config: MigrateConfig): Promise<void> {
   }
 }
 
+/** The database may still be starting. */
+async function canConnect(connectionString: string) {
+  const client = new Client({ connectionString });
+  await client.connect();
+  await client.end();
+}
+
 if (import.meta.main) {
-  await migrate(readMigrateConfig());
+  const config = readMigrateConfig();
+  await retry(() => canConnect(config.DATABASE_ADMIN_URL), 1);
+  await migrate(config);
   console.log("The database is up to date.");
 }

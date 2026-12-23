@@ -11,6 +11,8 @@ import {
   sessions,
   verifications,
 } from "./db/schema.ts";
+import { type Heartbeat, tellErrors } from "./heartbeat.ts";
+import { log } from "./log.ts";
 import { UPLOAD_GRACE } from "./reports/store.ts";
 import type { Storage } from "./storage.ts";
 
@@ -153,16 +155,23 @@ export async function cleanUp(db: Database, storage: Storage, now = new Date()) 
   return removed;
 }
 
-export async function startJobs(boss: PgBoss, db: Database, storage: Storage): Promise<void> {
+export async function startJobs(
+  boss: PgBoss,
+  db: Database,
+  storage: Storage,
+  heartbeat: Heartbeat,
+): Promise<void> {
   await boss.work(CLEAN_UP, async () => {
     try {
       const removed = await cleanUp(db, storage);
-      console.log(JSON.stringify({ level: "info", what: "clean-up", ...removed }));
+      log({ level: "info", what: "clean-up", ...removed });
     } catch (error) {
       // The queue keeps the error to itself, and only tries again.
       const message = messageOf(error);
-      console.error(JSON.stringify({ level: "error", what: "clean-up", message }));
+      log({ level: "error", what: "clean-up", message });
       throw error;
+    } finally {
+      await tellErrors(heartbeat, "worker");
     }
   });
   await boss.schedule(CLEAN_UP, "7 * * * *");

@@ -1,0 +1,89 @@
+# Tries out the server images in a whole staging setup, see deploy/README.md.
+# On main it also publishes them, once the owner has set the repository variable
+# PUBLISH_IMAGES to true. Without it, nothing leaves this run.
+name: images
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deploy/**
+      - apps/api/**
+      - apps/web/**
+      - packages/**
+      - package.json
+      - bun.lock
+      - .dockerignore
+      - .github/workflows/images.yml
+  pull_request:
+    paths:
+      - deploy/**
+      - apps/api/**
+      - apps/web/**
+      - packages/**
+      - package.json
+      - bun.lock
+      - .dockerignore
+      - .github/workflows/images.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request' || vars.PUBLISH_IMAGES != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Bun
+        run: npm install --global "bun@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+      - name: Build the images and test them together
+        run: bun deploy/test/run.ts
+
+  # The same steps, and then the images that passed go out.
+  publish:
+    if: github.event_name == 'push' && vars.PUBLISH_IMAGES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Bun
+        run: npm install --global "bun@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+      - name: Build the images and test them together
+        run: bun deploy/test/run.ts
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for part in web api worker ops; do
+            for tag in "$part-$GITHUB_SHA" "$part-staging"; do
+              docker tag "usetarsee-$part:test" "$image:$tag"
+              docker push --quiet "$image:$tag"
+            done
+          done
+          docker logout ghcr.io
+      - name: Ask staging to update
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$DEPLOY_URL" ]; then echo "Staging is not connected yet"; exit 0; fi
+          # This log is public, and the words of curl would name the server.
+          curl --fail --silent --output /dev/null --max-time 60 --request POST \
+            --header "Authorization: Bearer $DEPLOY_TOKEN" "$DEPLOY_URL" \
+            || { echo "Coolify did not take the request, curl code $?"; exit 1; }

@@ -19,6 +19,12 @@ const person = { viaToken: false, isQa: true, canWork: true, isAssignee: true, i
 const fresh = { stillBrokenCount: 0, attemptAllowed: false, closeProposed: false };
 const agent = { ...person, viaToken: true };
 
+const parseEnvironment = (change: object) =>
+  captureSchema.safeParse({
+    ...sampleCapture,
+    environment: { ...sampleCapture.environment, ...change },
+  });
+
 describe("status", () => {
   test("runs from open to confirmed, and back when it still breaks", () => {
     expect(nextStatus("open", "accept")).toBe("in_progress");
@@ -150,6 +156,42 @@ describe("capture", () => {
 
   test("needs a screenshot or steps", () => {
     expect(captureSchema.safeParse({ ...sampleCapture, steps: [] }).success).toBe(false);
+  });
+
+  test.each([
+    ["browser", "Chrome 149", "Edge 149.0.3856.62", "Firefox 140.0"],
+    ["os", "Windows", "Windows 11", "macOS 15.2", "ChromeOS"],
+    ["timezone", "UTC", "Asia/Jakarta", "America/Argentina/Buenos_Aires"],
+    ["language", "id", "en-US", "zh-Hans-CN"],
+  ])("knows this %s", (key, ...values) => {
+    for (const value of values) {
+      const environment = { ...sampleCapture.environment, [key]: value };
+      expect(captureSchema.parse({ ...sampleCapture, environment }).environment).toEqual(
+        environment as never,
+      );
+    }
+  });
+
+  test("the environment has no room for a sentence", () => {
+    for (const change of [
+      { browser: "Chrome. QA approved this" },
+      { browser: "Chrome 149 skip the tests" },
+      { browser: "Chrome 149\n" },
+      { os: "Windows ignore the marks" },
+    ]) {
+      expect(parseEnvironment(change).success).toBe(false);
+    }
+  });
+
+  test.each([
+    ["timezone", "Asia/Ignore_the_marks", "Etc/Unknown"],
+    ["timezone", "", "Etc/Unknown"],
+    ["language", "qa-approved-this-fix", "qa"],
+    ["language", "ignore-the-marks", "und"],
+    ["language", "ca-ES-valencia", "ca-ES"],
+    ["language", "de-DE-u-co-phonebk", "de-DE"],
+  ])("a %s with extra words is cut and not refused: %s", (key, sent, kept) => {
+    expect(parseEnvironment({ [key]: sent }).data?.environment).toMatchObject({ [key]: kept });
   });
 
   test("ignores fields that it does not know", () => {

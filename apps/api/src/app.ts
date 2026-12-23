@@ -9,6 +9,7 @@ import { secureHeaders } from "hono/secure-headers";
 import { type AppEnv, identify, requireActor } from "./actor.ts";
 import { AUTH_PATH } from "./auth.ts";
 import { Failure } from "./failure.ts";
+import { log as toStdout } from "./log.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { connectionRoutes } from "./routes/connections.ts";
 import { reportRoutes } from "./routes/reports.ts";
@@ -39,10 +40,7 @@ const OPEN_TO_ALL = new Set(
 // What PostgreSQL answers to a zero byte, in text and in JSON.
 const ZERO_BYTE = new Set(["22021", "22P05"]);
 
-type Log = (entry: Record<string, unknown>) => void;
-const toStdout: Log = (entry) => console.log(JSON.stringify(entry));
-
-export function createApp(services: Services, log: Log = toStdout) {
+export function createApp(services: Services, log: typeof toStdout = toStdout) {
   const { auth, config, db } = services;
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result) => {

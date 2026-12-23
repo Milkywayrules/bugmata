@@ -8,6 +8,8 @@
     "dev": "vite",
     "routes": "tsr generate",
     "build": "vite build",
+    "start": "bun server.ts",
+    "test": "bun test server",
     "typecheck": "tsr generate && tsc -p .",
     "test": "bun test src",
     "test:browser": "playwright test --trace off"
