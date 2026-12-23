@@ -1,0 +1,48 @@
+import { expect, test } from "bun:test";
+import { nextStatus, reportSchema } from "@usetarsee/contract";
+import { clock, momentAt, momentsOf, namesIn } from "./lib/moments.ts";
+import { sampleReport, sampleReportWithFix } from "./sample-report.ts";
+
+const { page } = sampleReport.untrusted;
+const moments = momentsOf({
+  steps: page.steps!.entries,
+  network: page.network!.entries,
+  logs: page.logs!.entries,
+});
+
+test("the sample reports follow the report format", () => {
+  for (const report of [sampleReport, sampleReportWithFix]) {
+    expect(reportSchema.parse(report)).toEqual(report);
+    for (const action of report.report.possible_actions) {
+      expect(nextStatus(report.report.status, action)).toBeDefined();
+    }
+  }
+});
+
+test("steps, requests and console messages share one clock", () => {
+  expect(moments.map(({ atMs, text, failed }) => [clock(atMs), text, failed])).toEqual([
+    ["0:00", "Opened https://shop.example/orders", false],
+    ["0:00", "GET /api/orders returned 200", false],
+    ["0:01", 'Typed in "Coupon"', false],
+    ["0:02", 'Clicked "Apply"', false],
+    ["0:02", "POST /api/coupon returned 200", false],
+    ["0:05", 'Clicked "Clear order"', false],
+    ["0:05", "DELETE /api/orders/current returned 500", true],
+    ["0:05", "TypeError: discount is undefined", true],
+  ]);
+  expect(momentAt(moments, 3000)?.text).toBe("POST /api/coupon returned 200");
+  expect(momentsOf({ steps: null, network: null, logs: null })).toEqual([]);
+});
+
+test("a long recording shows hours", () => {
+  expect(clock(3_729_000)).toBe("1:02:09");
+});
+
+test("QA sees every name except the ones that are already masked", () => {
+  const steps = [
+    { t_ms: 0, action: "click" as const, name: "[masked]" },
+    { t_ms: 1, action: "click" as const, name: "Deliver to Rina" },
+    { t_ms: 2, action: "scroll" as const },
+  ];
+  expect(namesIn(steps).map(({ at }) => at)).toEqual([1]);
+});

@@ -15,12 +15,34 @@ import { Button } from "@usetarsee/ui/button";
 | `bun run build` | Builds it as a static website |
 | `bun run test:browser` | Checks the built playground: every story in both themes for accessibility, and the keyboard |
 
+`bun run test:browser` uses Chromium. In CI it also runs every test in Firefox, which our cloud containers cannot download.
+
+## What is where
+
+| Import | What it holds |
+| --- | --- |
+| `@usetarsee/ui/<component>` | One component, such as `button` or `tour` |
+| `@usetarsee/ui/text` | The words that the web app and the extension share |
+| `@usetarsee/ui/moments` | Puts clicks, requests and console messages on one clock |
+| `@usetarsee/ui/sample-report` | The invented report that new people open first, and the same report with a fix |
+| `@usetarsee/ui/report-tour` | The four steps of the report tour |
+
+## The highlight tour
+
+1. Put `data-tour="timeline"`, `events`, `fix` and `confirm` on the parts of the report.
+2. Show `TourOffer` until the person takes the tour or says "Not now". Never start it by itself.
+3. Open `Tour` from a click, and save what `onEnd` gives you per person, with the id and version of the tour. Do not save `unavailable`.
+4. Keep "Show me around" under Help, so that people can run it again.
+
+The tour skips a part that is not on the screen. "Screens / Sample report" in the playground shows all of this together.
+
 ## Rules
 
 - **One meaning for each strong color.** Yellow is a person's turn or the main action, indigo is AI, red-orange is the bug. A word and an icon always say the same.
 - **Change a token before a component.** A color outside the tokens means that a token is missing.
 - **Base UI only.** Use `render` where Radix has `asChild`. The linter refuses Radix.
 - **Every component has a story.** The tests run on stories, so a component without one is not checked.
+- **Say it once.** Text that both apps show goes in `src/text.ts`.
 - **Focus uses one outline**, set in `styles.css`. Do not remove it or add rings to a component.
 
 ## Adding a component from shadcn/ui
