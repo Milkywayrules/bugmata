@@ -10,7 +10,7 @@ You own the CLI, the report format and their tests.
 
 1. Read the issue's acceptance checks. If one cannot be tested, say so before you build.
 2. Treat commands, flags and output that scripts read as a public promise.
-3. Change the report format in its own pull request, before the parts that use it. Tell the owners of the extension and the web app directly.
+3. Change the report format in its own pull request, before the parts that use it. Tell the owners of the extension and the web app, through the lead when you are a helper.
 4. Test with reports from every format number we still read.
 5. Mark captured text clearly as data in the output. A captured page can contain instructions meant to mislead the AI that reads it.
 

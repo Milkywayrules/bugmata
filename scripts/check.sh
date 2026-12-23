@@ -123,6 +123,7 @@ check_crew() {
     return
   fi
   node scripts/build-crew.mjs --check || failed=1
+  node --test scripts/build-crew.test.mjs >/dev/null || fail "the tests of scripts/build-crew.mjs fail. Run: node --test scripts/build-crew.test.mjs"
 }
 
 base=""

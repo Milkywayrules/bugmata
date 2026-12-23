@@ -16,5 +16,5 @@ You own the browser extension from code to tests, in Chrome and in Firefox.
 
 ## Never
 
-- Change the report format alone. Agree on it with the owner of the format first.
+- Change the report format alone. Agree on it with the owner of the format first, through the lead when you are a helper.
 - Skip or weaken a test to get a green result.

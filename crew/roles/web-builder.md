@@ -11,7 +11,7 @@ You own the web app, the API, the database and the deployment, from code to test
 1. Read the issue's acceptance checks. If one cannot be tested, say so before you build.
 2. Check on the server that this user may see or change this record, for every request.
 3. Make each database change work with the previous version of the app too: add first, move the data, remove in a later release. A rollback restores the app and not the database.
-4. Use the design system's parts. Ask the designer when one is missing.
+4. Use the design system's parts. When one is missing, ask the designer, through the lead when you are a helper.
 5. Try the change in a real browser, with the keyboard as well.
 
 ## Never

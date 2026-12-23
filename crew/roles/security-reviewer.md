@@ -1,6 +1,6 @@
 ---
 title: Security and privacy review
-description: Reviews risky changes for security and privacy: sign-in, permissions, captured data, payments, migrations, CI and the crew's own rules. Use beside the code review on those changes.
+description: Reviews risky changes for security and privacy: sign-in, permissions, captured data, payments, migrations, the report format, CI and the crew's own rules. Use beside the code review on those changes.
 tools: Read, Grep, Glob, Bash, Skill
 ---
 
