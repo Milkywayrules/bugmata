@@ -259,9 +259,9 @@ flowchart LR
   - 6.1.2 Trademarks: search the official registers before a public launch `open`
   - 6.1.3 Matching names on GitHub, npm, stores and social media
 - **6.2 Identity**
-  - 6.2.1 Mascot: [a tarsier](decisions/2026-12-23-tarsier-mascot.md), look still open `mascot`
+  - 6.2.1 Mascot: [a yellow tarsier](decisions/2026-12-23-tarsier-mascot.md), its own name still open `mascot`
   - 6.2.2 Colors and mood `settled`: [yellow, indigo and red-orange](decisions/2026-12-23-look-and-colors.md)
-  - 6.2.3 Logo, icons, extension icon and social images `open`
+  - 6.2.3 Logo, icons and extension icon `settled`: [the tarsier peeks around the name](decisions/2026-12-23-logo-peeking-tarsier.md), with files in [brand/](../brand/README.md). Social images `open`
 - **6.3 Positioning** `settled`: [QA has the last word](decisions/2026-12-23-position-and-first-release.md)
   - 6.3.1 One sentence that says why someone should choose us
   - 6.3.2 ➕ Honest comparison pages `open`
@@ -345,7 +345,7 @@ Nobody covers these yet. The order follows what each one would block.
 | --- | --- | --- |
 | **While building** | Prompt injection (1.5.5), reporting back (1.5.6), the engineer's side (1.5.7), secrets in video (4.3.3), bad conditions (1.3.8), test pages (2.6.4), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8), protection of `main` (9.5.4) | They are part of the first release's quality. |
 | **Before the QA team uses it** | Backups (3.4), logs and alerts (3.3), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
-| **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), logo (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
+| **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |
 | **Before we accept outside code** | Contributor terms (7.1.2) | Without them we could never change the license of that code. |
 | **When there is demand** | Notifications (1.6.3), tests from reports (1.5.4), site owners' controls (4.3.4), record of views (4.3.5), captions (5.3.3), comparison pages (6.3.2), product measures (1.1.4) | They are useful, but nothing waits for them. |
