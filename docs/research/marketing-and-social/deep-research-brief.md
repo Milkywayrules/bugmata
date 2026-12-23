@@ -22,7 +22,7 @@ flowchart LR
   F --> S[Shared reports reach new people] --> A
 ```
 
-- **Start with two content streams:** LinkedIn carousels for QA and engineers, and silent short videos with the tarsier for TikTok and Instagram. Add X at the public launch.
+- **Make few ideas and adapt each one to many networks.** All of it can be generated without anyone on camera. Reddit, Product Hunt and Hacker News still need a person [S37][S38][S15].
 - **In Indonesia, start with ISQA**, the QA community with 9,223 members in its Telegram group [S19].
 - **Expect closed doors.** Several developer communities now refuse AI-made projects or AI-written posts [S15][S14][S17].
 - **Never pose as users.** Our user-style videos always say who made them.
@@ -81,9 +81,15 @@ Captions matter: PostHog estimates that about 80% of people browse with the soun
 | Network or tool | Finding |
 | --- | --- |
 | TikTok | A tool that only posts to your own accounts is not accepted for public posting [S23] |
-| X | $0.015 per post through the API, $0.200 with a link [S24] |
+| X | $0.015 per post through the API, $0.200 with a link [S24]. Repeated posts are banned, and AI replies need written approval [S36] |
+| LinkedIn | Automated comments lose reach and can get an account restricted [S41] |
+| YouTube | AI is allowed, but videos that look mass-produced cannot earn ad money [S39] |
+| Instagram, Facebook, Threads | Text and cartoons need no AI label [S40] |
+| Reddit | Access for a tool needs approval, and similar posts across communities count as spam [S37] |
+| Product Hunt | The profile must be a real person, not a company, and bots are banned [S38] |
+| DEV | AI-assisted articles must say so and should not promote a business [S42] |
 | Buffer | Free for 3 channels with 10 scheduled posts each [S25] |
-| Postiz | From $29 a month for 5 channels, with CLI and MCP included [S26] |
+| Postiz | From $29 a month for 5 channels, with API, CLI and MCP included [S26] |
 
 Accounts always have to be created and approved by a person. The Buffer website is also blocked from our cloud environment today.
 
@@ -135,6 +141,8 @@ Scores are structured estimates, not statistical certainty.
 - Growth of a small QA or developer tool through short video in Indonesia: we found no example with numbers.
 - Which QA jokes and formats do well on TikTok, Instagram and Threads in Indonesia. These sites block our tools, so a person has to look.
 - Current rules of r/selfhosted and r/QualityAssurance.
+- Bluesky's rules on automated accounts.
+- Whether a hosted posting service can publish publicly to TikTok for a new account. This needs a test.
 - How active the ISQA group is, and whether its admins allow tool makers to post.
 - How Indonesian software houses buy and pay for tools.
 - How many people who open a shared report become users. We found no measured rate for comparable products.
@@ -178,11 +186,18 @@ Scores are structured estimates, not statistical certainty.
 - [S33] Hukumonline, "Using people's online data for promotion," <https://www.hukumonline.com/klinik/a/hukumnya-pakai-data-orang-di-internet-untuk-promosi-lt5257a9e5da168/> (accessed 2026-12-23).
 - [S34] PostHog, "Visual identity handbook," <https://posthog.com/handbook/brand/visual-identity> (accessed 2026-12-23).
 - [S35] PostHog, "Social media handbook," <https://posthog.com/handbook/content/social-media> (accessed 2026-12-23).
+- [S36] X, "Automation rules," <https://help.x.com/en/rules-and-policies/x-automation> (accessed 2026-12-23).
+- [S37] Reddit, "Responsible Builder Policy," <https://support.reddithelp.com/hc/en-us/articles/42728983564564-Responsible-Builder-Policy> (accessed 2026-12-23).
+- [S38] Product Hunt, "Community guidelines," <https://help.producthunt.com/en/articles/3615694-community-guidelines> (accessed 2026-12-23).
+- [S39] YouTube, "YouTube channel monetization policies," <https://support.google.com/youtube/answer/1311392> (accessed 2026-12-23).
+- [S40] Viraly, "AI content labels in 2026," <https://viraly.io/blog/ai-content-label> (accessed 2026-12-23).
+- [S41] LinkedIn, "Authentic content and conversations on LinkedIn," <https://news.linkedin.com/2026/authentic-content-and-conversations> (accessed 2026-12-23).
+- [S42] DEV, "Guidelines for AI-assisted articles on DEV," <https://dev.to/guidelines-for-ai-assisted-articles-on-dev> (accessed 2026-12-23).
 
 ## recommendation
 
 1. **Talk first.** Hold conversations with QA teams and software houses while the product is being built, and offer ISQA a talk that is useful without the product.
-2. **Run two content streams** for eight weeks, then keep only what brings teams that confirm a fix.
+2. **Adapt four ideas a week** to every network that fits, for eight weeks. Then keep only what brings teams that confirm a fix.
 3. **Put the product's idea and name in every video**, and mark each one as ours.
 4. **Let a person write and answer** wherever a community asks for that.
 5. **Tag a real release early.** The waiting time for awesome-selfhosted starts there.
