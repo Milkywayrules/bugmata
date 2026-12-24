@@ -248,7 +248,8 @@ async function expectArrived(
   try {
     if (id) return void (await completeAsset(id, { client }));
   } catch (error) {
-    if (!(error instanceof ApiError) || error.status < 400 || error.status >= 500) throw error;
+    // Any other answer, such as a token that ended, says nothing about the file.
+    if (!(error instanceof ApiError) || ![404, 409].includes(error.status)) throw error;
   }
   // The server knows a capture by its id, so with a new one it takes the files again.
   const { sent: _, ...open } = draft;

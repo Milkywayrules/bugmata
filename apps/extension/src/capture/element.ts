@@ -57,22 +57,27 @@ function roleOf(element: Element): string | undefined {
   return isEditable(element) ? "textbox" : undefined;
 }
 
+const FIELDS =
+  "input,textarea,select,[contenteditable],[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton]";
 /** The name of a cell or a label also says what is in the fields inside it. This finds those values. */
 export function valuesIn(element: Element): string[] {
   const root = element.getRootNode() as Document | ShadowRoot;
-  const named = (element.getAttribute("aria-labelledby") ?? "")
-    .split(/\s+/)
+  // The name can come from other places, and those can be fields themselves.
+  const named = [element, ...element.querySelectorAll("[aria-labelledby]")]
+    .flatMap((each) => (each.getAttribute("aria-labelledby") ?? "").split(/\s+/))
     .flatMap((id) => (id && root.getElementById(id)) || []);
   const labels = "labels" in element ? [...((element.labels as NodeList | null) ?? [])] : [];
-  const values: string[] = [];
+  const fields = new Set<Element>(named.filter((each) => each.matches(FIELDS)));
   for (const place of [element, ...named, ...labels] as Element[]) {
-    for (const field of place.querySelectorAll("input,textarea,select,[contenteditable]")) {
-      if (field instanceof HTMLSelectElement) {
-        values.push(...[...field.selectedOptions].map((option) => option.text));
-      } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
-        if (isEditable(field)) values.push(field.value);
-      } else values.push(field.textContent ?? "");
-    }
+    for (const field of place.querySelectorAll(FIELDS)) fields.add(field);
+  }
+  const values: string[] = [];
+  for (const field of [...fields].slice(0, 500)) {
+    if (field instanceof HTMLSelectElement) {
+      values.push(...[...field.selectedOptions].map((option) => option.text));
+    } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+      if (isEditable(field)) values.push(field.value);
+    } else values.push(field.textContent ?? "");
   }
   return values.map(words).filter(Boolean);
 }

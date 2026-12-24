@@ -1,6 +1,7 @@
 /**
- * Writes what a page logged as text, the way a console does. It calls no getters
- * and no methods of the page. Only a `Proxy` notices that it is read.
+ * Writes what a page logged as text, the way a console does. It calls no getter of
+ * an object, because that could change the page. An error with a message that is a
+ * getter, and a `Proxy`, still notice that they are read.
  */
 
 const MAX_DEPTH = 3;
@@ -64,7 +65,8 @@ export function print(value: unknown, depth = 0, above: object[] = []): string {
   if (depth >= MAX_DEPTH) return list ? `Array(${value.length})` : "{…}";
   if (value instanceof Map || value instanceof Set) {
     const isMap = value instanceof Map;
-    const items = [...value].slice(0, MAX_ITEMS).map((item) => {
+    const all = isMap ? Map.prototype.entries.call(value) : Set.prototype.values.call(value);
+    const items = [...all].slice(0, MAX_ITEMS).map((item) => {
       if (!isMap) return print(item, depth + 1, next);
       const [key, held] = item as [unknown, unknown];
       const text = isSecret(key, held) ? HIDDEN : print(held, depth + 1, next);

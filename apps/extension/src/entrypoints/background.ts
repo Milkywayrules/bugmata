@@ -20,7 +20,7 @@ import {
   videoStarted,
 } from "../capture/recorder.ts";
 import { sayProblem } from "../capture/problem.ts";
-import { askForSite, siteOf } from "../capture/sites.ts";
+import { allowedSites, askForSite, siteOf } from "../capture/sites.ts";
 import { type Live, readLive } from "../capture/store.ts";
 
 const openPopup = () => browser.action.openPopup().catch(() => {});
@@ -145,8 +145,11 @@ export default defineBackground(() => {
     void inTurn(() => intend(intent));
     askForSite(site).then(
       (granted) => inTurn(() => answer(() => permissionAnswered(granted))).then(showProblem),
-      // The browser wants a click for this question, so the popup asks it.
-      () => openPopup(),
+      // The browser wants a click for this question, unless it was answered before.
+      async () => {
+        if (!(await allowedSites()).includes(site)) return openPopup();
+        return inTurn(() => answer(() => permissionAnswered(true))).then(showProblem);
+      },
     );
   }
 });

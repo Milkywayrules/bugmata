@@ -31,10 +31,13 @@
     <label><input type="checkbox" /> I agree</label>
     <button>Pay</button>
   </form>
-  <div role="gridcell" id="notify">Notify <input name="days" value="cell-7" /> days</div>
+  <div role="gridcell" id="notify" aria-labelledby="notify email2">
+    Notify <input name="days" value="cell-7" /> days
+  </div>
   <button id="customer" type="button">Open Priya Raman</button>
   <a href="/shop?step=2&session=hunter2hunter2">Next step</a>
   <a id="away">Help on another site</a>
+  <input id="email2" aria-label="Other" value="cell-8" />
   <iframe title="Payment" id="payment"></iframe>
   <script>
     if (new URLSearchParams(location.search).has("frame")) {

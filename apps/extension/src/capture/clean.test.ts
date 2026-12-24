@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cleanAddress, cleanText, looksRandom, TypedValues } from "./clean.ts";
+import { cleanAddress, cleanText, hideAll, looksRandom, TypedValues } from "./clean.ts";
 
 // Put together here, so that no scanner takes them for real ones.
 const jwt = ["eyJhbGciOiJub25lIn0", "eyJzdWIiOiJwcmFjdGljZSJ9", "made-up-signature"].join(".");
@@ -13,6 +13,17 @@ test.each([
   ["Authorization: Token abcdef12", "Authorization: [masked]"],
   ["Cookie: a=1; sess=abc123def", "Cookie: [masked]"],
   ['{"authorization":"Token x","user":7}', '{"authorization":"[masked]","user":7}'],
+  ['{"token":{"value":"a}b"},"user":7}', '{"token":[masked],"user":7}'],
+  ['{"passwords":["hunter2","hunter3"]}', '{"passwords":[masked]}'],
+  ['{"token":"ab\\"cd ef","user":7}', '{"token":"[masked]","user":7}'],
+  ["dbpass=x1 userPwd=x2 bypass=yes", "dbpass=[masked] userPwd=[masked] bypass=yes"],
+  ['["authorization","Token x1"]', '["authorization","[masked]"]'],
+  ["postgres://user:p/w@ss@db/x", "postgres://[masked]@db/x"],
+  ["[https://shop.example]password=hunter2", "[https://shop.example]password=[masked]"],
+  ["https://shop.example/a)token: hunter2", "https://shop.example/a)token: [masked]"],
+  ["https://x.example/?n=1)token: hunter2", "https://x.example/?n=[masked])token: [masked]"],
+  ["https://x.example/?n=('a')&t=h", "https://x.example/?n=[masked]&t=[masked]"],
+  ["https://x.example/?n=a'-b&phone=0812", "https://x.example/?n=[masked]&phone=[masked]"],
   ["pass=hunter2 db_pass: x1", "pass=[masked] db_pass: [masked]"],
   ["postgres://user:hunter2@db/x", "postgres://[masked]@db/x"],
   [
@@ -47,6 +58,7 @@ test.each([
   "at handleSubmitCustomerForm (http://localhost:4700/assets/index-Bf3kD9aQ.js:12:5)",
   "request 123e4567-e89b-12d3-a456-426614174000 failed",
   "Total Rp200,000",
+  "at x (webpack://app/./node_modules/@babel/runtime/a.js:1:2)",
   "author: Sari, pinned: yes, tokenizer",
   "node_modules/react-dom/cjs/react-dom-client.development.js",
   "btn-primary-large-with-icon-left-2",
@@ -109,4 +121,10 @@ test("is fast on hostile text", () => {
     cleanText(piece.repeat(5000 / piece.length));
   }
   expect(performance.now() - started).toBeLessThan(500);
+});
+
+test("hides the values of fields, whatever a page puts there", () => {
+  expect(hideAll("Remove Jane Private", ["Jane Private"]).text).toBe("Remove [masked]");
+  expect(hideAll("Save all changes, a", ["a"]).text).toBe("Save all changes, [masked]");
+  expect(hideAll("half \ud800 here", ["\ud800", "x".repeat(3_000_000)]).count).toBe(0);
 });

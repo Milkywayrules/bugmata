@@ -269,7 +269,13 @@ function Check({
             )}
             {waiting && !busy && (
               // Otherwise the report could go out while QA still covers something.
-              <Button variant="outline" onClick={() => setWaiting(false)}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setWaiting(false);
+                  setProblem(undefined);
+                }}
+              >
                 Change it before it goes out
               </Button>
             )}

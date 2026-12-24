@@ -215,7 +215,8 @@ async function addStep(live: Live, step: Step, key: string = crypto.randomUUID()
 
 /** The server takes nothing longer than a day. */
 const LONGEST = 24 * 60 * 60 * 1000;
-const clockOf = (live: Live, at = Date.now()) => Math.max(0, at - live.startedAt);
+const clockOf = (live: Live, at = Date.now()) =>
+  Math.min(Math.max(0, at - live.startedAt), LONGEST);
 
 /** Called when the recorded tab shows another page. Pauses on a site that QA did not allow. */
 export async function lookAtTab(tabId: number, status?: string): Promise<void> {
@@ -425,12 +426,12 @@ export async function finish(): Promise<string | undefined> {
       .catch(console.error);
   }
   const endedAt = Date.now();
-  await leaveTab(live);
-  // What the tab sent just now waits behind us in the queue, so let it in first.
-  await new Promise((resolve) => {
-    setTimeout(resolve, 150);
-  });
   try {
+    await leaveTab(live);
+    // What the tab sent just now waits behind us in the queue, so let it in first.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150);
+    });
     return await inTurn(() => makeDraft(live.id, endedAt));
   } finally {
     // After a failure QA can press Stop again.
@@ -447,7 +448,7 @@ async function leaveTab(live: Live): Promise<void> {
 async function makeDraft(id: string, endedAt: number): Promise<string | undefined> {
   const live = await readLive();
   if (live?.id !== id) return undefined;
-  const length = Math.min(clockOf(live, endedAt), LONGEST);
+  const length = clockOf(live, endedAt);
   const all = (await readEntries(live.id)).filter((entry) => timeOf(entry) <= length);
   const count = (kind: Entry["kind"]) => all.filter((entry) => entry.kind === kind).length;
   const tooMany = (["step", "request", "log"] as const).some((kind) => count(kind) >= 5000);

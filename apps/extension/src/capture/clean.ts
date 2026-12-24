@@ -27,20 +27,27 @@ const KNOWN_KEY =
 const HEADER =
   /(?<![\w-])((?:proxy-)?authorization|(?:set-)?cookie)(\s{0,4}[:=]\s{0,4})(?!\\?["'])([^\n]{1,5000})/gi;
 /** `postgres://me:password@db`. */
-const USER_IN_ADDRESS = /\b([a-z][a-z\d+.-]{1,20}:\/\/)[^\s/@"'<>]{1,500}@/gi;
+const USER_IN_ADDRESS =
+  /\b([a-z][a-z\d+.-]{1,20}:\/\/)(?:[^\s/@:]{0,200}:\S{1,500}|[^\s/@"'<>]{1,500})@/gi;
+/** `["authorization", "Token x"]`, which is how code lists headers. */
+const HEADER_PAIR =
+  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|x-api-key)\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
+/** `"token": {` and `"passwords": [`. */
+const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
 /** `password: x`, `"access_token":"x"`, `sessionId=x`. The name stays, and the value goes. */
 const NAMED =
   /(?<![\w-])((?:(?:api|access|private) )?[\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/gi;
 /** The same with a value in quotes, which may hold spaces. */
 const QUOTED =
-  /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)[^\n]){1,5000})/gi;
+  /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)(?:\\.|[^\n])){1,5000})/gi;
 const SECRET_NAME =
-  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?:^|[-_ ])(?:pass|pwd|auth|otp|pin|cvv|cvc|sid)$/i;
+  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?<!by|com|tres|sur)pass$|pwd$|(?:^|[-_ ])(?:auth|otp|pin|cvv|cvc|sid)$/i;
 const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
 const ADDRESS =
-  // A quote or a bracket in the middle belongs to the address, and one at its end does not.
-  /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[\w&=%+]))+/gi;
+  // A quote or a bracket in the middle of a query belongs to the address. One at its
+  // end does not, and neither does `)token: x`.
+  /\b(?:https?|wss?|ftp|blob:https?):\/\/[^\s"'<>`)\]}?]+(?:\?(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+]|[.-]\w))(?![')\]}]{0,3}[\w-]{2,64}:))*)?/gi;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
@@ -84,10 +91,17 @@ function decoded(text: string): string {
 export function hideAll(text: string, values: string[]): { text: string; count: number } {
   let count = 0;
   let result = text;
-  for (const value of values.toSorted((a, b) => b.length - a.length)) {
+  // A page can put anything into a field, also half of a character, or a whole book.
+  const whole = values.map((value) => value.slice(0, 5000).toWellFormed());
+  for (const value of whole.toSorted((a, b) => b.length - a.length)) {
     const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
     for (const form of forms) {
-      const pattern = new RegExp(form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      const plain = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      // One letter is not a secret inside other words, and hiding it there makes them unreadable.
+      const pattern = new RegExp(
+        value.length < 3 ? `(?<![\\p{L}\\p{N}])${plain}(?![\\p{L}\\p{N}])` : plain,
+        "giu",
+      );
       result = result.replace(pattern, () => {
         count += 1;
         return MASKED;
@@ -150,6 +164,29 @@ export function cleanAddress(address: string, typed?: TypedValues): { text: stri
   };
 }
 
+/** A list or an object under a secret name is hidden as a whole, up to its last bracket. */
+function withoutGroups(text: string, hide: () => string): string {
+  let result = "";
+  let done = 0;
+  for (const found of text.matchAll(NAMED_GROUP)) {
+    const start = found.index + found[0].length;
+    if (start < done || !SECRET_NAME.test(found[1]!)) continue;
+    let depth = 0;
+    let end = start;
+    let quoted = false;
+    do {
+      if (text[end] === '"' && text[end - 1] !== "\\") quoted = !quoted;
+      if (!quoted && "{[".includes(text[end]!)) depth += 1;
+      if (!quoted && "}]".includes(text[end]!)) depth -= 1;
+      end += 1;
+    } while (depth > 0 && end < text.length);
+    const isOurs = text.slice(start, end) === MASKED;
+    result += text.slice(done, start) + (isOurs ? MASKED : hide());
+    done = end;
+  }
+  return result + text.slice(done);
+}
+
 function cleanWords(text: string): { text: string; secrets: number } {
   let secrets = 0;
   const hide = () => {
@@ -160,8 +197,13 @@ function cleanWords(text: string): { text: string; secrets: number } {
     SECRET_NAME.test(name) && value !== MASKED && value !== MASKED.slice(0, -1)
       ? name + middle + quote + hide()
       : whole;
-  const result = text
+  const result = withoutGroups(text, hide)
     .replace(PRIVATE_KEY, hide)
+    .replace(
+      HEADER_PAIR,
+      (_, outer: string, name: string, middle: string, quote: string) =>
+        outer + name + outer + middle + quote + hide(),
+    )
     .replace(JWT, hide)
     .replace(KNOWN_KEY, hide)
     .replace(HEADER, (whole, name: string, middle: string, value: string) =>

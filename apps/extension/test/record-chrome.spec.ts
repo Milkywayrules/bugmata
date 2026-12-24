@@ -361,6 +361,19 @@ test("opens a recording in one tab only", async ({ context, shop }) => {
   await expectAccessible(second);
 });
 
+test("sees a page change through a hook that was there before", async ({ shop }) => {
+  await shop.evaluate(() => {
+    const original = history.pushState.bind(history);
+    history.pushState = (...values) => original(...values);
+  });
+  await record(shop);
+  await shop.evaluate(() => history.pushState(null, "", "/shop/later"));
+  const check = await stop(shop);
+  await expect(check.getByRole("list", { name: "Everything that was recorded" })).toContainText(
+    "Opened http://localhost:4603/shop/later",
+  );
+});
+
 test("changes nothing for the page, and a page cannot stop it", async ({ shop }) => {
   await record(shop);
   const calls = await shop.evaluate(() => {
@@ -388,7 +401,7 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   const check = await stop(shop);
   const list = check.getByRole("list", { name: "Everything that was recorded" });
   await expect(list).toContainText("[masked] days");
-  await expect(list).not.toContainText("cell-7");
+  await expect(list).not.toContainText(/cell-[78]/);
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 

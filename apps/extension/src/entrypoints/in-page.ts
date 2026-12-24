@@ -181,7 +181,10 @@ export default defineUnlistedScript(() => {
   });
 
   for (const name of ["pushState", "replaceState"] as const) {
-    watch(History.prototype as never, name as never, (original, self, values) => {
+    // A page that already has a hook of its own on `history` never calls the prototype
+    // through us. A page that adds one later still gets ours below it.
+    const owner = Object.hasOwn(history, name) ? history : History.prototype;
+    watch(owner as never, name as never, (original, self, values) => {
       const result = Reflect.apply(original, self, values);
       tell({ type: "moved", replaced: name === "replaceState" });
       return result;
