@@ -54,6 +54,4 @@ On Bun, start it with `bun --no-env-file`. Bun otherwise reads `.env` from the c
 
 ## Not here yet
 
-**Sign-in needs the page `/connect` of the web app, which is not built yet.** Until then, use a token.
-
 Turning a report into a test, several sign-ins at once, and publishing to npm, which also needs the license texts of the code that is bundled.
