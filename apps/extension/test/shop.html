@@ -78,6 +78,9 @@
   <!-- Handles each key itself, as rich text editors do, so there is no `input` event. -->
   <div id="notes" role="textbox" aria-label="Notes" contenteditable></div>
   <label>Digits <input id="digits" /></label>
+  <label>Tags <input id="tags" /></label>
+  <!-- Broken: it takes the text over and never shows it. -->
+  <div id="stuck" role="textbox" aria-label="Stuck" contenteditable></div>
   <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
@@ -153,6 +156,19 @@
     notes.addEventListener("paste", (event) => {
       event.preventDefault();
       setNotes(notes.textContent + event.clipboardData.getData("text/plain"));
+    });
+    // A comma ends a tag, and the field is empty before the page says or sends anything.
+    const tags = document.querySelector("#tags");
+    tags.addEventListener("keydown", (event) => {
+      if (event.key !== ",") return;
+      event.preventDefault();
+      const tag = tags.value;
+      tags.value = "";
+      console.error(`tag: ${tag}`);
+      setTimeout(() => console.error(`saved: ${tag}`), 300);
+    });
+    document.querySelector("#stuck").addEventListener("beforeinput", (event) => {
+      event.preventDefault();
     });
     document.querySelector("#digits").addEventListener("keydown", (event) => {
       if (/^[a-z]$/.test(event.key)) event.preventDefault();

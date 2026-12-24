@@ -47,6 +47,18 @@ export function isEditable(element: Element): element is HTMLElement {
   return element instanceof HTMLElement && (element.isContentEditable || !!editContextOf(element));
 }
 
+/** The whole editor. A cut or a paste happens on what is at the cursor, such as a link in it. */
+export function editorOf(element: Element): Element {
+  let editor = element;
+  while (
+    editor instanceof HTMLElement &&
+    editor.isContentEditable &&
+    editor.parentElement?.isContentEditable
+  )
+    editor = editor.parentElement;
+  return editor;
+}
+
 export const isUsable = (element: Element) => element.matches(USABLE);
 
 /** The page writes this too, so only what the standard knows goes into a report. */
@@ -132,7 +144,7 @@ const CHOICES =
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
 /** A text field with suggestions or a calendar, where arrows can move the choice and not the cursor. */
 const HAS_POPUP =
-  "[aria-autocomplete=list],[aria-autocomplete=both],[aria-activedescendant],[aria-expanded],[aria-controls],[aria-owns],[aria-haspopup]";
+  "[aria-autocomplete=list],[aria-autocomplete=both],[aria-activedescendant],[aria-expanded],[aria-controls],[aria-owns],[aria-haspopup]:not([aria-haspopup=false])";
 /**
  * Whether this key can only move the cursor in a text field. In a field of one line, up and down
  * have no line to go to, so there they pick a suggestion or change a number, also without a role.

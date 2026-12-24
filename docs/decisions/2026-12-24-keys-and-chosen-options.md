@@ -27,7 +27,7 @@ The server cannot see whether QA really revealed an option, so these rules live 
 - **No key while an input method composes a word,** such as for Japanese. There, arrows and Enter pick what is typed.
 - **A key together with Ctrl, Alt or the Command key has no name,** because plain Enter would be wrong for Ctrl+Enter.
 
-A page can build a dropdown from plain elements without any role, or from a menu, a tree or a table. The extension cannot tell those from ordinary buttons and rows, so the option appears as the name of a click. QA sees it on the check screen, like every other name.
+A page can build a dropdown from plain elements without any role, or from a menu, a tree or a table. The extension cannot tell those from ordinary buttons and rows, so the option appears as the name of a click. In a text with several lines, the arrows used in such a list have a name too. QA sees it on the check screen, like every other name.
 
 ## Why
 

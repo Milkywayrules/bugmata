@@ -162,9 +162,13 @@ test("hides what was typed, wherever the page shows it again", () => {
   expect(cleanText("you sent abc", typed).text).toBe("you sent [masked]");
   // Too short and too common to be worth hiding.
   expect(cleanText("Run test", typed).text).toBe("Run test");
-  // Only the last value of a field counts.
+  // A page can clear a field first and send its text later.
   typed.set(name, "Budi Santoso", false);
-  expect(cleanText("Siti Rahma", typed).text).toBe("Siti Rahma");
+  typed.set(name, "", false);
+  expect(cleanText("Siti Rahma, Budi Santoso", typed).text).toBe("[masked], [masked]");
+  // Each letter gives a new value, and only the whole ones are worth keeping.
+  for (const text of ["Semara", "Semaran", "Semarang", "Semaran"]) typed.set(name, text, false);
+  expect(cleanText("Semarang", typed).text).toBe("[masked]g");
 });
 
 test("counts what it hid", () => {

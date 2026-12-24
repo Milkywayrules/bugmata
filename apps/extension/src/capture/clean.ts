@@ -156,29 +156,49 @@ export function hideFields(name: string, values: string[]): { text: string; coun
   };
 }
 
+/** Short words are left out. Otherwise "test" in a field would hide half of the page. */
+function isWorth({ value, secret }: { value: string; secret: boolean }): boolean {
+  const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
+  return value.length >= least && value.length <= 5000;
+}
+
+/** Whether more than one letter of a text is gone, which typing and Backspace do not do. */
+function losesText(before: string, after: string): boolean {
+  const most = Math.min(before.length, after.length);
+  let same = 0;
+  while (same < most && before[same] === after[same]) same++;
+  let end = 0;
+  while (end < most - same && before.at(-1 - end) === after.at(-1 - end)) end++;
+  return before.length - same - end > 1;
+}
+
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
   #values = new Map<object, { value: string; secret: boolean }>();
+  /** What a field held before it was emptied or replaced. The page can still send or log that. */
+  #earlier = new Set<string>();
 
   set(field: object, value: string, secret: boolean): void {
+    const before = this.#values.get(field);
+    if (before && losesText(before.value, value.trim())) this.keep(before.value, before.secret);
     // The last value of each field is enough, and a page can have endless fields.
     this.#values.delete(field);
     this.#values.set(field, { value: value.trim(), secret });
     if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
   }
 
-  /** Short words are left out. Otherwise "test" in a field would hide half of the page. */
-  #worth(): string[] {
-    return [...this.#values.values()]
-      .filter(({ value, secret }) => {
-        const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
-        return value.length >= least && value.length <= 5000;
-      })
-      .map(({ value }) => value);
+  /** Hides a text that is in no field, or not anymore. */
+  keep(value: string, secret: boolean): void {
+    const text = value.trim();
+    if (!isWorth({ value: text, secret })) return;
+    this.#earlier.delete(text);
+    this.#earlier.add(text);
+    if (this.#earlier.size > 50) this.#earlier.delete(this.#earlier.values().next().value!);
   }
 
   hideIn(text: string): { text: string; count: number } {
-    return hideAll(text, this.#worth());
+    const values = [...this.#values.values()].filter(isWorth).map(({ value }) => value);
+    return hideAll(text, [...new Set([...values, ...this.#earlier])]);
   }
 }
 

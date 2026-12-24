@@ -8,6 +8,7 @@ import {
   activeOption,
   describeElement,
   dropdownOf,
+  editorOf,
   fieldBehind,
   fieldValue,
   hidesChoice,
@@ -33,6 +34,8 @@ const SCROLL_PAUSE = 1000;
 const BY_HAND = 1000;
 /** An editor that handles a key itself has drawn the change by then. */
 const EDITOR_DRAWS = 50;
+/** Until then an editor may still draw the text, and the page can already log it. */
+const EDITOR_SETTLES = 2000;
 /** The report takes no longer option. */
 const MOST_CHOSEN = 200;
 
@@ -59,6 +62,9 @@ function isInside(element: Element, { clientX, clientY }: MouseEvent): boolean {
 function isEdit(event: Event): boolean {
   if (event instanceof KeyboardEvent) return isTextKey(event) || isEditShortcut(event);
   if (event.type === "cut") return true;
+  // Enter has a step of its own, and a format such as bold is no text.
+  if (event instanceof InputEvent)
+    return /^(?:insert(?!Paragraph|LineBreak)|delete|history)/.test(event.inputType);
   // An image can be a file to upload.
   return (
     event.type === "paste" &&
@@ -303,6 +309,7 @@ export function watchTab(onEnd: () => void): void {
   let edit:
     | {
         element: HTMLElement;
+        at: number;
         before: string;
         /** Those that change the text, whoever carries them out. */
         events: Event[];
@@ -310,8 +317,15 @@ export function watchTab(onEnd: () => void): void {
       }
     | undefined;
 
+  let edited: { element: HTMLElement; at: number } | undefined;
+
   function onEdit(event: Event): void {
-    const element = usedElement(event);
+    const used = usedElement(event);
+    const element = used && editorOf(used);
+    if (event.type === "paste" && element && isEditable(element)) {
+      const text = (event as ClipboardEvent).clipboardData?.getData("text/plain");
+      if (text) typed.keep(text, isSecretField(element));
+    }
     if (edit && edit.element === element && event.type !== "keydown") {
       if (isEdit(event)) edit.events.push(event);
       return;
@@ -324,8 +338,11 @@ export function watchTab(onEnd: () => void): void {
       return;
     // So have Tab and others, and arrows can move a hidden choice.
     if (event instanceof KeyboardEvent && !isTextKey(event) && !mayEdit(event)) return;
+    const at = Date.now();
+    edited = { element, at };
     edit = {
       element,
+      at,
       before: fieldValue(element),
       events: isEdit(event) ? [event] : [],
       timer: setTimeout(finishEdit, EDITOR_DRAWS),
@@ -334,19 +351,26 @@ export function watchTab(onEnd: () => void): void {
 
   function finishEdit(): void {
     if (!edit) return;
-    const { element, before, events, timer: waits } = edit;
+    const { element, at, before, events, timer: waits } = edit;
     clearTimeout(waits);
     edit = undefined;
     // Some editors keep their text elsewhere, so a change that they took over counts too.
     // An `<input>` keeps its own, and there the page may only have refused a key.
     const isHandled =
       !(element instanceof HTMLInputElement) && events.some((event) => event.defaultPrevented);
-    if (isHandled || fieldValue(element) !== before) onText(element);
+    try {
+      if (isHandled || fieldValue(element) !== before) onText(element, at);
+    } catch (error) {
+      console.debug("usetarsee missed something:", error);
+    }
   }
 
-  function onText(element: HTMLElement): void {
+  const remember = (element: Element) =>
     typed.set(element, fieldValue(element), isSecretField(element));
-    onTyping(element);
+
+  function onText(element: HTMLElement, at?: number): void {
+    remember(element);
+    onTyping(element, at);
   }
 
   function onInput(event: Event): void {
@@ -360,8 +384,7 @@ export function watchTab(onEnd: () => void): void {
     onText(element);
   }
 
-  function onTyping(element: Element): void {
-    const now = Date.now();
+  function onTyping(element: Element, now = Date.now()): void {
     if (last?.element === element && last.step.action === "type") {
       const { keystrokes } = last.step;
       update({ until_ms: now, ...(keystrokes && { keystrokes: keystrokes + 1 }) });
@@ -556,7 +579,7 @@ export function watchTab(onEnd: () => void): void {
     }
     if (!isWell(message)) return;
     // The page may name the new text before we looked at it.
-    if (edit) typed.set(edit.element, fieldValue(edit.element), isSecretField(edit.element));
+    if (edited && now - edited.at < EDITOR_SETTLES) remember(edited.element);
     if (message.type === "moved") return onMoved(now, message.replaced);
     if (message.type === "log") return onLog(message, now);
     if (message.type === "request") {

@@ -759,7 +759,51 @@ test("records typing in an editor that handles the keys itself", async ({ shop }
     "End",
   ]);
   expect(logs).toMatchObject([{ text: "draft: [masked]" }]);
+  // What a key caused never comes before it.
+  const deleted = steps.filter(({ action }) => action === "type")[1]!;
+  expect(deleted.t_ms).toBeLessThanOrEqual(logs[0]!.t_ms);
   expect(all).not.toContain("Rina");
+});
+
+test("hides a text that is gone from its field, and names the editor", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await record(shop);
+  await shop.getByLabel("Tags").focus();
+  const saved = shop.waitForEvent("console", (message) => message.text().startsWith("saved"));
+  await shop.keyboard.type("Rina Putri,");
+  await saved;
+  await shop.getByLabel("Stuck").focus();
+  await shop.keyboard.type("abc");
+  await shop.keyboard.press("ControlOrMeta+b");
+  // Cut and paste happen on the link, and the editor is around it.
+  const notes = shop.getByLabel("Notes");
+  await notes.evaluate((editor) => {
+    editor.innerHTML = 'hi <a href="#">Budi</a> yo';
+    editor.addEventListener("cut", (event) => {
+      event.preventDefault();
+      getSelection()!.deleteFromDocument();
+    });
+  });
+  await notes.focus();
+  await notes.evaluate((editor) => {
+    const text = editor.querySelector("a")!.firstChild!;
+    getSelection()!.setBaseAndExtent(text, 1, text, 3);
+  });
+  await shop.keyboard.press("ControlOrMeta+x");
+  await shop.waitForTimeout(100);
+  await shop.keyboard.press("Backspace");
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, logs, all } = await arrived(check);
+  expect(
+    steps
+      .filter(({ action }) => action === "type")
+      .map(({ name, keystrokes }) => `${name} ${keystrokes}`),
+  ).toEqual(["Tags 11", "Stuck 3", "Notes 2"]);
+  expect(logs.map(({ text }) => text).slice(0, 2)).toEqual(["tag: [masked]", "saved: [masked]"]);
+  expect(all).not.toMatch(/Rina|Budi|"Bi"/);
 });
 
 const many = (count: number, make: (at: number) => string) =>

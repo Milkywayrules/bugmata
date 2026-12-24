@@ -58,5 +58,13 @@ test("knows the keys that change a text", () => {
     const chosen = (is: typeof mayEdit) => shortcuts.filter((key) => is(event(key, held)));
     expect(chosen(mayEdit)).toEqual(["s", "v", "x", "Z", "Backspace"]);
     expect(chosen(isEditShortcut)).toEqual(["v", "x", "Z"]);
+    // Some editors strike text through with Ctrl+Shift+X.
+    const withShift = shortcuts.filter((key) =>
+      isEditShortcut(event(key, { ...held, shiftKey: true })),
+    );
+    expect(withShift).toEqual(["Z"]);
   }
+  // Alt types a sign on a Mac and is a shortcut elsewhere, so only the text can tell.
+  expect(isTextKey(event("ß", { altKey: true }))).toBe(false);
+  expect(mayEdit(event("ß", { altKey: true }))).toBe(true);
 });

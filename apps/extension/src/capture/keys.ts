@@ -15,17 +15,22 @@ export function nameOfKey(event: Press): Step["key"] {
   return event.key as Step["key"];
 }
 
-/** Whether a key changes the text of a field, unless Ctrl or Command makes it a shortcut. */
-export const isTextKey = ({ key, ctrlKey, metaKey }: Press): boolean =>
-  !ctrlKey && !metaKey && ([...key].length === 1 || key === "Backspace" || key === "Delete");
+/** Whether a key changes the text of a field, unless another key makes it a shortcut. */
+export const isTextKey = ({ key, ctrlKey, altKey, metaKey }: Press): boolean =>
+  !ctrlKey &&
+  !altKey &&
+  !metaKey &&
+  ([...key].length === 1 || key === "Backspace" || key === "Delete");
 
-/** A shortcut such as those for undo and paste. Those for select all and copy change nothing. */
-export const mayEdit = ({ key, ctrlKey, metaKey }: Press): boolean =>
-  (ctrlKey || metaKey) && /^(?:.|Backspace|Delete)$/u.test(key) && !/^[ac]$/i.test(key);
+/** Undo, paste, or a sign typed with Alt. Select all and copy change nothing. */
+export const mayEdit = ({ key, ctrlKey, altKey, metaKey }: Press): boolean =>
+  (ctrlKey || altKey || metaKey) && /^(?:.|Backspace|Delete)$/u.test(key) && !/^[ac]$/i.test(key);
 
-/** Undo, redo, cut and paste, which are never anything else in an editor. */
+/** Undo, redo, cut and paste. With Shift, some editors use the others for a format. */
 export const isEditShortcut = (press: Press): boolean =>
-  mayEdit(press) && /^[xvyz]$/i.test(press.key);
+  (press.ctrlKey || press.metaKey) &&
+  !press.altKey &&
+  (press.shiftKey ? /^z$/i : /^[xvyz]$/i).test(press.key);
 
 /** In a control with a hidden choice, the other keys can move it. */
 export const leavesValue = (key: Step["key"]): boolean =>
