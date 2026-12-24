@@ -205,12 +205,21 @@ export const listShots = async (draftId: string) =>
     )) ?? []
   ).toSorted((a, b) => a.taken_ms - b.taken_ms);
 
-const chunkKey = (id: string, at: number) => `${id}/chunk/${String(at).padStart(6, "0")}`;
-/** The video arrives in pieces, so that a crash costs one second and not all of it. */
-export const saveVideoChunk = (id: string, at: number, chunk: Blob) =>
-  put("video", chunkKey(id, at), chunk);
-export const readVideoChunks = async (id: string) =>
-  (await run<Blob[]>("video", "readonly", (tx) =>
+/**
+ * The video arrives in pieces, so that a crash costs a moment and not all of it.
+ * Pieces with the same `from` belong together. The video is black between two parts.
+ */
+export interface VideoPiece {
+  /** When its part began and until when it goes, in milliseconds since the video began. */
+  from: number;
+  to: number;
+  data: Blob;
+}
+const pieceKey = (id: string, at: number) => `${id}/chunk/${String(at).padStart(6, "0")}`;
+export const saveVideoPiece = (id: string, at: number, piece: VideoPiece) =>
+  put("video", pieceKey(id, at), piece);
+export const readVideoPieces = async (id: string) =>
+  (await run<VideoPiece[]>("video", "readonly", (tx) =>
     tx.objectStore("video").getAll(under(`${id}/chunk/`)),
   )) ?? [];
 export const readVideo = (id: string) => get<Blob>("video", `${id}/whole`);

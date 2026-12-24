@@ -22,7 +22,7 @@ import {
   saveFiles,
   type Shot,
 } from "./store.ts";
-import { rewrite } from "./video-file.ts";
+import { withoutSound } from "./video-file.ts";
 
 export type Words = Draft["words"];
 
@@ -123,7 +123,7 @@ async function seal(draft: Draft, connection: Connection): Promise<Draft> {
   const recorded = draft.video && !draft.out.video ? await readVideo(draft.id) : undefined;
   if (draft.video && recorded) {
     const { sound } = draft.out;
-    const video = sound ? (await rewrite(recorded, { sound: false })).video : recorded;
+    const video = sound ? await withoutSound(recorded) : recorded;
     const { startedAt, surface, microphone, page_sound, duration_ms, media_type } = draft.video;
     const began = startedAt - Date.parse(draft.capture.captured_at);
     files.push(video);

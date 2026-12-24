@@ -49,7 +49,7 @@ export function VideoPage() {
   useEffect(() => {
     const listen = (message: Broadcast, _: unknown, reply: (answer: unknown) => void) => {
       const video = recording.current;
-      if (message.type === "changed" && message.live) video?.setPaused(message.live.paused);
+      if (message.type === "changed" && message.live) video?.look();
       if (message.type !== "finished" || !video) return undefined;
       // Tells the background that this page goes on by itself.
       reply(true);
@@ -98,7 +98,7 @@ export function VideoPage() {
       isLive = true;
       const { id } = started.live;
       liveId.current = id;
-      const video = recordVideo(id, picture, spoken, (why) => {
+      const video = recordVideo(id, tabId, picture, spoken, (why) => {
         setOver(why);
         setState("video_over");
       });

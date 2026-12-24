@@ -14,6 +14,7 @@ import {
   pressInPopup,
 } from "./firefox.ts";
 import { download, readReport, SECRETS } from "./reports.ts";
+import { colorsOf, inShort } from "./video.ts";
 
 // One browser for all of these, because a start takes a while.
 test.describe.configure({ mode: "serial" });
@@ -146,6 +147,37 @@ test("records a video, and warns that it shows the whole screen", async () => {
   expect(video).toMatchObject({ state: "ready" });
   expect(video.duration_ms).toBeGreaterThan(1500);
   expect((await download(video)).includes("V_VP")).toBe(true);
+});
+
+test("a video never shows a site that QA did not allow", async () => {
+  await openShop();
+  // The earlier tests left more tabs with this page.
+  const shop = await driver.getWindowHandle();
+  await openPopup(driver);
+  await pressInPopup(driver, "Add video");
+  await pressInPopup(driver, "Record");
+  await goToTab(driver, "/video.html");
+  await driver.findElement(button("Choose the window")).click();
+  await find(driver, button("Stop and check"));
+  await driver.switchTo().window(shop);
+  await expectBadge("REC");
+  await driver.sleep(1500);
+  await driver.get(`http://other.localhost:${PORTS.extensionTest}/red`);
+  await expectBadge("II");
+  await driver.sleep(1000);
+  // Slow to paint, so the other site stays in view for a while.
+  await driver.get(`http://localhost:${PORTS.extensionTest}/slow`);
+  await driver.sleep(2500);
+  await driver.get(`http://other.localhost:${PORTS.extensionTest}/red`);
+  await driver.sleep(300);
+  await openPopup(driver);
+  await stop();
+  const video = await find(driver, By.css("video"));
+  await driver.wait(() => driver.executeScript("return arguments[0].duration > 4", video), 5000);
+  const colors = await driver.executeScript<string[]>(`return (${colorsOf})(arguments[0])`, video);
+  expect(inShort(colors)).toEqual(["light", "black", "light", "black"]);
+  await driver.close();
+  await goToTab(driver, "/options.html");
 });
 
 test("shows the shortcuts, and opens the place to change them", async () => {

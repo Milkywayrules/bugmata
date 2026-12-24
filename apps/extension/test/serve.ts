@@ -89,6 +89,27 @@ const page = Bun.serve({
     }
     if (pathname === "/shop") return new Response(Bun.file(`${import.meta.dir}/shop.html`));
     if (pathname === "/shop/pay") return new Response("No", { status: 500 });
+    // Easy to find in a video. With an address behind the `?`, it soon goes there.
+    if (pathname === "/red") {
+      const next = search
+        ? `<script>setTimeout(() => location.replace(decodeURIComponent(location.search.slice(1))), 150)</script>`
+        : "";
+      return new Response(
+        `<!doctype html><title>Red</title><body style="background:#f00">${next}`,
+        { headers: { "content-type": "text/html" } },
+      );
+    }
+    // The browser keeps showing the page before this one until the style is there.
+    if (pathname === "/slow") {
+      return new Response(
+        '<!doctype html><title>Slow</title><link rel="stylesheet" href="/slow.css"><p>Here at last',
+        { headers: { "content-type": "text/html" } },
+      );
+    }
+    if (pathname === "/slow.css") {
+      await Bun.sleep(1200);
+      return new Response("body{background:#fff}", { headers: { "content-type": "text/css" } });
+    }
     if (pathname === "/frame") {
       return new Response("<!doctype html><title>Frame</title>Card form of another site", {
         headers: { "content-type": "text/html" },

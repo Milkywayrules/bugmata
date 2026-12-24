@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { checkPage, expectAccessible, openPopup, server, test } from "./chrome.ts";
 import { download, read, readReport, SECRETS } from "./reports.ts";
+import { colorsOf, inShort } from "./video.ts";
 
 async function makeTheBugHappen(shop: Page) {
   await shop.getByLabel("Email").fill("qa.person@example.test");
@@ -84,6 +85,46 @@ const lightAt = (player: Locator, seconds: number) =>
     context.drawImage(video, 0, 0, 1, 1);
     return context.getImageData(0, 0, 1, 1).data[0]!;
   }, seconds);
+
+test("a video never shows a site that QA did not allow", async ({ context, shop }) => {
+  const popup = await openPopup(shop);
+  await popup.press("Add video");
+  await popup.press("Record");
+  const find = () => context.pages().find((page) => page.url().includes("video.html"));
+  await expect.poll(find).toBeTruthy();
+  const video = find()!;
+  await video.getByRole("button", { name: "Choose the tab" }).click();
+  await expect.poll(() => badge(shop)).toBe("REC");
+  const elsewhere = `http://${server.replace("localhost", "127.0.0.1")}/red`;
+  const here = `http://${server}`;
+  await shop.waitForTimeout(1000);
+  await shop.goto(elsewhere);
+  await shop.waitForTimeout(1000);
+  // Slow to paint, so the other site stays in view for a while.
+  await shop.goto(`${here}/slow`);
+  await expect(shop.getByText("Here at last")).toBeVisible();
+  await shop.waitForTimeout(2000);
+  // Back again before anyone can react.
+  await shop.goto(`${elsewhere}?${encodeURIComponent(`${here}/shop`)}`);
+  await shop.waitForURL(`${here}/shop`);
+  await shop.waitForTimeout(2500);
+  await shop.goto(elsewhere);
+  await shop.waitForTimeout(300);
+  await video.getByRole("button", { name: "Stop and check" }).click();
+  const check = await checkPage(context);
+  const player = check.locator("video");
+  await expect
+    .poll(() => player.evaluate((one: HTMLVideoElement) => one.error?.message ?? one.duration))
+    .toBeGreaterThan(6);
+  expect(inShort(await player.evaluate(colorsOf))).toEqual([
+    "light",
+    "black",
+    "light",
+    "black",
+    "light",
+    "black",
+  ]);
+});
 
 test("records a bug, shows everything and sends it", async ({ shop }) => {
   await record(shop);

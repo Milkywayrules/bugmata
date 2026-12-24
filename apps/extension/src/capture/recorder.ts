@@ -32,7 +32,7 @@ import {
   listShots,
   readEntries,
   readLive,
-  readVideoChunks,
+  readVideoPieces,
   saveDraft,
   saveEntries,
   saveIntent,
@@ -505,9 +505,8 @@ export async function recover(): Promise<void> {
   if (!live) return showState(undefined);
   const last = (await readEntries(live.id)).at(-1);
   const shot = (await listShots(live.id)).at(-1);
-  // Each piece of a video holds one second.
-  const seconds = (await readVideoChunks(live.id)).length;
-  const video = live.videoInfo ? clockOf(live, live.videoInfo.startedAt) + seconds * 1000 : 0;
+  const until = (await readVideoPieces(live.id)).at(-1)?.to ?? 0;
+  const video = live.videoInfo ? clockOf(live, live.videoInfo.startedAt) + until : 0;
   const at = Math.max(last ? timeOf(last) : 0, shot?.taken_ms ?? 0, video);
   await unwatchSites();
   await makeDraft(live.id, live.startedAt + at);
