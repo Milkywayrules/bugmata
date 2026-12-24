@@ -148,6 +148,20 @@ test("records a video, and warns that it shows the whole screen", async () => {
   expect((await download(video)).includes("V_VP")).toBe(true);
 });
 
+test("shows the shortcuts, and opens the place to change them", async () => {
+  await goToTab(driver, "/options.html");
+  const keys = await driver.findElements(By.css("kbd"));
+  const shown = await Promise.all(keys.map((key) => key.getText()));
+  expect(shown.join(" ")).toBe("Alt Shift U Alt Shift K Alt Shift S");
+  const before = await driver.getAllWindowHandles();
+  await driver.findElement(button("Change shortcuts")).click();
+  await driver.wait(
+    async () => (await driver.getAllWindowHandles()).length > before.length,
+    5000,
+    "the page with the shortcuts did not open",
+  );
+});
+
 test("disconnects", async () => {
   await goToTab(driver, "/options.html");
   await driver.findElement(button("Disconnect")).click();

@@ -40,6 +40,34 @@ test("sees that the button is on the toolbar", async ({ settings }) => {
   await expectAccessible(settings);
 });
 
+test("shows the shortcuts that the browser gave us", async ({ context, settings }) => {
+  await connect(settings, "Allow");
+  const row = (label: string) => settings.locator("dl > div", { hasText: label });
+  await expect(row("Open usetarsee").locator("kbd")).toHaveText(["Alt", "Shift", "U"]);
+  await expect(row("Start or stop recording").locator("kbd")).toHaveText(["Alt", "Shift", "K"]);
+  await expect(row("Take a screenshot").locator("kbd")).toHaveText(["Alt", "Shift", "S"]);
+  await expect(settings.getByText("did not give us every shortcut")).toBeHidden();
+
+  const opened = context.waitForEvent("page");
+  await settings.getByRole("button", { name: "Change shortcuts" }).click();
+  await expect(await opened).toHaveURL("chrome://extensions/shortcuts");
+
+  // A test cannot change them there, so this answers as if it did: one gone, one as on a Mac.
+  await settings.evaluate(() => {
+    const { chrome } = globalThis as unknown as { chrome: { commands: object } };
+    const all = [
+      { name: "_execute_action", shortcut: "⌥⇧U" },
+      { name: "record", shortcut: "" },
+    ];
+    Object.assign(chrome.commands, { getAll: () => Promise.resolve(all) });
+    window.dispatchEvent(new Event("focus"));
+  });
+  await expect(row("Open usetarsee").locator("kbd")).toHaveText(["⌥", "⇧", "U"]);
+  await expect(row("Start or stop recording")).toContainText("Not set");
+  await expect(settings.getByText("did not give us every shortcut")).toBeVisible();
+  await expectAccessible(settings);
+});
+
 test("explains a refusal and a wrong address", async ({ settings }) => {
   await connect(settings, "Don't allow");
   await expect(settings.getByText("You chose not to connect.")).toBeVisible();
