@@ -31,7 +31,7 @@ const USER_IN_ADDRESS =
   /\b([a-z][a-z\d+.-]{1,20}:\/\/)(?:[^\s/@:]{0,200}:[^\s"<>]{1,500}|[^\s/@"'<>]{1,500})@/gi;
 /** `["authorization", "Token x"]`, which is how code lists headers. */
 const HEADER_PAIR =
-  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|api-key|x-(?:[\w-]{0,30}-)?(?:key|token|secret))\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
+  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|api-key|x[\w-]{0,30}(?:(?:-|api|access|auth|private|secret)key|token|secret))\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
 /** `"token": {` and `"passwords": [`. */
 const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
@@ -57,7 +57,9 @@ const ADDRESS_AND_REST = new RegExp(
 /** A value there. The brackets and quotes at its end stay. */
 const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]*[^&#)\]}'",;:.]/g;
 /** `/orders?q=x`, without a site in front. */
-const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
+const SHORT_ADDRESS =
+  // oxlint-disable-next-line no-control-regex -- our own mark, see cleanText
+  /(?<=^|[\s"'`(=])(\/[^\s"`<>?\u0000]{0,1000}\?[^\s"'`<>)\u0000]+)([^\s"<>`\u0000]{0,5000})/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -312,13 +314,14 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
         : rest;
     return start.replace(VALUE_BEHIND, hideValue);
   };
+  const keepBoth = (_: string, found: string, rest: string) => {
+    const end = endOfAddress(found);
+    return keep(found.slice(0, end)) + cleanRest(found, end, rest);
+  };
   const without = text
     .replaceAll("\u0000", "\ufffd")
-    .replace(ADDRESS_AND_REST, (_, found: string, rest: string) => {
-      const end = endOfAddress(found);
-      return keep(found.slice(0, end)) + cleanRest(found, end, rest);
-    })
-    .replace(SHORT_ADDRESS, keep);
+    .replace(ADDRESS_AND_REST, keepBoth)
+    .replace(SHORT_ADDRESS, keepBoth);
   const words = cleanWords(without);
   const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };
   return {

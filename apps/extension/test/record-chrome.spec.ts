@@ -6,7 +6,8 @@ async function makeTheBugHappen(shop: Page) {
   await shop.getByLabel("Email").fill("qa.person@example.test");
   await shop.getByLabel("Password").fill("hunter2hunter2");
   await shop.getByLabel("Country").focus();
-  await shop.keyboard.press("ArrowDown");
+  // Three changes are one step, because their number says which one it is.
+  for (const key of ["ArrowDown", "ArrowUp", "ArrowDown"]) await shop.keyboard.press(key);
   await shop.getByLabel("I agree").check();
   await shop.getByRole("button", { name: "Open Priya Raman" }).click();
   await shop.getByRole("button", { name: "Pay" }).click();
@@ -416,7 +417,7 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
   await expect(list).not.toContainText(/Lima|Cusco|Oslo|Pressed/);
-  await expect(list.getByRole("listitem").filter({ hasText: "Place: [masked]" })).toHaveCount(2);
+  await expect(list.getByRole("listitem").filter({ hasText: "Town [masked]" })).toHaveCount(2);
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 

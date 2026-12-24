@@ -106,6 +106,10 @@ export function valuesIn(element: Element): string[] {
       values.push(field.textContent ?? "");
       // Two lines of a text have a space between them in a name.
       if (field instanceof HTMLElement) values.push(field.innerText);
+      // A name leaves some parts out, such as an arrow that screen readers skip.
+      const texts = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+      for (let count = 0; count < 100 && texts.nextNode(); count++)
+        values.push(texts.currentNode.nodeValue ?? "");
     }
   }
   return values.map(words).filter(Boolean);

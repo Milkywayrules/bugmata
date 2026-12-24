@@ -34,8 +34,15 @@
   <div role="gridcell" id="notify" aria-labelledby="notify email2">
     Notify <input name="days" value="cell-7" /> days
   </div>
-  <button id="place" role="combobox" type="button" aria-controls="places" aria-label="Place: Lima">
-    Lima
+  <span id="town">Town</span>
+  <button
+    id="place"
+    aria-labelledby="town place"
+    aria-haspopup="listbox"
+    type="button"
+    aria-controls="places"
+  >
+    Lima <span aria-hidden="true">▼</span>
   </button>
   <div role="listbox" id="places">
     <div role="option">Oslo</div>

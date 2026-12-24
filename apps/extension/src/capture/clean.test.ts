@@ -57,6 +57,13 @@ test.each([
     "['https://x.example/a','https://x.example/b']",
   ],
   ['["x-monkey","banana"] ["x-secret","b1"]', '["x-monkey","banana"] ["x-secret","[masked]"]'],
+  [
+    "GET /c?select=id,orders(id),notes(text)&phone=eq.0812 404",
+    "GET /c?select=[masked][masked])&phone=[masked] 404",
+  ],
+  ["/c?id=in.(1,2)&email=eq.jane", "/c?id=[masked])&email=[masked]"],
+  ["/men's-shoes?phone=0812", "/men's-shoes?phone=[masked]"],
+  ['["x-apikey","shop-live-1"]', '["x-apikey","[masked]"]'],
   ["passcode: hunter2", "passcode: [masked]"],
   ["pass=hunter2 db_pass: x1", "pass=[masked] db_pass: [masked]"],
   ["postgres://user:hunter2@db/x", "postgres://[masked]@db/x"],

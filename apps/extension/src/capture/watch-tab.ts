@@ -218,19 +218,30 @@ export function watchTab(onEnd: () => void): void {
   function onTyping(element: Element): void {
     const now = Date.now();
     if (last?.element === element && last.step.action === "type") {
-      update({ until_ms: now, keystrokes: (last.step.keystrokes ?? 0) + 1 });
+      const { keystrokes } = last.step;
+      update({ until_ms: now, ...(keystrokes && { keystrokes: keystrokes + 1 }) });
       return;
     }
     const hidden = { ...none(), inputs: 1 };
     step(
       element,
-      { action: "type", t_ms: now, until_ms: now, value: MASKED, keystrokes: 1 },
+      {
+        action: "type",
+        t_ms: now,
+        until_ms: now,
+        value: MASKED,
+        // On a slider, the number of changes says how far it moved.
+        ...(!hidesChoice(element) && { keystrokes: 1 }),
+      },
       hidden,
     );
   }
 
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
+    // Some lists show a checkbox in each option.
+    const option = element instanceof Element && element.closest("[role=option]");
+    if (option) return onChoice(option);
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
@@ -240,6 +251,9 @@ export function watchTab(onEnd: () => void): void {
             ? { action: "upload" }
             : undefined;
     if (!fields) return;
+    // A closed dropdown changes with every arrow press, and their number gives the choice away.
+    if (fields.value && last?.element === element && last?.step.action === "select")
+      return update({ until_ms: Date.now() });
     // The click that did it says the same, so this takes its place.
     if (last?.element === element && last?.step.action === "click") {
       if (fields.value) last.hidden.inputs += 1;
@@ -273,8 +287,10 @@ export function watchTab(onEnd: () => void): void {
         enterIn = element;
       }
     } else if (hidesChoice(element) && event.key !== "Escape") {
-      // The number of presses gives the choice away, and the choice is a step of its own.
-      return;
+      // The number of presses gives the choice away. The browser's own controls also
+      // report the choice, and for the others one step says that keys were used.
+      if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
+      if (last?.element === element && last.step.action === "key") return;
     } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
       // A click follows.
       return;
