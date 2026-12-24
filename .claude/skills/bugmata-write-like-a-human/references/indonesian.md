@@ -36,6 +36,26 @@ Use Indonesian where people do: coba, cek, jalan (it works), kirim, simpan, baya
 
 In the app, use the word that Indonesian apps already show, such as "Pembayaran berhasil" and not "Terbayar".
 
+## Let it sound spoken
+
+This is for posts, videos and jokes. App text keeps the neutral register from the table above.
+
+Perfect written grammar in every line is what gives a joke away. In talk, the feeling sits in small words and in the order of the sentence.
+
+| Word | What it adds | Example |
+| --- | --- | --- |
+| sih | doubt, or a small complaint | Katanya sih udah fix. |
+| kok | surprise, or calmly saying the opposite | Kok error lagi? Di laptopku jalan kok. |
+| lah, loh | caught by surprise | Loh, iya. Nanya terus dia. |
+| kan | you know this already | Kan udah aku bilang. |
+| dong, deh | pushing, or giving in | Cek dulu dong. Ya udah deh. |
+| mah | brushing it off | Itu mah alasan doang. |
+
+- **Put the news first and the person last:** "Nanya terus dia" and not "Dia bertanya terus".
+- **Repeat for effect:** nggak dibales-bales, dari tadi muter-muter doang.
+- **Leave out the subject** when everybody knows who it is.
+- **One small word in a sentence is usually enough.** Three of them sound like an advert that wants to be young.
+
 ## Patterns to remove
 
 - **Mirrored English idioms:** "kata terakhir di tangan manusia" (the last word), "di penghujung hari" (at the end of the day), "membawa ke level berikutnya".
@@ -53,10 +73,11 @@ The first rows come from our own first drafts. Add every correction from the own
 | Before | After | Why |
 | --- | --- | --- |
 | Beres! Udah jalan. | Udah aku fix, coba lagi ya. | This is what people type in chat |
-| Kata terakhir tetap di tangan manusia. | Yang nge-close tetap orang. | English idiom |
+| Kata terakhir tetap di tangan manusia. Later: Yang nge-close tetap orang. | Katanya sih udah fix. | The first is an English idiom, and the second is a slogan that nobody would say. So we dropped the idea and took a sentence that people already say at work |
 | Akar masalahnya ketemu! | Ketemu root cause-nya! | People keep the English term |
 | Tes hijau belum tentu bug-nya hilang. | Test-nya ijo semua, soalnya test-nya yang diganti. | Lesson replaced by the situation |
 | Baru fix | Beneran fix | "Baru" also reads as "just now" |
+| Pesanku belum mendapat jawaban. | Udah nanya dari tadi, nggak dibales-bales. | This is how people complain |
 | siapa yang berhak bilang bug udah beres? | siapa yang boleh nge-close tiket: dev atau QA? | A question that people can answer |
 
 ## Where this comes from

@@ -25,6 +25,7 @@ What this repository does hold are the parts that a plugin cannot provide: the a
 | Skill | Use it for |
 | --- | --- |
 | [bugmata-align](../.claude/skills/bugmata-align/SKILL.md) | Bringing everything in line after a change. The owner writes one line, such as "align: we keep reports for 90 days" |
+| [bugmata-test-content](../.claude/skills/bugmata-test-content/SKILL.md) | Trying two or three versions of a post, video or text, and reading the result honestly |
 | [bugmata-write-like-a-human](../.claude/skills/bugmata-write-like-a-human/SKILL.md) | Every text that people read, in English and Indonesian |
 
 ## Writing our own
