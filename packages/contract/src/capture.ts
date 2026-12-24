@@ -111,6 +111,11 @@ const HAS_CHOICE: ReadonlySet<string | undefined> = new Set([
 function hideChoice(step: Step): Step {
   const { key, keystrokes: _count, ...rest } = step;
   if (step.action === "select") return rest;
+  // The extension also leaves out the number of presses where even that is a secret.
+  if (step.action === "type" && (HAS_CHOICE.has(step.role) || !step.keystrokes)) {
+    const { left_empty: _empty, ...typed } = step;
+    return typed;
+  }
   if (step.action !== "key" || !HAS_CHOICE.has(step.role)) return step;
   return key === undefined || MOVES_CHOICE.has(key) ? rest : { ...rest, key };
 }
@@ -150,6 +155,12 @@ export const stepSchema = z
       ),
     checked: z.boolean().optional().describe("State of a box or switch after a check step"),
     keystrokes: count.optional(),
+    left_empty: z
+      .literal(true)
+      .optional()
+      .describe(
+        "The person left the field empty at the end of this type step. Never there for a password, code or card field, or a control with a hidden choice, so a missing mark does not say that text was left",
+      ),
     url: address.optional().describe("Where a navigate step went, with masked parameters"),
   })
   .meta({ id: "Step" });
@@ -425,7 +436,7 @@ export const captureSchema = z
     if (capture.steps?.some((step) => step.name_removed && step.name !== undefined)) {
       refuse("steps", "A step cannot have a name that QA removed");
     }
-    for (const { action, chosen, key, value } of capture.steps ?? []) {
+    for (const { action, chosen, key, left_empty, value } of capture.steps ?? []) {
       if (chosen !== undefined && (action !== "select" || value !== undefined)) {
         refuse("steps", "Only a select step can have a chosen option, and then no masked value");
       }
@@ -433,6 +444,9 @@ export const captureSchema = z
         refuse("steps", "Send a masked value when there is no chosen option to show");
       }
       if (key !== undefined && action !== "key") refuse("steps", "Only a key step can have a key");
+      if (left_empty && action !== "type") {
+        refuse("steps", "Only a type step can leave a field empty");
+      }
     }
   })
   .overwrite((capture) => {

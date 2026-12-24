@@ -1157,6 +1157,13 @@
             "minimum": 0,
             "maximum": 1000000
           },
+          "left_empty": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "The person left the field empty at the end of this type step. Never there for a password, code or card field, or a control with a hidden choice, so a missing mark does not say that text was left"
+          },
           "url": {
             "type": "string",
             "maxLength": 40000,
