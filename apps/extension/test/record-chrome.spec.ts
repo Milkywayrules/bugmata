@@ -537,6 +537,78 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 
+test("names a key that types nothing, and no other", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await record(shop);
+  const keys = (...names: string[]) =>
+    names.reduce((before, name) => before.then(() => shop.keyboard.press(name)), Promise.resolve());
+  await shop.locator("h1").click();
+  await keys("PageDown", "q", "Control+Enter");
+  await shop.getByLabel("Email").focus();
+  await keys("a", "ArrowLeft", "b", "Backspace", "Escape", "Tab");
+  // This is the password now, where nothing may say how long it is.
+  await keys("h", "u", "ArrowLeft", "Escape", "Shift+Tab");
+  await shop.getByLabel("Password").evaluate((field) => field.setAttribute("type", "text"));
+  await shop.getByLabel("Password").focus();
+  await keys("n", "Escape");
+  await shop.getByLabel("Code").focus();
+  await keys("1", "2", "Escape");
+  await shop.locator("#day").focus();
+  await keys("ArrowDown", "Escape");
+  await shop.locator("#days").getByText("17").click();
+  // A calendar that no field points to, and one that is used with the keyboard.
+  await shop.locator(".calendar").getByText("18").click();
+  await shop.locator(".calendar").getByText("19").focus();
+  await keys("ArrowDown", "ArrowDown", "Escape", "Enter");
+  // A year is a choice too. Buttons that only stand near a calendar are not.
+  await shop.locator("#years").getByText("2027").click();
+  await shop.getByRole("button", { name: "Choose date" }).click();
+  await shop.getByRole("button", { name: "Next month" }).click();
+  await shop.locator("#nights").focus();
+  await keys("ArrowDown", "Tab");
+  await shop.locator("#show").click();
+  await shop.locator("#hidden-text").focus();
+  await keys("4", "7", "1", "1", "Escape");
+  await shop.locator("#year").focus();
+  await keys("1", "9", "8", "7");
+  await shop.getByRole("button", { name: "Refund 1" }).click();
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(all).not.toMatch(/March|Mar 17|"(?:2027|1[789])"/);
+  expect(
+    steps.map(({ action, name, key, keystrokes }) =>
+      [action, name, key, keystrokes].filter((each) => each !== undefined).join(" "),
+    ),
+  ).toEqual([
+    "click Checkout",
+    "key PageDown",
+    "key",
+    "key",
+    "type Email 3",
+    "key Email Escape",
+    "key Email Tab",
+    "type Password",
+    "type Code",
+    "key Day Escape",
+    "select Day",
+    "select",
+    "key Escape",
+    "select",
+    "select",
+    "click Choose date, selected date is [masked]",
+    "click Next month",
+    "select Nights",
+    "key Nights Tab",
+    "click Show it",
+    "type PIN of the door",
+    "type Year",
+    "click Refund 1",
+  ]);
+});
+
 test("stops even when the last screenshot cannot be saved", async ({ context, shop }) => {
   await record(shop);
   await shop.getByLabel("I agree").check();
