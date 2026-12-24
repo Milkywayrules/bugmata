@@ -38,8 +38,17 @@ const choose = async (driver: WebDriver, label: string, option: string) =>
 type WithWheel = Actions & {
   scroll(x: number, y: number, deltaX: number, deltaY: number, origin: WebElement): Actions;
 };
-const wheelDown = (driver: WebDriver, element: WebElement) =>
-  (driver.actions() as WithWheel).scroll(0, 0, 0, 5_000, element).perform();
+/** Chrome sometimes drops a turn of the wheel right after a page opens, so this tries again. */
+async function wheelDown(driver: WebDriver, element: WebElement) {
+  const place = () => driver.executeScript<number>("return arguments[0].scrollTop", element);
+  const start = await place();
+  for (let tries = 0; tries < 3; tries++) {
+    await (driver.actions() as WithWheel).scroll(0, 0, 0, 5_000, element).perform();
+    const moved = driver.wait(async () => (await place()) > start, 1_000);
+    if (await moved.catch(() => false)) return;
+  }
+  throw new Error("The list does not scroll");
+}
 
 export const reproductions: Record<string, Reproduction> = {
   "stale-search": {
