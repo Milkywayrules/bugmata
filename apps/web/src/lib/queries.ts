@@ -4,10 +4,14 @@ import {
   getHistory,
   getMe,
   getReport,
+  listMembers,
   listLogs,
   listNetwork,
   listReports,
   listSteps,
+  listTokens,
+  type Report,
+  type ReportStatus,
 } from "@usetarsee/contract/client";
 import {
   infiniteQueryOptions,
@@ -16,6 +20,7 @@ import {
   QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
+import { notFound } from "@tanstack/react-router";
 
 let sessionEnded = () => {};
 /** Says what to do when the server no longer knows who is asking. */
@@ -56,11 +61,11 @@ export const meQuery = queryOptions({
   staleTime: 60_000,
 });
 
-export const reportsQuery = (projectId: string) =>
+export const reportsQuery = (projectId: string, status?: ReportStatus) =>
   infiniteQueryOptions({
-    queryKey: ["reports", projectId],
+    queryKey: ["reports", projectId, status ?? "all"],
     queryFn: ({ pageParam, signal }) =>
-      listReports(projectId, { cursor: pageParam, limit: 50 }, { signal }),
+      listReports(projectId, { cursor: pageParam, limit: 50, status }, { signal }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next_cursor ?? undefined,
   });
@@ -69,6 +74,53 @@ export const reportQuery = (reportId: string) =>
   queryOptions({
     queryKey: ["report", reportId],
     queryFn: ({ signal }) => getReport(reportId, undefined, { signal }),
+  });
+
+/** Which of the first steps this person took in a project. */
+export const firstStepsQuery = (projectId: string, personId: string) =>
+  queryOptions({
+    queryKey: ["first-steps", projectId, personId],
+    queryFn: async ({ signal }) => {
+      const [{ reports }, { tokens }] = await Promise.all([
+        listReports(projectId, { limit: 100 }, { signal }),
+        listTokens(projectId, { signal }),
+      ]);
+      const report = reports.some(({ reporter }) => reporter === personId);
+      const isFor = (scope: "reports:create" | "reports:work") =>
+        tokens.some(({ scopes }) => scopes.includes(scope));
+      // Somebody who sent a report had the extension, also if they disconnected it since.
+      return { report, extension: report || isFor("reports:create"), ai: isFor("reports:work") };
+    },
+    // People come back from adding the extension within seconds, and want to see the tick.
+    staleTime: 0,
+  });
+
+/**
+ * Loads a report for its pages. The id comes from a link that anyone can write, and
+ * the text around a real id could end up in an address or a copied command.
+ */
+export async function openReport(client: QueryClient, reportId: string): Promise<Report> {
+  if (!/^[\w-]{1,64}$/.test(reportId)) throw notFound();
+  try {
+    return await client.fetchQuery(reportQuery(reportId));
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "not_found") throw notFound();
+    throw error;
+  }
+}
+
+/** The same report, with the lists of another capture in it. */
+export const captureQuery = (reportId: string, captureId: string) =>
+  queryOptions({
+    queryKey: ["report", reportId, "capture", captureId],
+    queryFn: ({ signal }) => getReport(reportId, { capture_id: captureId }, { signal }),
+  });
+
+export const membersQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: ["members", workspaceId],
+    queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
+    staleTime: 60_000,
   });
 
 export const historyQuery = (reportId: string) =>

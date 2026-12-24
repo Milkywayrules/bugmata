@@ -14,6 +14,7 @@ import {
   onChangeElsewhere,
   readConnection,
 } from "../../lib/connection.ts";
+import { NextSteps } from "./next-steps.tsx";
 
 export function ConnectionPage() {
   const [connection, setConnection] = useState<Connection | null>();
@@ -43,12 +44,20 @@ export function ConnectionPage() {
       className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6"
       aria-busy={connection === undefined}
     >
+      <p className="font-heading flex items-center gap-2 text-lg font-bold">
+        <img src="/icon-48.png" alt="" className="size-8" /> usetarsee
+      </p>
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
         {connection ? "This browser is connected" : "Connect this browser"}
       </h1>
       <output className="empty:hidden">{notice}</output>
       {connection === null && <ConnectForm onDone={change} />}
-      {connection && <Connected connection={connection} onDone={(text) => change(null, text)} />}
+      {connection && (
+        <>
+          <Connected connection={connection} onDone={(text) => change(null, text)} />
+          <NextSteps />
+        </>
+      )}
     </main>
   );
 }
@@ -73,7 +82,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
       onDone(
         connection,
         earlierStopped
-          ? "You can close this tab."
+          ? ""
           : "The earlier connection could not be stopped. Remove its token in the web app.",
       );
     } catch (error) {

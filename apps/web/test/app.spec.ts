@@ -1,41 +1,16 @@
 import { readFile } from "node:fs/promises";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
-import { clientOf, codeFor, expectAccessible, signIn } from "./person.ts";
-
-const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
-
-async function newReport(page: Page, title = "Total is wrong", more: object = {}) {
-  return api.createReport(
-    projectOf(page),
-    {
-      title,
-      expected: "The total is zero",
-      actual: "The discount stays",
-      capture: { ...sampleCapture, ...more, client_id: crypto.randomUUID() } as api.Capture,
-    },
-    { client: clientOf(page) },
-  );
-}
-
-/** An AI with a token, that hands over a fix. */
-async function newFixer(page: Page, reportId: string) {
-  const { secret } = await api.createToken(
-    projectOf(page),
-    { name: "AI", scopes: ["reports:read", "reports:work"] },
-    { client: clientOf(page) },
-  );
-  const client = clientOf(page, secret);
-  const none = { kind: "none" as const, reason: "Not possible in this test" };
-  const act = (action: api.Action) => api.actOnReport(reportId, action, { client });
-  const fix = async (note: string) => {
-    await act({ action: "accept" });
-    const handover = { commit: "abc1234", note, before: none, after: none };
-    await act({ action: "hand_over", handover });
-  };
-  return { act, fix };
-}
+import {
+  clientOf,
+  codeFor,
+  expectAccessible,
+  newFixer,
+  newReport,
+  signIn,
+  projectOf,
+} from "./person.ts";
 
 test("a new person signs in, sees an empty project and signs out", async ({ page }) => {
   await page.goto("/");
@@ -113,6 +88,7 @@ test("QA rejects a fix, then confirms the next one", async ({ page }) => {
 
   await fix("First try");
   await page.reload();
+  await page.getByRole("link", { name: "Compare before and after" }).click();
   await page.getByRole("button", { name: "Still broken" }).click();
   await page.getByLabel("What did you see?").fill("Same total");
   await expectAccessible(page);
@@ -125,6 +101,7 @@ test("QA rejects a fix, then confirms the next one", async ({ page }) => {
 
   await fix("Second try");
   await page.reload();
+  await page.getByRole("link", { name: "Look at attempt 2" }).click();
   await page.getByRole("button", { name: "It's fixed" }).click();
   await expect(page.getByText("Confirmed", { exact: true })).toBeVisible();
   await expect(page.locator("#report-status")).toBeFocused();
@@ -146,7 +123,7 @@ test("a verdict never lands on an attempt that QA did not see", async ({ page })
   const { report } = await newReport(page);
   const { fix } = await newFixer(page, report.id);
   await fix("First try");
-  await page.goto(`/reports/${report.id}`);
+  await page.goto(`/reports/${report.id}/check`);
   await page.getByRole("button", { name: "Still broken" }).click();
   const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
   await dialog.getByLabel("What did you see?").fill("About the first try");
@@ -358,6 +335,70 @@ test("leaving the page in the middle of the tour counts as an answer", async ({ 
   expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
 });
 
+test("a new person sees the first steps until the first bug is in", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const list = page.getByRole("region", { name: "Send your first bug" });
+  const step = (title: string) => list.getByRole("listitem").filter({ hasText: title });
+  await expect(step("Create your account")).toContainText("Done");
+  await expect(step("Add the browser extension")).not.toContainText("Done");
+  await list.getByRole("button", { name: "Show the command" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "usetarsee sign-in --server http://localhost",
+  );
+  await expectAccessible(page);
+
+  // The ticks come while the person is somewhere else, and take nothing away.
+  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  for (const token of [
+    { name: "AI", scopes: ["reports:work" as const] },
+    { name: "Chrome extension", scopes: ["reports:create" as const] },
+  ]) {
+    await api.createToken(projectOf(page), token, { client: clientOf(page) });
+  }
+  await expect(async () => {
+    await comeBack();
+    // Not by role, because an open dialog hides the page behind it from readers.
+    const ai = page.locator("li", { hasText: "Connect your AI" });
+    await expect(ai).toContainText("Done", { timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("button", { name: "Show the command" })).toBeFocused();
+
+  const tokens = "**/tokens";
+  await page.route(tokens, (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(list).toBeHidden();
+  await page.unroute(tokens);
+  await page.reload();
+  await expect(step("Add the browser extension")).toContainText("Done");
+  await expect(step("Record a bug")).not.toContainText("Done");
+
+  await newReport(page);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Your first bug is in" })).toBeVisible();
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Total is wrong" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide this list" })).toBeHidden();
+});
+
+test("a person who hides the first steps never sees them again", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const hide = page.getByRole("button", { name: "Hide this list" });
+  const saved = page.waitForResponse("**/me/tours/first-steps");
+  await hide.click();
+  await expect(hide).toBeHidden();
+  await expect(page.locator("#main")).toBeFocused();
+  await saved;
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(hide).toBeHidden();
+});
+
 test("the timeline and the events show one moment, also past the first page", async ({ page }) => {
   await page.goto("/");
   await signIn(page);
@@ -374,6 +415,8 @@ test("the timeline and the events show one moment, also past the first page", as
   await expect(events.last()).toBeInViewport();
   await page.locator("[data-tour=timeline] input").focus();
   await page.keyboard.press("Home");
+  // The page itself may have moved for the timeline. Only the list is asked here.
+  await page.evaluate(() => scrollTo(0, 0));
   await expect(events.first()).toBeInViewport();
   await expectAccessible(page);
 });
@@ -460,6 +503,7 @@ test("a refusal says why, and the focus stays on the page", async ({ page }) => 
   await expect(accept).toBeHidden();
   await expect(status).toBeFocused();
 
+  await page.getByRole("link", { name: "Compare before and after" }).press("Enter");
   await page.getByRole("button", { name: "Still broken" }).press("Enter");
   const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
   await dialog.getByLabel("What did you see?").fill("Same total");

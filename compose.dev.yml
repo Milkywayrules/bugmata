@@ -21,5 +21,10 @@ services:
     environment:
       ROOT_ACCESS_KEY: dev
       ROOT_SECRET_KEY: devdevdev
+      # The web app and the extension send files straight to the storage. Firefox gives
+      # each extension a random address, so no list can hold them. The keys above are
+      # public, so any page in your browser could read this storage while it runs. Put
+      # no real data in it. A real bucket has a secret key.
+      VGW_CORS_ALLOW_ORIGIN: "*"
     ports: ["127.0.0.1:4690:7070"]
     tmpfs: ["/data"]

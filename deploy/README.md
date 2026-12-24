@@ -56,7 +56,8 @@ Staging and production each get their own domain, database, buckets, keys and se
 | --- | --- | --- | --- | --- | --- |
 | `APP_ENV` | ✓ | ✓ | ✓ | ✓ | `staging` or `production` |
 | `S3_ENDPOINT` | ✓ | ✓ | ✓ | | Address of the file storage, with `https` |
-| `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | ✓ | ✓ | | Bucket for files and its key |
+| `S3_BUCKET` | ✓ | ✓ | ✓ | | Name of the bucket for files |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | ✓ | ✓ | | The key of that bucket |
 | `S3_REGION` | | ✓ | ✓ | | Only if the storage needs one |
 | `PUBLIC_URL` | | ✓ | | ✓ | `https://<domain>` |
 | `HEARTBEAT_URL` | | ✓ | ✓ | ✓ | `https://hc-ping.com/<ping key>` |

@@ -16,7 +16,7 @@ export default defineConfig({
     port: PORTS.web,
     strictPort: true,
     proxy,
-    headers: securityHeaders(new URL(devEnv().S3_ENDPOINT).origin),
+    headers: securityHeaders(devEnv()),
   },
   build: { assetsInlineLimit: 0 },
 });

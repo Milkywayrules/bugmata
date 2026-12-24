@@ -4,10 +4,8 @@ import { securityHeaders } from "./security-headers.ts";
 
 /** Every file is read once at the start, so a request can never reach anything else. */
 export async function createHandler(folder: string, env: Record<string, string | undefined>) {
-  const storage = env["S3_ENDPOINT"];
-  if (!storage) throw new Error("S3_ENDPOINT is missing");
   const common = {
-    ...securityHeaders(new URL(storage).origin),
+    ...securityHeaders(env),
     ...(env["APP_ENV"] !== "development" && { "strict-transport-security": "max-age=31536000" }),
   };
   const files = new Map<string, { body: ArrayBuffer; headers: Record<string, string> }>();

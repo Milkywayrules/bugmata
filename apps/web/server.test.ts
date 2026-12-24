@@ -5,7 +5,7 @@ import { createHandler } from "./server.ts";
 
 let folder: string;
 let handle: Awaited<ReturnType<typeof createHandler>>;
-const env = { APP_ENV: "staging", S3_ENDPOINT: "https://files.example/x" };
+const env = { APP_ENV: "staging", S3_ENDPOINT: "https://files.example/x/", S3_BUCKET: "ours" };
 const get = (path: string, method = "GET") =>
   handle(new Request(`https://app.example${path}`, { method }));
 
@@ -26,7 +26,9 @@ test("every address of the app gives the page, with all headers", async () => {
     expect(answer.headers.get("cache-control")).toBe("no-cache");
     expect(answer.headers.get("strict-transport-security")).toContain("max-age");
     const policy = answer.headers.get("content-security-policy");
-    expect(policy).toContain("img-src 'self' https://files.example;");
+    for (const kind of ["img", "media", "connect"]) {
+      expect(policy).toContain(`${kind}-src 'self' https://files.example/x/ours/;`);
+    }
   }
 });
 
@@ -41,6 +43,23 @@ test("a wrong way to the API shows, and nothing can be sent here", () => {
   expect(get("/", "POST").status).toBe(405);
 });
 
-test("it does not start without the address of the files", () => {
-  expect(createHandler(folder, {})).rejects.toThrow("S3_ENDPOINT");
+test("it does not start without the exact address of the files", async () => {
+  await expect(createHandler(folder, {})).rejects.toThrow("S3_ENDPOINT");
+  for (const S3_ENDPOINT of [
+    "files.example",
+    "http://files.example",
+    "https://files.example ",
+    "https://files.example/;script-src *",
+    "https://files.example,x",
+    "https://files.example?x",
+    "https://*",
+    "https://key:secret@files.example",
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(createHandler(folder, { ...env, S3_ENDPOINT })).rejects.toThrow("S3_ENDPOINT");
+  }
+  for (const S3_BUCKET of ["", " ours", "ours\n", "ours; script-src *", "a,b"]) {
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(createHandler(folder, { ...env, S3_BUCKET })).rejects.toThrow("S3_BUCKET");
+  }
 });

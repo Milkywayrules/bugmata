@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
+import { sampleCapture } from "@usetarsee/contract/samples";
 
 export const MAIL_FOLDER = `${tmpdir()}/usetarsee-web-test-mail`;
 
@@ -14,14 +15,19 @@ export async function codeFor(email: string): Promise<string> {
 }
 
 /** Signs in through the page, like a person who reads the code in their mail. */
-export async function signIn(page: Page, email = `${crypto.randomUUID()}@example.test`) {
+export async function signIn(
+  page: Page,
+  email = `${crypto.randomUUID()}@example.test`,
+  /** What the page after the sign-in shows. */
+  arrived = page.getByRole("navigation", { name: "Projects" }),
+) {
   await rm(mailFor(email), { force: true });
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await expect(page.getByLabel("Code")).toBeFocused();
   await page.getByLabel("Code").fill(await codeFor(email));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible();
+  await expect(arrived).toBeVisible();
 }
 
 /** Calls the API as the person on this page, or with a token. */
@@ -50,4 +56,37 @@ export async function expectAccessible(page: Page) {
   expect(
     violations.map((found) => [found.id, found.nodes.map((node) => node.failureSummary)]),
   ).toEqual([]);
+}
+
+export const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
+
+export async function newReport(page: Page, title = "Total is wrong", more: object = {}) {
+  return api.createReport(
+    projectOf(page),
+    {
+      title,
+      expected: "The total is zero",
+      actual: "The discount stays",
+      capture: { ...sampleCapture, ...more, client_id: crypto.randomUUID() } as api.Capture,
+    },
+    { client: clientOf(page) },
+  );
+}
+
+/** An AI with a token, that hands over a fix. */
+export async function newFixer(page: Page, reportId: string) {
+  const { secret } = await api.createToken(
+    projectOf(page),
+    { name: "AI", scopes: ["reports:read", "reports:work"] },
+    { client: clientOf(page) },
+  );
+  const client = clientOf(page, secret);
+  const none = { kind: "none" as const, reason: "Not possible in this test" };
+  const act = (action: api.Action) => api.actOnReport(reportId, action, { client });
+  const fix = async (note: string) => {
+    await act({ action: "accept" });
+    const handover = { commit: "abc1234", note, before: none, after: none };
+    await act({ action: "hand_over", handover });
+  };
+  return { act, fix };
 }

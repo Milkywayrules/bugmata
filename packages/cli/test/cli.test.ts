@@ -533,7 +533,11 @@ test("signs in through the browser, works without settings, and signs out", asyn
   expect(asked.searchParams.get("redirect_uri")).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/callback$/);
   // Another program on this machine cannot answer, or end the wait.
   expect((await answer({ state: "wrong" })).status).toBe(404);
-  expect((await answer({})).status).toBe(200);
+  const landed = await answer({});
+  expect(landed.status).toBe(200);
+  const html = await landed.text();
+  expect(html).toContain("You can close this window");
+  expect(html).not.toContain("c".repeat(43));
   const { code, out } = await end();
   expect(code).toBe(0);
   expect(out).toContain("  | Nice / Status: confirmed");
