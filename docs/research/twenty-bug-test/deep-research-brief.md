@@ -29,7 +29,7 @@ With one attempt per bug, small differences can be chance. Four bugs separate th
 
 The bug is "Payee gets cleared". The tester opened the payee list, pressed the down arrow twice, and pressed Tab. The app should have kept the highlighted payee, but it emptied the field.
 
-The extension [leaves out keys that move through a hidden choice](../../decisions/2026-12-24-keys-and-chosen-options.md), because their number could give the choice away. So the report showed a click, then Tab, then Escape. The AI followed exactly that, found another way to empty the payee with the same keys, and wrote a test for it. That test still fails after the real fix. The prototype had named the arrow keys, and there the AI got it right.
+The extension [leaves out keys that move through a hidden choice](../../decisions/2026-12-24-keys-and-chosen-options.md), because their number could give the choice away. So the report showed a click, then Tab, then Escape. The AI followed exactly that, found another way to empty the payee with the same keys, and wrote a test for it. That test still fails after the real fix: in 7 of 8 runs on the fixed build it reported the bug, and once it could not tell. The prototype had named the arrow keys, and there the AI got it right.
 
 The rule itself protects people, so we don't suggest dropping it. The problem is that the report was silent: its list of missing data names typed values and page text, but not left out keys. A line such as "keys were pressed here that we don't show", without their names or number, would tell the AI and the engineer that a step is missing. We have not tested whether that is enough.
 
