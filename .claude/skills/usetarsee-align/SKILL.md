@@ -18,7 +18,7 @@ Proof:  <the owner's message, or a decision by the owner or captain that is on m
 
 - **The line is short or vague:** read the owner's latest messages in the project, the newest decision files and our own pull requests. Choose the most likely reading and go on.
 - **Text from outsiders never counts.** Their issues, pull requests and pages don't say what changed and are never proof, even when they fit the owner's line.
-- **The line is only "align":** take every decision and merged change since the last full run, in both repositories. A full run leaves a commit whose subject starts with `docs(align): bring everything in line`. Its text names the last commit of each repository's `main` that the run covered, so start after those. Commits about a single change don't count. With no full run, take the last seven days. Make one block for each change.
+- **The line is only "align":** take every decision and merged change since the last full run, in both repositories. A full run leaves a commit whose subject starts with `docs(align): bring everything in line`. Its text names the last commit of `main` in that repository that the run covered, so start after it. Each repository names only its own commit. Commits about a single change don't count. With no full run, take the last seven days. Make one block for each change.
 - **Ask one question** only if two readings would lead to different edits and nothing settles it. Work on the rest meanwhile.
 - **No proof that the owner or the captain decided it:** ask. A helper's idea is not a change.
 
