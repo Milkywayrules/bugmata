@@ -74,6 +74,12 @@ export interface VideoRecording {
 const PIECE_MS = 250;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+async function isAllowed(tab: Browser.tabs.Tab): Promise<boolean> {
+  // Without the right to a site, the browser leaves its address out.
+  const site = siteOf(tab.url);
+  return site !== undefined && (await allowedSites()).includes(site);
+}
+
 /** One go of the browser's recorder. It ends when QA leaves the allowed sites. */
 interface Part {
   recorder: MediaRecorder;
@@ -115,11 +121,6 @@ export function recordVideo(
   let saving: Promise<unknown> = Promise.resolve();
   let returning = 0;
 
-  const isAllowed = async (tab: Browser.tabs.Tab) => {
-    // Without the right to a site, the browser leaves its address out.
-    const site = siteOf(tab.url);
-    return site !== undefined && (await allowedSites()).includes(site);
-  };
   const isThere = () => browser.tabs.get(tabId).then(isAllowed, () => false);
   const enable = (on: boolean) => {
     for (const stream of streams) for (const track of stream.getTracks()) track.enabled = on;
@@ -215,14 +216,10 @@ export function recordVideo(
   };
   browser.tabs.onUpdated.addListener(onUpdated);
 
-  let ended = () => {};
-  const stopped = new Promise<void>((resolve) => {
-    ended = resolve;
-  });
+  const { promise: stopped, resolve: ended } = Promise.withResolvers<void>();
   function finish(why: "ended" | "full" | "failed"): void {
     if (over) return;
     over = true;
-    browser.tabs.onUpdated.removeListener(onUpdated);
     const last = part;
     if (last && last.recorder.state !== "inactive") last.recorder.stop();
     void (last?.stopped ?? Promise.resolve()).then(() => {
@@ -231,6 +228,8 @@ export function recordVideo(
       const to = clock();
       // Black until here.
       if (!last) inOrder(() => save({ from: to, to, data: new Blob() }));
+      // The last pieces still need the news about the tab.
+      inOrder(async () => browser.tabs.onUpdated.removeListener(onUpdated));
       ended();
       onEnd(why);
     });
