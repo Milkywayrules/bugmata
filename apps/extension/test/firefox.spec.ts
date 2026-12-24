@@ -169,13 +169,21 @@ test("a video never shows a site that QA did not allow", async () => {
   await driver.get(`http://localhost:${PORTS.extensionTest}/slow`);
   await driver.sleep(2500);
   await driver.get(`http://other.localhost:${PORTS.extensionTest}/red`);
+  await driver.sleep(1000);
+  // Draws itself late, and leaves with a link, as people do.
+  await driver.executeScript(
+    "location.href = arguments[0]",
+    `http://localhost:${PORTS.extensionTest}/busy`,
+  );
+  await driver.sleep(4500);
+  await driver.get(`http://other.localhost:${PORTS.extensionTest}/red`);
   await driver.sleep(300);
   await openPopup(driver);
   await stop();
   const video = await find(driver, By.css("video"));
   await driver.wait(() => driver.executeScript("return arguments[0].duration > 4", video), 5000);
   const colors = await driver.executeScript<string[]>(`return (${colorsOf})(arguments[0])`, video);
-  expect(inShort(colors)).toEqual(["light", "black", "light", "black"]);
+  expect(inShort(colors)).toEqual(["light", "black", "light", "black", "light", "black"]);
   await driver.close();
   await goToTab(driver, "/options.html");
 });

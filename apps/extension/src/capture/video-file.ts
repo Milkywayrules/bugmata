@@ -94,27 +94,26 @@ export async function join(pieces: VideoPiece[]): Promise<Blob | undefined> {
     last.picture = timestamp;
     await picture.add(packet.clone({ timestamp }), { decoderConfig: pictureConfig });
   };
-  for (const [at, part] of parts.entries()) {
-    if (part.data.length > 0) {
-      const input = read(part.data);
-      const [pictures, sounds] = [
-        await input.getPrimaryVideoTrack(),
-        await input.getPrimaryAudioTrack(),
-      ];
-      if (pictures) {
-        for await (const packet of new EncodedPacketSink(pictures).packets()) {
-          await addPicture(packet, part.from + packet.timestamp);
-        }
-      }
-      if (sounds && sound && soundConfig) {
-        for await (const packet of new EncodedPacketSink(sounds).packets()) {
-          const timestamp = part.from + packet.timestamp;
-          if (timestamp <= last.sound) continue;
-          last.sound = timestamp;
-          await sound.add(packet.clone({ timestamp }), { decoderConfig: soundConfig });
-        }
+  const copy = async (part: { from: number; data: Blob[] }) => {
+    const input = read(part.data);
+    const pictures = await input.getPrimaryVideoTrack();
+    const sounds = await input.getPrimaryAudioTrack();
+    if (pictures) {
+      for await (const packet of new EncodedPacketSink(pictures).packets()) {
+        await addPicture(packet, part.from + packet.timestamp);
       }
     }
+    if (!sounds || !sound || !soundConfig) return;
+    for await (const packet of new EncodedPacketSink(sounds).packets()) {
+      const timestamp = part.from + packet.timestamp;
+      if (timestamp <= last.sound) continue;
+      last.sound = timestamp;
+      await sound.add(packet.clone({ timestamp }), { decoderConfig: soundConfig });
+    }
+  };
+  for (const [at, part] of parts.entries()) {
+    // A broken part must not cost the others.
+    if (part.data.length > 0) await copy(part).catch(console.error);
     const next = parts[at + 1];
     if (!next || !black) continue;
     // Twice, so that the time in between counts when the video ends in black.

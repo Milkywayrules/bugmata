@@ -222,6 +222,13 @@ export const readVideoPieces = async (id: string) =>
   (await run<VideoPiece[]>("video", "readonly", (tx) =>
     tx.objectStore("video").getAll(under(`${id}/chunk/`)),
   )) ?? [];
+/** How far the stored video goes, without reading all of it. */
+export const readVideoEnd = async (id: string) =>
+  (
+    await run<IDBCursorWithValue | null>("video", "readonly", (tx) =>
+      tx.objectStore("video").openCursor(under(`${id}/chunk/`), "prev"),
+    )
+  )?.value.to ?? 0;
 export const readVideo = (id: string) => get<Blob>("video", `${id}/whole`);
 export const saveVideo = (id: string, video: Blob) =>
   run("video", "readwrite", (tx) => {

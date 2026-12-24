@@ -86,6 +86,32 @@ const lightAt = (player: Locator, seconds: number) =>
     return context.getImageData(0, 0, 1, 1).data[0]!;
   }, seconds);
 
+const paintBlue = (page: Page) =>
+  page.evaluate(() => {
+    document.documentElement.style.background = "#00f";
+    document.body.style.cssText = "background: #00f; visibility: hidden";
+  });
+
+test("a video keeps what QA did just before closing the tab", async ({ context, shop }) => {
+  const popup = await openPopup(shop);
+  await popup.press("Add video");
+  await popup.press("Record");
+  const find = (name: string) => context.pages().find((page) => page.url().includes(name));
+  await expect.poll(() => find("video.html")).toBeTruthy();
+  await find("video.html")!.getByRole("button", { name: "Choose the tab" }).click();
+  await expect.poll(() => badge(shop)).toBe("REC");
+  await shop.waitForTimeout(1500);
+  await paintBlue(shop);
+  await shop.waitForTimeout(600);
+  await shop.close();
+  const check = await checkPage(context);
+  const player = check.locator("video");
+  await expect
+    .poll(() => player.evaluate((one: HTMLVideoElement) => one.duration))
+    .toBeGreaterThan(1);
+  expect(inShort(await player.evaluate(colorsOf))).toEqual(["light", "blue"]);
+});
+
 test("a video never shows a site that QA did not allow", async ({ context, shop }) => {
   const popup = await openPopup(shop);
   await popup.press("Add video");
@@ -93,11 +119,22 @@ test("a video never shows a site that QA did not allow", async ({ context, shop 
   const find = () => context.pages().find((page) => page.url().includes("video.html"));
   await expect.poll(find).toBeTruthy();
   const video = find()!;
+  await video.evaluate(() => {
+    const starts: number[] = Object.assign(globalThis, { starts: [] }).starts;
+    const { start } = MediaRecorder.prototype;
+    MediaRecorder.prototype.start = function (each) {
+      starts.push(Date.now());
+      start.call(this, each);
+    };
+  });
   await video.getByRole("button", { name: "Choose the tab" }).click();
   await expect.poll(() => badge(shop)).toBe("REC");
   const elsewhere = `http://${server.replace("localhost", "127.0.0.1")}/red`;
   const here = `http://${server}`;
   await shop.waitForTimeout(1000);
+  // What happens just before QA leaves is often the bug.
+  await paintBlue(shop);
+  await shop.waitForTimeout(700);
   await shop.goto(elsewhere);
   await shop.waitForTimeout(1000);
   // Slow to paint, so the other site stays in view for a while.
@@ -109,6 +146,22 @@ test("a video never shows a site that QA did not allow", async ({ context, shop 
   await shop.waitForURL(`${here}/shop`);
   await shop.waitForTimeout(2500);
   await shop.goto(elsewhere);
+  // This page paints late, and QA stays only for a moment.
+  await shop.goto(`${here}/busy`);
+  await expect(shop.getByText("Here at last")).toBeVisible();
+  const painted = await shop.evaluate(async () => {
+    for (;;) {
+      const [first] = performance.getEntriesByName("first-contentful-paint");
+      if (first) return performance.timeOrigin + first.startTime;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+  });
+  await paintBlue(shop);
+  await shop.waitForTimeout(1500);
+  // Until then a window or the screen can still show the other site. No test can record those.
+  const starts = await video.evaluate(() => (globalThis as never as { starts: number[] }).starts);
+  expect(starts.at(-1)).toBeGreaterThan(painted);
+  await shop.goto(elsewhere);
   await shop.waitForTimeout(300);
   await video.getByRole("button", { name: "Stop and check" }).click();
   const check = await checkPage(context);
@@ -116,14 +169,11 @@ test("a video never shows a site that QA did not allow", async ({ context, shop 
   await expect
     .poll(() => player.evaluate((one: HTMLVideoElement) => one.error?.message ?? one.duration))
     .toBeGreaterThan(6);
-  expect(inShort(await player.evaluate(colorsOf))).toEqual([
-    "light",
-    "black",
-    "light",
-    "black",
-    "light",
-    "black",
-  ]);
+  expect(inShort(await player.evaluate(colorsOf)).join(" ")).toMatch(
+    // On a busy machine Chrome can give an older picture of the same page once more, and
+    // the page that comes last can be blue from its first picture on.
+    /^light (light |blue )*blue black light black light black (light )?blue black$/,
+  );
 });
 
 test("records a bug, shows everything and sends it", async ({ shop }) => {

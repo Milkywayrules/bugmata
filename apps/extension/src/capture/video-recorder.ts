@@ -72,7 +72,42 @@ export interface VideoRecording {
 }
 
 const PIECE_MS = 250;
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A clock that stays on time while QA looks at another tab. */
+function makeTimer() {
+  const worker = new Worker(new URL("./timer.ts", import.meta.url), { type: "module" });
+  const waiting = new Map<number, () => void>();
+  let last = 0;
+  worker.addEventListener("message", ({ data }: MessageEvent<number>) => {
+    waiting.get(data)?.();
+    waiting.delete(data);
+  });
+  return {
+    wait: (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = ++last;
+        waiting.set(id, resolve);
+        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker has none
+        worker.postMessage({ id, ms });
+      }),
+    close: () => worker.terminate(),
+  };
+}
+
+/**
+ * Runs in the recorded tab. The browser keeps the page before this one in view for up
+ * to half a second, or until this one paints something. That matters when QA records a
+ * window or the screen. A page that stays empty for a second is in view all the same.
+ */
+async function untilPainted(): Promise<void> {
+  for (let tries = 0; tries < 20; tries++) {
+    if (performance.getEntriesByName("first-contentful-paint").length > 0) break;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  await new Promise<void>((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+  });
+}
 
 async function isAllowed(tab: Browser.tabs.Tab): Promise<boolean> {
   // Without the right to a site, the browser leaves its address out.
@@ -111,6 +146,7 @@ export function recordVideo(
   const mimeType = types
     .map((codecs) => `video/webm;codecs=${codecs}`)
     .find((type) => MediaRecorder.isTypeSupported(type));
+  const timer = makeTimer();
   const startedAt = Date.now();
   const clock = () => Date.now() - startedAt;
 
@@ -119,9 +155,16 @@ export function recordVideo(
   let pieces = 0;
   let bytes = 0;
   let saving: Promise<unknown> = Promise.resolve();
+  /** Counts the tries to go on, so that only the newest one does. */
   let returning = 0;
+  let isReturning = false;
+  let closedAt: number | undefined;
 
-  const isThere = () => browser.tabs.get(tabId).then(isAllowed, () => false);
+  const isThere = () =>
+    browser.tabs.get(tabId).then(isAllowed, () => {
+      closedAt ??= clock();
+      return false;
+    });
   const enable = (on: boolean) => {
     for (const stream of streams) for (const track of stream.getTracks()) track.enabled = on;
   };
@@ -148,28 +191,34 @@ export function recordVideo(
     const stopped = new Promise<void>((resolve) => {
       recorder.addEventListener("stop", () => resolve(), { once: true });
     });
-    const mine: Part = { recorder, from: clock(), clean: Promise.resolve(true), stopped };
+    const mine: Part = { recorder, from: clock(), clean: isThere(), stopped };
     recorder.addEventListener("dataavailable", ({ data }) => {
       if (!data.size) return;
       const to = clock();
       // A little later, because a picture can be faster than the news about its site.
-      const later = wait(PIECE_MS).then(isThere);
+      const later = timer.wait(PIECE_MS).then(isThere);
       inOrder(async () => {
         const there = await later;
+        // QA closed the tab after this. There is nothing left to look at.
+        const isLast = closedAt !== undefined && to <= closedAt + PIECE_MS;
         // The tab may have been elsewhere and come back, which only the events tell.
-        if (there && (await mine.clean)) return save({ from: mine.from, to, data });
+        if ((there || isLast) && (await mine.clean)) return save({ from: mine.from, to, data });
         leave(mine);
         return undefined;
       });
     });
     recorder.addEventListener("error", () => finish("failed"));
-    part = mine;
     recorder.start(PIECE_MS);
-    // While nothing moves on the page, the recorder gives no pieces by itself.
-    const timer = setInterval(() => {
-      if (recorder.state === "recording") recorder.requestData();
-    }, PIECE_MS);
-    void stopped.then(() => clearInterval(timer));
+    part = mine;
+    void askForPieces(recorder);
+  }
+
+  /** While nothing moves on the page, the recorder gives no pieces by itself. */
+  async function askForPieces(recorder: MediaRecorder): Promise<void> {
+    await timer.wait(PIECE_MS);
+    if (recorder.state !== "recording") return;
+    recorder.requestData();
+    void askForPieces(recorder);
   }
 
   function leave(from: Part): void {
@@ -186,27 +235,38 @@ export function recordVideo(
   /** Goes on when the tab shows an allowed site, and no longer the picture of the last one. */
   async function comeBack(): Promise<void> {
     const mine = ++returning;
-    if (!(await isThere())) return;
-    await browser.scripting
-      .executeScript({
-        target: { tabId },
-        injectImmediately: true,
-        func: () =>
-          new Promise<void>((resolve) => {
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-          }),
-      })
-      // An error page of the browser takes no scripts.
-      .catch(() => wait(1000));
-    await wait(PIECE_MS);
+    isReturning = true;
+    if (await isThere()) {
+      await browser.scripting
+        .executeScript({ target: { tabId }, injectImmediately: true, func: untilPainted })
+        // An error page of the browser takes no scripts.
+        .catch(() => timer.wait(1000));
+      await timer.wait(PIECE_MS);
+    }
     const there = await isThere();
     // Something newer is on its way when the numbers differ.
-    if (there && mine === returning && !part && !over) startPart();
+    if (mine !== returning) return;
+    isReturning = false;
+    if (!there || part || over) return;
+    try {
+      startPart();
+    } catch (error) {
+      console.error(error);
+      finish("failed");
+    }
   }
 
-  const onUpdated = (changed: number, { status }: { status?: string }, tab: Browser.tabs.Tab) => {
-    if (changed !== tabId || !status) return;
-    if (!part) return void comeBack();
+  const onUpdated = (
+    changed: number,
+    { status, url }: { status?: string; url?: string },
+    tab: Browser.tabs.Tab,
+  ) => {
+    if (changed !== tabId) return;
+    if (!part) {
+      // The end of loading is no reason to wait once more.
+      if (status === "loading" || url || (status && !isReturning)) void comeBack();
+      return;
+    }
     const mine = part;
     const allowed = isAllowed(tab);
     mine.clean = mine.clean.then(async (clean) => (await allowed) && clean);
@@ -214,7 +274,11 @@ export function recordVideo(
       if (!clean) leave(mine);
     });
   };
+  const onRemoved = (removed: number) => {
+    if (removed === tabId) closedAt ??= clock();
+  };
   browser.tabs.onUpdated.addListener(onUpdated);
+  browser.tabs.onRemoved.addListener(onRemoved);
 
   const { promise: stopped, resolve: ended } = Promise.withResolvers<void>();
   function finish(why: "ended" | "full" | "failed"): void {
@@ -229,7 +293,11 @@ export function recordVideo(
       // Black until here.
       if (!last) inOrder(() => save({ from: to, to, data: new Blob() }));
       // The last pieces still need the news about the tab.
-      inOrder(async () => browser.tabs.onUpdated.removeListener(onUpdated));
+      inOrder(async () => {
+        browser.tabs.onUpdated.removeListener(onUpdated);
+        browser.tabs.onRemoved.removeListener(onRemoved);
+        timer.close();
+      });
       ended();
       onEnd(why);
     });
@@ -256,7 +324,11 @@ export function recordVideo(
     async stop() {
       finish("ended");
       await stopped;
-      await saving;
+      // The last piece can be refused, and then one more says where the black begins.
+      for (let last; last !== saving;) {
+        last = saving;
+        await last;
+      }
     },
   };
 }

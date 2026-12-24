@@ -106,6 +106,23 @@ const page = Bun.serve({
         { headers: { "content-type": "text/html" } },
       );
     }
+    // Draws itself with a script. Until then the browser may keep showing the page before.
+    if (pathname === "/busy") {
+      return new Response(
+        '<!doctype html><title>Busy</title><body><script src="/busy.js"></script>',
+        { headers: { "content-type": "text/html" } },
+      );
+    }
+    if (pathname === "/busy.js") {
+      await Bun.sleep(100);
+      return new Response(
+        `const until = performance.now() + 1200;
+         while (performance.now() < until);
+         document.body.style.background = "#fff";
+         document.body.append("Here at last");`,
+        { headers: { "content-type": "text/javascript" } },
+      );
+    }
     if (pathname === "/slow.css") {
       await Bun.sleep(1200);
       return new Response("body{background:#fff}", { headers: { "content-type": "text/css" } });
