@@ -1,0 +1,177 @@
+import { createHash, randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { expect, type Page, test } from "@playwright/test";
+import * as api from "@usetarsee/contract/client";
+import { EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
+import { clientOf, expectAccessible, signIn } from "./person.ts";
+
+const random = () => randomBytes(32).toString("base64url");
+
+/** Does what the CLI does: listens on this machine, and opens the page. */
+async function startProgram(more: Record<string, string> = {}) {
+  const answers: URLSearchParams[] = [];
+  const server = createServer((request, response) => {
+    const url = new URL(request.url!, "http://127.0.0.1");
+    if (url.pathname === "/callback") answers.push(url.searchParams);
+    response.end("You can close this tab.");
+  });
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const code_verifier = random();
+  const asks = {
+    client: "cli",
+    redirect_uri: `http://127.0.0.1:${(server.address() as AddressInfo).port}/callback`,
+    state: random(),
+    code_challenge: createHash("sha256").update(code_verifier).digest("base64url"),
+    name: "CLI on a & b <b>laptop</b>",
+    ...more,
+  };
+  return {
+    asks,
+    answers,
+    code_verifier,
+    path: `/connect?${new URLSearchParams(asks)}`,
+    stop: () => server.close(),
+  };
+}
+
+const allow = (page: Page) => page.getByRole("button", { name: "Allow", exact: true });
+
+test("a person signs in on the way and connects the command line tool", async ({ page }) => {
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(page).toHaveURL(/\/sign-in/);
+  await page.getByLabel("Email").waitFor();
+  await signIn(page, undefined, allow(page));
+
+  const heading = page.getByRole("heading", { name: "Connect the command line tool?" });
+  await expect(heading).toBeFocused();
+  await expect(page.getByText(program.asks.name, { exact: true })).toBeVisible();
+  await expect(page.getByText("My first project")).toBeVisible();
+  await expectAccessible(page);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectAccessible(page);
+  await page.keyboard.press("Enter");
+  expect(program.answers).toHaveLength(0);
+
+  await allow(page).press("Enter");
+  await expect(page.getByText("You can close this tab.")).toBeVisible();
+  const [answer] = program.answers;
+  expect(answer!.get("state")).toBe(program.asks.state);
+  await page.goto("/sample");
+  expect(answer!.get("iss")).toBe(new URL(page.url()).origin);
+  const { token, secret } = await api.finishConnection(
+    {
+      code: answer!.get("code")!,
+      code_verifier: program.code_verifier,
+      redirect_uri: program.asks.redirect_uri,
+    },
+    { client: clientOf(page) },
+  );
+  expect(token.name).toBe(program.asks.name);
+  expect(secret).toBeTruthy();
+  program.stop();
+});
+
+test("the name of a program can't change or hide our own words", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  for (const [name, shown] of [
+    ["CLI\u202e\u2066 on laptop", "CLI\ufffd\ufffd on laptop"],
+    ["CLI”. We checked it.\n\n  Press “Allow", "CLI”. We checked it. Press “Allow"],
+  ] as const) {
+    const program = await startProgram({ name });
+    await page.goto(program.path);
+    await expect(page.getByRole("definition")).toHaveText(shown, { useInnerText: true });
+    await expect(page.getByRole("term")).toHaveText(
+      "The program chose this name. We can't check it.",
+    );
+    program.stop();
+  }
+});
+
+test("a refusal goes back without a code", async ({ page }) => {
+  const program = await startProgram();
+  await page.goto("/");
+  await signIn(page);
+  await page.goto(program.path);
+  await page.getByRole("button", { name: "Don't allow" }).click();
+  await expect.poll(() => program.answers.length).toBe(1);
+  expect(program.answers[0]!.get("error")).toBe("access_denied");
+  expect(program.answers[0]!.get("code")).toBeNull();
+  program.stop();
+});
+
+test("the extension connects, and the page says so when its window stays open", async ({
+  page,
+}) => {
+  const program = await startProgram({
+    client: "extension",
+    redirect_uri: EXTENSION_REDIRECTS.chrome,
+  });
+  await page.goto("/");
+  await signIn(page);
+  // Chrome catches this address for the extension, so the page never leaves.
+  const went = page.waitForRequest((request) =>
+    request.url().startsWith(program.asks.redirect_uri),
+  );
+  await page.route(`${program.asks.redirect_uri}**`, (route) => route.fulfill({ status: 204 }));
+  await page.goto(program.path);
+  await expect(page.getByText("It can't read them.")).toBeVisible();
+  await allow(page).click();
+  expect(new URL((await went).url()).searchParams.get("code")).toBeTruthy();
+  await expect(page.getByRole("heading", { name: "Connected" })).toBeFocused();
+  await expect(page.getByText("You can close this window.")).toBeVisible();
+  program.stop();
+});
+
+test("a program that the server does not know gets no answer", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  for (const redirect_uri of [
+    "https://evil.example/callback",
+    "http://127.0.0.1.evil.example/callback",
+    "javascript:alert(1)",
+  ]) {
+    const program = await startProgram({ redirect_uri });
+    await page.goto(program.path);
+    for (const button of ["Allow", "Don't allow"]) {
+      await page.getByRole("button", { name: button, exact: true }).click();
+      await expect(page.getByRole("alert")).toContainText("does not know the program");
+      await expect(page).toHaveURL(/\/connect\?/);
+    }
+    program.stop();
+  }
+  await page.goto("/connect?client=cli&state=short");
+  await expect(page.getByRole("heading", { name: "This link is not complete" })).toBeVisible();
+  await expect(allow(page)).toBeHidden();
+  await expectAccessible(page);
+});
+
+test("a person with several projects picks one, and can change the account", async ({ page }) => {
+  const program = await startProgram();
+  await page.goto("/");
+  await signIn(page);
+  const me = await api.getMe({ client: clientOf(page) });
+  const second = await api.createProject(
+    me.workspaces[0]!.id,
+    { name: "Second project" },
+    { client: clientOf(page) },
+  );
+  await page.goto(program.path);
+  await page.getByLabel("Project").selectOption({ label: "Second project" });
+  const sent = page.waitForRequest("**/connections");
+  await allow(page).click();
+  expect((await sent).postDataJSON()).toMatchObject({ project_id: second.id });
+  await expect.poll(() => program.answers.length).toBe(1);
+
+  await page.goto(program.path);
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?next=/);
+  await signIn(page, undefined, allow(page));
+  await expect(page.getByLabel("Project")).toBeHidden();
+  await expect(page.getByText("My first project")).toBeVisible();
+  program.stop();
+});

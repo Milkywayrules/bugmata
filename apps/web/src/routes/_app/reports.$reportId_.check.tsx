@@ -84,14 +84,15 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
   const lengths = sides.flatMap((capture) => capture?.assets.find(isPlayable)?.duration_ms ?? []);
   const { after } = attempt.handover;
   /** Old proof says nothing about a new fix. */
-  const usedBefore =
-    after.kind === "capture" &&
-    untrusted.attempts.find(
-      ({ number, handover }) =>
-        number < attempt.number &&
-        handover.after.kind === "capture" &&
-        handover.after.capture_id === after.capture_id,
-    );
+  const shown = idsOf(after);
+  const earlier = untrusted.attempts.filter(
+    ({ number, handover }) =>
+      number < attempt.number && idsOf(handover.after).some((id) => shown.includes(id)),
+  );
+  const showedAll = earlier.find(({ handover }) =>
+    shown.every((id) => idsOf(handover.after).includes(id)),
+  );
+  const usedBefore = showedAll ?? earlier[0];
   const recheck = attempt.verdict?.recheck_capture_id;
   const [jump, setJump] = useState<Jump>();
 
@@ -132,7 +133,9 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
         {(["before", "after"] as const).map((side) => (
           <Side key={side} title={confirmText[side]}>
             {side === "after" && usedBefore && (
-              <p className="font-bold">Attempt {usedBefore.number} showed this same recording.</p>
+              <p className="font-bold">
+                Attempt {usedBefore.number} already showed {showedAll ? "this" : "some of this"}.
+              </p>
             )}
             <EvidenceView
               data={data}
@@ -314,6 +317,13 @@ function EvidenceView({
   }
   return <Recorded report={capture.data} label={label} jump={jump} />;
 }
+
+const idsOf = (evidence: Evidence): readonly string[] =>
+  evidence.kind === "capture"
+    ? [evidence.capture_id]
+    : evidence.kind === "files"
+      ? evidence.file_ids
+      : [];
 
 /** Nobody has to add these, so a capture without them is whole. */
 const EXTRAS = new Set<Missing["what"]>(["video", "microphone", "page_sound", "screenshot"]);
