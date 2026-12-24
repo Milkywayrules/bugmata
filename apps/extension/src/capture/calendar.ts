@@ -80,6 +80,7 @@ function names(): Names {
       String.raw`(?<![\d.])\d{1,2}([./-]) ?\d{1,2}\1 ?\d{4}(?![\d.])`,
       String.raw`(?<![\d.])\d{4}([./-])\d{1,2}\2\d{1,2}(?![\d.])`,
       String.raw`\d{4} ?[年년] ?\d{1,2} ?[月월](?: ?\d{1,2} ?[日일])?`,
+      String.raw`(?<!\p{L}|\d)(?:\d{1,2} )?tháng \d{1,2}(?:(?:,| năm)? \d{4})?(?!\d)`,
       String.raw`(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?: ?[ap]\.?m\b\.?)?(?![\d:])`,
       String.raw`(?<![\d:.])\d{1,2} ?[ap]\.?m\b\.?`,
       // The year is often left out, or short.
@@ -115,7 +116,7 @@ const isMonthName = (text: string) =>
   names().months.has(text.toLowerCase().replace(/\.$/, "")) ||
   /^(?:1[0-2]|[1-9]) ?[月월]$/.test(text);
 const KINDS: Kind[] = [
-  { is: (text) => /^(?:0?[1-9]|[12]\d|3[01])[日일]?$/.test(text), least: 28 },
+  { is: (text) => /^(?:0?[1-9]|[12]\d|3[01])[日일.]?$/.test(text), least: 28 },
   { is: isMonthName, least: 12 },
   { is: (text) => /^(?:1[89]|2[01])\d\d年?$/.test(text), least: 9 },
   { is: (text) => /^\d{4} ?[-–—] ?\d{4}$/.test(text), least: 9 },
@@ -147,16 +148,21 @@ function partOf(cell: Element): { part: Element; kind: Kind; more: boolean } | u
 
 /** Page numbers and seats go on after 31. The numbers of the weeks also can, but not one after the other. */
 function goesOn(texts: string[]): boolean {
-  const numbers = texts.filter((text) => /^\d{1,3}$/.test(text)).map(Number);
+  const numbers = texts.filter((text) => /^\d{1,3}\.?$/.test(text)).map(Number);
   return numbers.some(
     (number, at) =>
       number === 31 && numbers[at + 1] === 32 && [33, undefined].includes(numbers[at + 2]),
   );
 }
 
-/** "March", "March 2026" or "2026年3月", and not a whole date, which many lists have. */
+/** "March", "March 2026", "março de 2026" or "2026年3月", and not a whole date, which many lists have. */
 const isMonth = (text: string) =>
-  isMonthName(text.replace(/(?<!\d)\d{4}(?!\d)[年년]?/, "").replace(/^[\s,./-]+|[\s,./-]+$/g, ""));
+  isMonthName(
+    text
+      // Some languages write a short word next to the year.
+      .replace(/(?:(?<!\p{L})(?:de|del|năm) )?(?<!\d)\d{4}(?!\d)(?:[年년]| ?[гр]\.)?/iu, "")
+      .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, ""),
+  );
 /** Whether something around it names the month, such as a heading, a button or a dropdown. */
 function isDated(grid: Element): boolean {
   let around: Element | null = grid;

@@ -192,14 +192,19 @@ export function watchTab(onEnd: () => void): void {
   let enterAt = 0;
   let enterIn: Element | undefined;
   let dragEnd = 0;
-  /** Where the last click picked a day. */
+  /** Where the last press made a choice. */
   let chosenAt: string | undefined;
 
   function onClick(event: MouseEvent): void {
     const element = usedElement(event);
     if (!element || event.timeStamp - dragEnd < 50) return;
     // The control of a label gets a click of its own.
-    if (element instanceof HTMLLabelElement && element.control) return;
+    if (element instanceof HTMLLabelElement && element.control) {
+      const target = event.composedPath()[0];
+      if (target instanceof Element && (placeTells(target) || calendarAt(target)))
+        chosenAt = String(place(event));
+      return;
+    }
     if (element instanceof HTMLOptionElement) return;
     // Enter in a field also presses the button of its form.
     if (event.detail === 0 && event.timeStamp - enterAt < 50 && element !== enterIn) return;
@@ -210,22 +215,20 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    if (element.matches("[role=option]")) return onChoice(dropdownOf(element));
-    const calendar = calendarAt(element);
-    if (calendar) {
+    const isOption = element.matches("[role=option]");
+    const calendar = isOption ? undefined : calendarAt(element);
+    if (isOption || calendar) {
       chosenAt = String(place(event));
-      return onChoice(fieldBehind(calendar) ?? calendar);
+      return onChoice(calendar ? (fieldBehind(calendar) ?? calendar) : dropdownOf(element));
     }
-    // A label around a calendar passes the click on a day on to its field.
-    const isPassedOn = String(place(event)) === chosenAt;
-    chosenAt = undefined;
     step(element, {
       action: "click",
       t_ms: Date.now(),
       // A press of Enter also makes a click, at no place.
       ...((event.clientX || event.clientY) &&
         !placeTells(element) &&
-        !isPassedOn && { at: place(event) }),
+        // A label around a calendar or a list passes the click on a choice on to its field.
+        String(place(event)) !== chosenAt && { at: place(event) }),
     });
   }
 
@@ -375,6 +378,7 @@ export function watchTab(onEnd: () => void): void {
     | undefined;
   function onPress(event: PointerEvent): void {
     byHand = event.timeStamp;
+    chosenAt = undefined;
     const element = usedElement(event);
     pressed =
       element && event.isPrimary && event.button === 0

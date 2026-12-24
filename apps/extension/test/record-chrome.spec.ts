@@ -618,7 +618,7 @@ const many = (count: number, make: (at: number) => string) =>
 test("hides what someone picked in a calendar, and nothing in a list", async ({ shop }) => {
   // Nothing scrolls then.
   await shop.setViewportSize({ width: 1000, height: 3000 });
-  // Each has what to click, and the step that it makes.
+  // Each has what to click, and the steps that it makes.
   const places: [html: string, click: string, step: string][] = [
     [
       many(12, (at) => `<a href="#"><b>Film ${at}</b> <i>${1980 + at}</i></a>`),
@@ -651,6 +651,17 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
       "img",
       "click Shoes",
     ],
+    // The label passes the click on a day or an option on to its field.
+    [
+      `<label>Birth <input aria-label="Birth" /><i>${many(31, (at) => `<span>${at}.</span> `)}</i></label>`,
+      "span",
+      "click Birth",
+    ],
+    [
+      `<label>Illness <input /><i role="listbox"><i role="option">Flu</i></i></label>`,
+      "[role=option]",
+      "select, click Illness",
+    ],
     [`<label><b>Count</b> <input type="number" /></label>`, "b", "click Count"],
     [many(12, (at) => `<button type="button">${2020 + at}</button>`), "button", "select"],
   ];
@@ -672,7 +683,7 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
   const { steps } = await arrived(check);
   const made = steps.filter(({ action }) => action !== "navigate");
   expect(made.map(({ action, name }) => [action, name].filter(Boolean).join(" "))).toEqual(
-    places.map(([, , step]) => step),
+    places.flatMap(([, , step]) => step.split(", ")),
   );
   expect(made.map(({ at }) => at !== undefined)).toEqual([
     true,
@@ -683,6 +694,9 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
     false,
     false,
     true,
+    false,
+    false,
+    false,
     true,
     false,
   ]);

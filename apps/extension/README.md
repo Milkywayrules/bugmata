@@ -70,7 +70,7 @@ A browser driver changes a `<select>` with events that a page could also make, a
 
 ## Calendars
 
-Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) counts their cells: 28 days, 12 months or 9 years of the same make. A picked cell is a choice without a name. Buttons near it, lists of films with their year, page numbers that go on after 31, and dropdowns keep theirs. Exactly 28 to 31 numbered buttons, or 9 links that are only years, look like a calendar and lose their names. Whole dates and times are hidden in every name, because the button of a date field often repeats what was picked.
+Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) counts their cells: 28 days, 12 months or 9 years of the same make. A picked cell is a choice without a name. Buttons near it, lists of films with their year, page numbers that go on after 31, and dropdowns keep theirs. Exactly 28 to 31 numbered buttons, or 9 links that are only years, look like a calendar and lose their names. So does a numbered list that long with a month near it. Whole dates and times are hidden in every name, because the button of a date field often repeats what was picked.
 
 ## Not here yet
 
