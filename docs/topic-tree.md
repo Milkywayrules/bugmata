@@ -95,7 +95,7 @@ flowchart LR
 - **1.1 Users and loop** `settled`
   - 1.1.1 QA captures, [a human engineer or an AI fixes](decisions/2026-12-23-human-or-ai-fixer.md), QA confirms
   - 1.1.2 Who we serve first: teams where human QA hands bugs to engineers and AI agents
-  - 1.1.3 ➕ What makes a report good enough for an AI to reproduce the bug: a test set of real bugs, and how we measure success `settled` for release 1 by [the 20-bug test](research/twenty-bug-test/deep-research-brief.md); a private app and real testers are still untested
+  - 1.1.3 ➕ What makes a report good enough for an AI to reproduce the bug: a test set of real bugs, and how we measure success `stack` ([the rule](decisions/2026-12-23-position-and-first-release.md#a-test-comes-first), [the 20-bug test](research/twenty-bug-test/deep-research-brief.md)); the real extension, a private app and real testers are still untested
   - 1.1.4 ➕ Product measures, such as time from capture to confirmed fix `open`
 - **1.2 Market** `rivals` ([report](research/rivals-and-positioning/deep-research-brief.md))
   - 1.2.1 Jam: full feature list, and what is useful to us

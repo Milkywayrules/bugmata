@@ -35,7 +35,7 @@ Before we build reproduction tests into the product, we turn 20 old, already fix
 | 8 to 13 | Reproduction tests help, and people do part of the work |
 | Fewer than 8 | Leave reproduction tests out and rely on the confirm step |
 
-Result on 2026-12-24: 20 of 20 from our recording, and 15 of 20 from the title alone. The [test report](../research/twenty-bug-test/deep-research-brief.md) explains both numbers.
+Result on 2026-12-24: 20 of 20 from a prototype recording that holds more than a release 1 capture, and 15 of 20 from the title alone. The [test report](../research/twenty-bug-test/deep-research-brief.md) explains both numbers and what is still untested.
 
 ## Why
 
