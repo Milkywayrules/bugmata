@@ -7,6 +7,12 @@ import {
 } from "@usetarsee/ui/native-select";
 import { type Ref, useId } from "react";
 
+/** The person may lose a project while it is chosen. Then nothing is, unless only one is left. */
+export function stillChosen(projects: readonly { id: string }[], projectId: string): string {
+  if (projects.length === 1) return projects[0]!.id;
+  return projects.some(({ id }) => id === projectId) ? projectId : "";
+}
+
 /** Other people name their projects as they like, so each one stands under its workspace. */
 export function ProjectPicker({
   workspaces,

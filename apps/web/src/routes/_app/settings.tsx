@@ -44,8 +44,8 @@ function Settings() {
           aria-describedby="name-help"
         />
         <FieldDescription id="name-help">
-          Your team sees it on reports, and people whom you invite see it too. Owners and admins
-          also see your email address, {me.person.email}.
+          Your team sees it on reports, and people whom you invite see it too. Owners and admins,
+          and people whom you invite, also see your email address, {me.person.email}.
         </FieldDescription>
         {save.isError && <FieldError>{save.error.message}</FieldError>}
       </Field>

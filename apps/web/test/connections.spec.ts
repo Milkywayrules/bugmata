@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
-import { clientOf, expectAccessible, signIn, test } from "./person.ts";
+import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 test("a person makes a token, sees what it may do, and ends it", async ({ page }) => {
   await page.goto("/");
@@ -113,10 +113,14 @@ test("a new token stays on the page until the person has it", async ({ page }) =
   await expect(page.getByRole("alert")).toBeHidden();
   await expect(page.getByRole("list", { name: "Connections" })).toContainText("Connected");
 
-  // An ended token needs no copy.
+  // An ended token needs no copy, and leaves the list even if that can't load again.
+  isBad = true;
   await page.getByRole("button", { name: "End the connection: Cloud" }).click();
   await page.getByRole("button", { name: "End connection" }).click();
-  await expect(page.getByText("Connection ended: Cloud")).toBeVisible();
+  await expect(page.getByText("Connection ended: Cloud")).toBeVisible({ timeout: 15_000 });
+  const list = page.getByRole("list", { name: "Connections" });
+  await expect(list).toContainText("CI");
+  await expect(list).not.toContainText("Cloud");
   await expect(page.getByText("USETARSEE_TOKEN=")).toHaveCount(1);
   await page.getByRole("button", { name: "Done, I saved it" }).click();
   await expect(page.getByText("USETARSEE_TOKEN=")).toHaveCount(0);
@@ -124,6 +128,7 @@ test("a new token stays on the page until the person has it", async ({ page }) =
 
 test("two projects with one name show their workspace", async ({ page, browser }) => {
   const other = await (await browser.newContext()).newPage();
+  await keepWatching(other);
   await other.goto("/");
   await signIn(other);
   const boss = clientOf(other);

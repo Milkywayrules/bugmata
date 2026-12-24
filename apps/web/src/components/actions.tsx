@@ -229,7 +229,7 @@ function AssignForm({
     projects.some((project) => project.id === report.report.project_id),
   );
   const members = useQuery({
-    ...membersQuery(workspace?.id ?? "", workspace?.role),
+    ...membersQuery(workspace?.id ?? ""),
     enabled: workspace !== undefined,
   });
   const nameOf = namesIn(members.data?.members ?? [], me.person.id);

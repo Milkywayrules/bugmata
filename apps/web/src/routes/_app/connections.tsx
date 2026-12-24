@@ -19,7 +19,7 @@ import { Input } from "@usetarsee/ui/input";
 import { toast } from "@usetarsee/ui/toast";
 import { useRef, useState } from "react";
 import { CopyButton } from "../../components/copy-button.tsx";
-import { ProjectPicker } from "../../components/project-picker.tsx";
+import { ProjectPicker, stillChosen } from "../../components/project-picker.tsx";
 import { formatWhen } from "../../components/when.tsx";
 import { useKeepFocus } from "../../lib/keep-focus.ts";
 import { connectionsQuery } from "../../lib/queries.ts";
@@ -66,14 +66,25 @@ function Connections() {
   const keepFocus = useKeepFocus(heading);
   const [ending, setEnding] = useState<{ connection: Connection; opener: HTMLElement }>();
   const [made, setMade] = useState<NewToken[]>([]);
-  const forget = (id: string) => setMade((now) => now.filter((token) => token.id !== id));
+  /** Says that a token is there, without reading the secret aloud. */
+  const [ready, setReady] = useState<NewToken>();
+  const forget = (id: string) => {
+    setMade((now) => now.filter((token) => token.id !== id));
+    setReady(undefined);
+  };
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ["connections"] });
   const end = useMutation({
     mutationKey: ENDING,
     mutationFn: ({ project, id }: Connection) => revokeToken(project.id, id),
-    onSettled: async (_, error, { id, name }) => {
-      if (!error) forget(id);
+    onSettled: async (_, error, { id, name, project }) => {
+      if (!error) {
+        forget(id);
+        // Also when the list can't load right after it.
+        client.setQueryData(connectionsQuery(project.id).queryKey, (old) =>
+          old ? { ...old, tokens: old.tokens.filter((token) => token.id !== id) } : old,
+        );
+      }
       await refresh();
       if (error) return;
       setEnding(undefined);
@@ -103,6 +114,7 @@ function Connections() {
             </AlertDescription>
           </Alert>
         )}
+        <output className="block empty:sr-only">{isLoading && "Loading the connections…"}</output>
         {connections.length === 0 && missing.length === 0 && (
           <Empty className="border">
             <EmptyHeader>
@@ -158,14 +170,14 @@ function Connections() {
         <MakeToken
           onMade={(token) => {
             setMade((now) => [token, ...now]);
+            setReady(token);
             void refresh();
           }}
         />
       )}
-      {/* Says that there is one, without reading the secret aloud. */}
-      <p aria-live="polite" className="sr-only">
-        {made[0] && `The token “${made[0].name}” is ready. Copy it below.`}
-      </p>
+      <div aria-live="polite" className="sr-only">
+        {ready && <p key={ready.id}>The token “{ready.name}” is ready. Copy it below.</p>}
+      </div>
       {made.map((token) => (
         <Secret key={token.id} token={token} onDone={() => forget(token.id)} />
       ))}
@@ -215,12 +227,15 @@ function Connections() {
 function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
   const { me } = Route.useRouteContext();
   const [name, setName] = useState("");
-  const [projectId, setProjectId] = useState("");
+  const [picked, setProjectId] = useState("");
   const [days, setDays] = useState("90");
-  const only = me.workspaces.flatMap(({ projects }) => projects);
+  const projectId = stillChosen(
+    me.workspaces.flatMap(({ projects }) => projects),
+    picked,
+  );
   const make = useMutation({
     mutationFn: () =>
-      createToken(only.length === 1 ? only[0]!.id : projectId, {
+      createToken(projectId, {
         name,
         // The same as the command line tool gets when it signs in.
         scopes: [TokenScope["reports:read"], TokenScope["reports:work"]],
@@ -280,7 +295,8 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
               />
               <FieldDescription id="token-help">
                 Whoever has the token can read the reports of this project with their recordings,
-                take them and hand over fixes, in your name. It can never confirm a fix.
+                take them, assign them and hand over fixes, in your name. They also see your name
+                and email address. It can never confirm a fix.
               </FieldDescription>
             </Field>
             {make.isError && (

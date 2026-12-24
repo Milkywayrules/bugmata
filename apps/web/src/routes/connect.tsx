@@ -6,7 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import { Card, CardContent } from "@usetarsee/ui/card";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { ProjectPicker } from "../components/project-picker.tsx";
+import { ProjectPicker, stillChosen } from "../components/project-picker.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
 
@@ -58,10 +58,11 @@ function Connect() {
   const router = useRouter();
   const picker = useRef<HTMLSelectElement>(null);
   const projects = me.workspaces.flatMap((workspace) => workspace.projects);
-  const [projectId, setProjectId] = useState(
+  const [picked, setProjectId] = useState(
     // Whoever invited this person may have an older workspace, so the first one is no good guess.
     me.workspaces.length > 1 && projects.length > 1 ? "" : (projects[0]?.id ?? ""),
   );
+  const projectId = stillChosen(projects, picked);
   const answer = useMutation({
     mutationFn: async (choice: "allow" | "deny") => {
       const parsed = connectionAnswerSchema.parse({

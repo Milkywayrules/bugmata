@@ -33,7 +33,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
 import { Input } from "@usetarsee/ui/input";
 import { toast } from "@usetarsee/ui/toast";
-import { type ReactNode, useRef, useState } from "react";
+import { useEffect, type ReactNode, useRef, useState } from "react";
 import { CopyButton } from "../../components/copy-button.tsx";
 import { namesIn } from "../../components/report-view.tsx";
 import { describeRole, RoleFields } from "../../components/roles.tsx";
@@ -47,8 +47,8 @@ export const Route = createFileRoute("/_app/team/$workspaceId")({
     if (!workspace) throw notFound();
     return { workspace };
   },
-  loader: ({ context }) =>
-    context.queryClient.ensureQueryData(membersQuery(context.workspace.id, context.workspace.role)),
+  loader: ({ context, params }) =>
+    context.queryClient.ensureQueryData(membersQuery(params.workspaceId)),
   head: ({ match }) => ({
     meta: [{ title: `Team of ${match.context.workspace.name} · usetarsee` }],
   }),
@@ -112,7 +112,18 @@ function useRefresh() {
 
 function Members() {
   const { workspace, me } = Route.useRouteContext();
-  const { members } = useSuspenseQuery(membersQuery(workspace.id, workspace.role)).data;
+  const client = useQueryClient();
+  const answer = useSuspenseQuery(membersQuery(workspace.id)).data;
+  // Only owners and admins get addresses. After a change of role, the old list stays
+  // on the page until the new one is here, so that nobody loses what they typed.
+  const maySeeAddresses = workspace.role !== "member";
+  const members = answer.members.map((member) =>
+    maySeeAddresses ? member : { ...member, email: null },
+  );
+  const isOld = maySeeAddresses && answer.members.some(({ email }) => email === null);
+  useEffect(() => {
+    if (isOld) void client.invalidateQueries({ queryKey: membersQuery(workspace.id).queryKey });
+  }, [isOld, client, workspace.id]);
   const heading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<{
     what: "change" | "remove";
@@ -132,7 +143,6 @@ function Members() {
   const ask = (what: "change" | "remove", member: Member, opener: HTMLElement) =>
     setOpen({ what, member, name: nameOf(member.id, what === "change"), opener });
   const keepFocus = useKeepFocus(heading);
-  const client = useQueryClient();
   const close = () => setOpen(undefined);
   const dismiss = (isOpen: boolean) => {
     if (!isOpen && client.isMutating({ mutationKey: IN_DIALOG }) === 0) close();

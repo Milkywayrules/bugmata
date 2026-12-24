@@ -14,7 +14,6 @@ import {
   listTokens,
   type Report,
   type ReportStatus,
-  type WorkspaceRole,
 } from "@usetarsee/contract/client";
 import {
   infiniteQueryOptions,
@@ -121,10 +120,9 @@ export const captureQuery = (reportId: string, captureId: string) =>
     queryFn: ({ signal }) => getReport(reportId, { capture_id: captureId }, { signal }),
   });
 
-/** Owners and admins also get addresses, so a new role asks again. */
-export const membersQuery = (workspaceId: string, role: WorkspaceRole | undefined) =>
+export const membersQuery = (workspaceId: string) =>
   queryOptions({
-    queryKey: ["members", workspaceId, role],
+    queryKey: ["members", workspaceId],
     queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
     staleTime: 60_000,
   });

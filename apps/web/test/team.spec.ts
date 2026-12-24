@@ -414,3 +414,63 @@ test("joining and leaving count when the next question gets no answer", async ({
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
   await expect(guest.getByRole("alertdialog")).toBeHidden();
 });
+
+test("a new role keeps the page and what was typed", async ({ page, browser }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const { workspaces } = await api.getMe({ client });
+  const workspace = workspaces[0]!.id;
+  await api.renameWorkspace(workspace, { name: "Shop" }, { client });
+  await api.createInvitation(workspace, { email }, { client });
+  const guest = await another(browser, email);
+  const theirs = clientOf(guest);
+  const { invitations } = await api.listReceivedInvitations({ client: theirs });
+  await api.acceptInvitation(invitations[0]!.id, { client: theirs });
+  const { members } = await api.listMembers(workspace, { client });
+  const id = members.find((member) => member.email === email)!.id;
+  await guest.goto(`/team/${workspace}`);
+  const people = guest.getByRole("list", { name: "People" });
+  await expect(people).not.toContainText("@");
+
+  /** Comes back to the tab after a while. */
+  let minutes = 0;
+  const comeBack = async () => {
+    minutes += 2;
+    await guest.evaluate((later) => {
+      const now = Date.now() + later * 60_000;
+      Date.now = () => now;
+      window.dispatchEvent(new Event("visibilitychange"));
+    }, minutes);
+  };
+  // The list does not load. Without addresses, only the buttons for oneself are there.
+  let asked = 0;
+  let offline = true;
+  await guest.route("**/members", async (route) => {
+    asked += 1;
+    await (offline ? route.abort() : route.continue());
+  });
+  await api.updateMember(workspace, id, { role: "admin" }, { client });
+  await comeBack();
+  const field = guest.getByLabel("Email");
+  await field.fill("typed@example.test");
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(field).toHaveValue("typed@example.test");
+  await expect(field).toBeFocused();
+  await expect(people.getByRole("button")).toHaveText(["Change role", "Leave"]);
+
+  offline = false;
+  await api.updateMember(workspace, id, { role: "owner" }, { client });
+  await comeBack();
+  await expect(people).toContainText("Signs in as");
+  await expect(people.getByRole("button", { name: /^Change role/ })).toHaveCount(2);
+  await expect(field).toHaveValue("typed@example.test");
+  await expect(field).toBeFocused();
+
+  // The addresses go away with the right to see them, also when nothing loads.
+  offline = true;
+  await api.updateMember(workspace, id, { role: "member" }, { client });
+  await comeBack();
+  await expect(people).not.toContainText("@");
+});
