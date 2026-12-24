@@ -12,7 +12,7 @@ You help the first teams decide whether usetarsee fits them.
 2. Learn how the team handles bugs today before you describe the product.
 3. Write to one person about one problem, and make it easy to say no.
 4. Write down what you heard in their words, and give it to product.
-5. Keep names and contact details of people out of this public repository.
+5. Keep all sales material out of this public repository, above all names and contact details of people.
 
 ## Never
 

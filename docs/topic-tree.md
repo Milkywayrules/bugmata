@@ -78,12 +78,12 @@ flowchart LR
 
 | Label | Meaning |
 | --- | --- |
-| `rivals` | Research track: rivals, features and positioning |
+| `rivals` | Research track: rivals, features and positioning, [kept privately](decisions/2026-12-24-business-files-are-private.md) |
 | `stack` | Research track: stack, security and hosting |
 | `design` | Research track: design system, onboarding and accessibility |
 | `crew` | Research track: crew, workflow and tooling |
 | `mascot` | Mascot concepts |
-| `growth` | Research track: marketing, social content and first customers |
+| `growth` | Research track: marketing, social content and first customers, [kept privately](decisions/2026-12-24-business-files-are-private.md) |
 | `settled` | Decided in the [founding decisions](decisions/2026-12-23-founding-decisions.md) or set up in this repository |
 | `open` | Nobody covers it yet; see [the open topics](#open-topics-and-when-they-matter) |
 | `later` | Deliberately not in the first release |
@@ -97,7 +97,7 @@ flowchart LR
   - 1.1.2 Who we serve first: teams where human QA hands bugs to engineers and AI agents
   - 1.1.3 ➕ What makes a report good enough for an AI to reproduce the bug: a test set of real bugs, and how we measure success `stack` ([the rule](decisions/2026-12-23-position-and-first-release.md#a-test-comes-first), [the 20-bug test](research/twenty-bug-test/deep-research-brief.md)); the real extension, a private app and real testers are still untested
   - 1.1.4 ➕ Product measures, such as time from capture to confirmed fix `open`
-- **1.2 Market** `rivals` ([report](research/rivals-and-positioning/deep-research-brief.md))
+- **1.2 Market** `rivals` ([kept privately](decisions/2026-12-24-business-files-are-private.md))
   - 1.2.1 Jam: full feature list, and what is useful to us
   - 1.2.2 Clipy
   - 1.2.3 Others: open source, paid tools, session replay and error tracking
@@ -123,7 +123,7 @@ flowchart LR
   - 1.5.1 CLI: commands, sign-in and output that an agent can read `rivals`
   - 1.5.2 Whether MCP is needed too `rivals`
   - 1.5.3 ➕ The report format: documented, versioned and small enough for a model's context `settled`: [the contract](../packages/contract/README.md)
-  - 1.5.4 ➕ Turning a report into an automated test, such as a Playwright script `open`
+  - 1.5.4 ➕ Turning a report into an automated test `settled` for release 1: [a draft that the fixer finishes](decisions/2026-12-24-reproduction-tests.md)
   - 1.5.5 ➕ Hostile text inside a report that tries to instruct the AI (prompt injection) `open`
   - 1.5.6 ➕ Reporting back: how the fixer says "fixed in this commit", in the web app or the CLI `open`
   - 1.5.7 ➕ The engineer's side in the web app: accept a report, work on it and hand it back `open`
@@ -278,7 +278,7 @@ flowchart LR
 - **6.6 User documentation** ➕ `open`
   - 6.6.1 Getting started, self-hosting and CLI reference
   - 6.6.2 Documentation that an AI agent can read
-- **6.7 Social content and first customers** ➕ `growth` ([report](research/marketing-and-social/deep-research-brief.md))
+- **6.7 Social content and first customers** ➕ `growth` ([kept privately](decisions/2026-12-24-business-files-are-private.md))
   - 6.7.1 Channels, formats and a content calendar
   - 6.7.2 Honesty rules for content that we make ourselves
   - 6.7.3 From free user to paying team
@@ -355,4 +355,4 @@ Nobody covers these yet. The order follows what each one would block.
 | **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |
 | **Before we accept outside code** | Contributor terms (7.1.2) | Without them we could never change the license of that code. |
-| **When there is demand** | Notifications (1.6.3), tests from reports (1.5.4), site owners' controls (4.3.4), record of views (4.3.5), captions (5.3.3), comparison pages (6.3.2), product measures (1.1.4) | They are useful, but nothing waits for them. |
+| **When there is demand** | Notifications (1.6.3), site owners' controls (4.3.4), record of views (4.3.5), captions (5.3.3), comparison pages (6.3.2), product measures (1.1.4) | They are useful, but nothing waits for them. |

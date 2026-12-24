@@ -52,7 +52,7 @@ QA has three answers on the confirm screen:
 
 - A rejection without a reason sends the fixer back to guessing. One line is cheap for QA.
 - A forced new capture would make QA avoid the button.
-- The [research](../research/rivals-and-positioning/deep-research-brief.md#is-the-problem-real) found a developer who went through 13 rounds of "fixed" for one bug. Three is our judgment, not a measured number.
+- One developer [went through 13 rounds of "fixed"](https://github.com/anthropics/claude-code/issues/80950) for one bug. Three is our judgment, not a measured number.
 
 ## What we rejected
 

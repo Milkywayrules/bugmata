@@ -39,7 +39,7 @@ Result on 2026-12-24: 20 of 20 from a prototype recording that holds more than a
 
 ## Why
 
-Every step of the loop exists somewhere, but we found no open source team product with all of it. The [research report](../research/rivals-and-positioning/deep-research-brief.md) has the evidence and its gaps.
+Every step of the loop exists somewhere, but we found no open source team product with all of it. We compared the public pages of ten similar products on 2026-12-23 and tried none of them. The full comparison is [kept privately](2026-12-24-business-files-are-private.md).
 
 ## What we rejected
 

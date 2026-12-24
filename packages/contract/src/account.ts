@@ -17,7 +17,13 @@ export const nameSchema = writtenText(100)
 export const memberSchema = z
   .object({
     id: memberIdSchema,
-    name: z.string(),
+    name: z.string().describe("Chosen by this person, so it proves nothing"),
+    email: z
+      .string()
+      .nullable()
+      .describe(
+        "The address they sign in with. Only owners and admins get it, and others get null",
+      ),
     role: workspaceRoleSchema,
     is_qa: z.boolean().describe("May confirm or reject a fix"),
   })

@@ -34,7 +34,7 @@ Planned for the second release: instant replay (the moments just before a bug), 
 This repository holds the thinking, not the product:
 
 - [Decisions](docs/decisions/README.md): what is settled, and why. Start with [the position and first release](docs/decisions/2026-12-23-position-and-first-release.md).
-- [Research](docs/research/README.md): so far, [similar products](docs/research/rivals-and-positioning/deep-research-brief.md), [how we work](docs/research/crew-and-workflow/deep-research-brief.md), and [the design system and onboarding](docs/research/design-system-onboarding/deep-research-brief.md).
+- [Research](docs/research/README.md): so far, [how we work](docs/research/crew-and-workflow/deep-research-brief.md), and [the design system and onboarding](docs/research/design-system-onboarding/deep-research-brief.md).
 - [The crew](crew/README.md): the AI agents that do much of the work here, including writing this page. A human owner makes the big calls.
 
 The [topic tree](docs/topic-tree.md) shows what is still open. The repository still has its old working name, `userepro`.

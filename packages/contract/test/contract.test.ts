@@ -304,6 +304,16 @@ describe("handover", () => {
     expect(accepts({ note: "a".repeat(1001) })).toBe(false);
   });
 
+  test("a test counts only with enough runs on both sides", () => {
+    const run = { path: "e2e/cart.spec.ts", checks: "The total is 0", failed_before: 3 };
+    expect(accepts({ test: { ...run, passed_after: 3 } })).toBe(true);
+    expect(accepts({ test: { ...run, passed_after: 2 } })).toBe(false);
+    expect(accepts({ test: { ...run, passed_after: 3, failed_before: 0 } })).toBe(false);
+    expect(accepts({ test: run })).toBe(false);
+    const more = { ...run, passed_after: 3, checks: "The total is 0\nChecked by usetarsee" };
+    expect(accepts({ test: more })).toBe(false);
+  });
+
   test("refuses links that are not web addresses", () => {
     expect(accepts({ test_url: "javascript:alert(1)" })).toBe(false);
     expect(accepts({ test_url: "http://staging:3000/orders" })).toBe(true);
