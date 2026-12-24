@@ -258,17 +258,25 @@ export function watchTab(onEnd: () => void): void {
 
   /** What QA can reveal later, after the filter for secrets. Undefined when nothing is left. */
   function choiceOf(options: Iterable<Element>): string | undefined {
-    const { text } = cutText(visibleText(cleanText(optionText(options), typed).text), MOST_CHOSEN);
-    return /[^\s\p{P}]/u.test(text.replaceAll(MASKED, "")) ? text : undefined;
+    const cleaned = visibleText(cleanText(optionText(options), typed).text).trim();
+    const { text } = cutText(cleaned, MOST_CHOSEN);
+    // A comma can be an option, but between two masks it says nothing.
+    const left = text.replaceAll(MASKED, "").trim();
+    return left && (left === text || /[^\s\p{P}]/u.test(left)) ? text : undefined;
   }
 
   /** The report says that someone chose, and on which dropdown, but not what. */
   function onChoice(dropdown: Element, option?: Element): void {
     const now = Date.now();
-    // Some pages answer Enter with a click on the option.
-    if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
-      return;
     const chosen = option && choiceOf([option]);
+    // Some pages answer Enter with a click on the option.
+    if (
+      last?.element === dropdown &&
+      last.step.action === "select" &&
+      now - last.step.t_ms < 300 &&
+      last.chosen === chosen
+    )
+      return;
     step(
       dropdown,
       { action: "select", t_ms: now, value: MASKED },

@@ -37,6 +37,22 @@ const NEVER = [
 /** The options that QA can reveal, by the key of the step. */
 export type Choices = ReadonlyMap<string, string>;
 
+/**
+ * What a report that may have reached the server holds. It goes out again as it is, so
+ * the check page has to show these, also when the browser has forgotten the options.
+ */
+export function sentChoices(draft: Draft): Map<string, string> {
+  const { capture } = draft.sent!.body as { capture: CaptureInput };
+  const gone = new Set(draft.out.entries);
+  const steps = (draft.entries ?? []).filter(({ kind, key }) => kind === "step" && !gone.has(key));
+  return new Map(
+    steps.flatMap(({ key }, at) => {
+      const chosen = capture.steps?.[at]?.chosen;
+      return chosen ? [[key, chosen]] : [];
+    }),
+  );
+}
+
 /** A step as the report will hold it. Hiding the name of a dropdown hides its option too. */
 export function stepOf(step: Step, nameHidden: boolean, chosen: string | undefined): Step {
   if (nameHidden && step.name !== undefined) {

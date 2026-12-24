@@ -11,9 +11,13 @@ This adds one permission to [the first three](2026-12-23-extension-permissions.m
 
 ## Why
 
-A chosen option can be private, so [it stays in memory](2026-12-24-keys-and-chosen-options.md) until QA reveals it. The browser stops the background of an extension after about 30 seconds without work, and its variables are gone then. `storage.session` is memory that survives this and ends with the browser. Web pages, and our own code inside them, cannot read it.
+A chosen option can be private, so [it stays in memory](2026-12-24-keys-and-chosen-options.md) until QA reveals it. The browser stops the background of an extension after about 30 seconds without work, and its variables are gone then. `storage.session` is memory that survives this and ends with the browser, or when the extension is updated or turned off. Web pages, and our own code inside them, cannot read it.
 
 No store shows a warning for this permission. It gives no access to any site.
+
+Two copies live elsewhere, and both are of use only to QA. A check page that is open holds the options until it closes. A report that QA submitted and that got no answer waits on the disk with the options that QA showed, because it has to go out again exactly as it was.
+
+The permission would also open `storage.local`. We do not use it, because our code inside a web page could read it.
 
 ## What we rejected
 

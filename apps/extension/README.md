@@ -74,7 +74,7 @@ Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) c
 
 ## Chosen options
 
-A step only says that someone chose, never what. The option travels beside its step, and the background puts it into `storage.session` ([choices.ts](src/capture/choices.ts)). That stays in memory, and code inside a web page cannot read it. On the check page QA can show one option at a time, and only a shown one goes into the report. All of them are deleted when QA submits or deletes the recording, when the next recording starts and when the browser closes. Days in a calendar cannot be shown yet.
+A step only says that someone chose, never what. The option travels beside its step, and the background puts it into `storage.session` ([choices.ts](src/capture/choices.ts)). That stays in memory, and code inside a web page cannot read it. On the check page QA can show one option at a time, and only a shown one goes into the report. All of them are deleted when QA submits or deletes the recording, when the next recording starts and when the browser closes. A check page that is still open keeps them until it closes. After a submit that got no answer, the report waits on the disk as QA submitted it, with the shown options, until it arrives or QA deletes it. Days in a calendar cannot be shown yet.
 
 ## Not here yet
 

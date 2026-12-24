@@ -52,7 +52,11 @@ export function NameCheck({
             className="border-border flex min-h-12 flex-wrap items-center justify-end gap-3 px-3 py-1.5 text-sm not-first:border-t"
           >
             <span className="font-mono">{clock(step.t_ms)}</span>
-            <span className="min-w-0 flex-1 wrap-anywhere">
+            <span
+              className="min-w-32 flex-1 wrap-anywhere"
+              // Says the option that a button far behind it shows.
+              aria-live={isRevealed === undefined ? undefined : "polite"}
+            >
               {isHidden ? (
                 <span className="text-muted-foreground flex items-center gap-1.5">
                   <EyeOff className="size-4" aria-hidden /> Name hidden

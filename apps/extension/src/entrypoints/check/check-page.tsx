@@ -23,7 +23,14 @@ import { readChoices } from "../../capture/choices.ts";
 import type { Entry } from "../../capture/messages.ts";
 import type { Mark } from "../../capture/picture.ts";
 import { Problem, sayProblem } from "../../capture/problem.ts";
-import { captureOf, type Choices, send, type Sent, stepOf } from "../../capture/send.ts";
+import {
+  captureOf,
+  type Choices,
+  send,
+  type Sent,
+  sentChoices,
+  stepOf,
+} from "../../capture/send.ts";
 import {
   type Draft,
   forget,
@@ -68,7 +75,11 @@ export function CheckPage() {
       .then((ours) => (ours ? readDraft(draftId) : Promise.reject(new Error("open twice"))))
       .then(async (saved) => {
         // Without them, QA can still send everything else.
-        setChoices(await readChoices(draftId).catch(() => new Map<string, string>()));
+        setChoices(
+          saved?.sent
+            ? sentChoices(saved)
+            : await readChoices(draftId).catch(() => new Map<string, string>()),
+        );
         return saved ? prepareVideo(saved) : undefined;
       })
       .then(

@@ -14,6 +14,7 @@ const keyOf = (id: string, entry: Entry) => under(id) + entry.key;
 /** Keeps the options of these steps. A step can change, and then only the last one counts. */
 export async function keepChoices(id: string, entries: Entry[]): Promise<void> {
   const choices = entries.filter(({ kind, data }) => kind === "step" && data.action === "select");
+  if (choices.length === 0) return;
   const kept = new Map<string, string>();
   const gone = new Set<string>();
   for (const entry of choices) {
@@ -24,7 +25,8 @@ export async function keepChoices(id: string, entries: Entry[]): Promise<void> {
     if (chosen) kept.set(key, chosen);
     else gone.add(key);
   }
-  if (gone.size) await browser.storage.session.remove([...gone]);
+  // An older option of the same step must not stay when the new one cannot be kept.
+  await browser.storage.session.remove([...gone, ...kept.keys()]);
   if (kept.size) await browser.storage.session.set(Object.fromEntries(kept));
 }
 

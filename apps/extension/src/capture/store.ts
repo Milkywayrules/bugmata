@@ -192,13 +192,14 @@ export const turnIntoDraft = (draft: Draft) =>
 
 /** Deletes a recording or a draft with all of its files. */
 export async function forget(id: string, live: boolean): Promise<void> {
-  await forgetChoices(id);
   await run(["drafts", "live", "entries", "shots", "video"], "readwrite", (tx) => {
     if (live) tx.objectStore("live").delete("current");
     tx.objectStore("drafts").delete(id);
     for (const name of ["entries", "shots", "video"]) tx.objectStore(name).delete(under(`${id}/`));
     return undefined;
   });
+  // The recording is gone by now, so a failure here must not look like one there.
+  await forgetChoices(id).catch(console.error);
 }
 
 export const saveShot = (shot: Shot) => put("shots", `${shot.draftId}/${shot.key}`, shot);
