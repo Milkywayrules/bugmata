@@ -47,7 +47,7 @@ Run `bun install` in the root of the repository first.
 | `bun run test:browser` | In Chrome and Firefox, each bug happens, disappears when it is fixed, and stays when only the others are fixed. Then it runs the loop test |
 | `bun run test:loop` | The whole product: report, accept, reject a bad fix, confirm a good one |
 
-The loop test needs `bun scripts/dev-services.ts` and `bun run build` in the root first. It runs the real server, web app and CLI on ports 4607 and 4608, with a new database each time.
+The loop test needs `bun scripts/dev-services.ts` and `bun run build` in the root first. It runs the real server, web app and CLI on ports 4610 and 4611, with a new database each time.
 
 **The loop does not record anything yet**, because the extension cannot record. A stand-in sends a made-up capture instead. That shows that a report survives the server and the CLI, and that all steps up to confirm work. It shows nothing about recording, or about secrets staying out of a recording. The same tests for our own recorder are written but skipped, and have never run. When the extension can record, write its steps in [recorder.ts](test/recorder.ts). A release sets `LOOP_REQUIRED=1`, which turns that skip into a failure.
 

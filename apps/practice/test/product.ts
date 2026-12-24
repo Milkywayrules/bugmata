@@ -16,7 +16,8 @@ import { By, until, type WebDriver } from "selenium-webdriver";
 import { button } from "./browsers.ts";
 import type { FullReport } from "./report-check.ts";
 
-const PORT = 4607;
+// The API takes the next one. Other packages use 4600 to 4607 at the same time.
+const PORT = 4610;
 const server = `http://localhost:${PORT}`;
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const cli = join(root, "packages/cli/dist/cli.js");
@@ -43,12 +44,6 @@ export type Product = {
   stop(): Promise<void>;
 };
 
-const healthy = () =>
-  fetch(`${server}/api/health`).then(
-    (answer) => answer.ok,
-    () => false,
-  );
-
 /** Starts the built web app, the API and an empty database. */
 export async function startProduct(): Promise<Product> {
   for (const path of ["apps/web/dist/index.html", "packages/cli/dist/cli.js"]) {
@@ -57,28 +52,25 @@ export async function startProduct(): Promise<Product> {
   const folder = await mkdtemp(join(tmpdir(), "usetarsee-loop-"));
   const running = spawn("bun", [fileURLToPath(new URL("serve.ts", import.meta.url))], {
     env: { ...process.env, LOOP_PORT: String(PORT), LOOP_MAIL: folder },
-    stdio: ["ignore", "ignore", "pipe"],
+    stdio: ["pipe", "pipe", "pipe"],
   });
   let problems = "";
   running.stderr.on("data", (text) => (problems += text));
   const exited = new Promise<void>((resolve) => running.once("exit", () => resolve()));
 
-  for (let tries = 0; !(await healthy()); tries++) {
-    if (running.exitCode !== null || tries > 150) {
-      running.kill();
-      throw new Error(`usetarsee did not start. Run: bun scripts/dev-services.ts\n${problems}`);
-    }
-    await wait(200);
-  }
-
-  return {
-    signIn: (driver) => signIn(driver, folder),
-    async stop() {
-      running.kill("SIGTERM");
-      await exited;
-      await rm(folder, { recursive: true, force: true });
-    },
+  const stop = async () => {
+    running.stdin.end();
+    await exited;
+    await rm(folder, { recursive: true, force: true });
   };
+
+  const ready = new Promise<true>((resolve) => running.stdout.once("data", () => resolve(true)));
+  const late = wait(30_000, undefined, { ref: false });
+  if (!(await Promise.race([ready, exited, late]))) {
+    await stop();
+    throw new Error(`usetarsee did not start. Run: bun scripts/dev-services.ts\n${problems}`);
+  }
+  return { signIn: (driver) => signIn(driver, folder), stop };
 }
 
 async function signIn(driver: WebDriver, folder: string): Promise<Person> {

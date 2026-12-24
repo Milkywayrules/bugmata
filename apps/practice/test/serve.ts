@@ -17,17 +17,8 @@ const env = {
   PUBLIC_URL: `http://localhost:${port}`,
 };
 
-const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
-await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
-await admin.unsafe(`create database ${DATABASE}`);
-await admin.close();
-
-const output = { stdout: "inherit", stderr: "inherit" } as const;
-const migration = Bun.spawnSync(["bun", "src/db/migrate.ts"], { cwd: api, env, ...output });
-if (!migration.success) process.exit(1);
-const running = Bun.spawn(["bun", "src/server.ts"], { cwd: api, env, ...output });
-
 const headers = securityHeaders(new URL(env.S3_ENDPOINT).origin);
+// First, because nothing else may start when the port is taken.
 const server = Bun.serve({
   hostname: "127.0.0.1",
   port,
@@ -53,8 +44,29 @@ const server = Bun.serve({
   },
 });
 
-const stop = () => running.kill("SIGTERM");
-process.on("SIGINT", stop);
-process.on("SIGTERM", stop);
+// The test holds our input open, so this also ends when the test is killed.
+const ended = Bun.stdin.text();
+
+const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
+await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
+await admin.unsafe(`create database ${DATABASE}`);
+await admin.close();
+
+// Our own output only says when the product is ready.
+const output = { stdout: "ignore", stderr: "inherit" } as const;
+const migration = Bun.spawnSync(["bun", "src/db/migrate.ts"], { cwd: api, env, ...output });
+if (!migration.success) process.exit(1);
+const running = Bun.spawn(["bun", "src/server.ts"], { cwd: api, env, ...output });
+
+void ended.then(() => running.kill("SIGTERM"));
+
+const healthy = () =>
+  fetch(`http://127.0.0.1:${port + 1}/api/health`).then(
+    (answer) => answer.ok,
+    () => false,
+  );
+while (running.exitCode === null && !(await healthy())) await Bun.sleep(100);
+if (running.exitCode === null) console.log("ready");
+
 await running.exited;
 await server.stop(true);

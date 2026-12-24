@@ -22,7 +22,7 @@ import { reproductions } from "./reproduce.ts";
 const noEvidence = { kind: "none", reason: "This handover comes from a test" } as const;
 const handover = (url: string, note: string): Handover => ({
   commit: "0000001",
-  test_url: url,
+  test_url: new URL(url).href,
   note,
   before: noEvidence,
   after: noEvidence,
@@ -123,6 +123,10 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
         assert.equal(await look(broken, bug), whenBroken);
         await person.stillBroken(id, 1, "It still happens");
         assert.equal(await status(), "open");
+        const [attempt] = (await person.read(id)).report.untrusted.attempts;
+        assert.deepEqual(attempt?.handover, handover(broken, "First try"));
+        assert.equal(attempt.verdict?.result, "still_broken");
+        assert.equal(attempt.verdict.note, "It still happens");
 
         // The second one works, and only a person can say so.
         const repaired = await serve(new Set([bug.id]));
@@ -133,6 +137,9 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
         assert.equal(await look(repaired, bug), whenFixed);
         await person.confirm(id);
         assert.equal(await status(), "confirmed");
+        const { attempts } = (await person.read(id)).report.untrusted;
+        assert.equal(attempts.length, 2);
+        assert.deepEqual(attempts[1]?.handover, handover(repaired, "Second try"));
       });
 
       for (const bug of bugs) {
