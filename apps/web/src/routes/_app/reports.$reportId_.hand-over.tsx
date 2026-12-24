@@ -205,7 +205,8 @@ function HandOverForm({ data }: { data: Report }) {
     const mine = now.untrusted.attempts.filter(
       ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
     );
-    return unanswered.current.findLast((one) =>
+    // The first that fits, because the server refuses every try after the one it took.
+    return unanswered.current.find((one) =>
       mine.some(
         ({ handover }) => handover.note === one.note && (handover.commit ?? "") === one.commit,
       ),
