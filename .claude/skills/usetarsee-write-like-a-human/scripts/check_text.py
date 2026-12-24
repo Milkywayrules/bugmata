@@ -15,7 +15,6 @@ PATTERNS = {
     "tidak hanya, tetapi juga": r"\b(?:tidak|nggak|bukan) (?:hanya|cuma|sekadar)\b[^.\n]{1,60}\b(?:tetapi|tapi|melainkan)\b",
     "office Indonesian": r"\b(?:dalam rangka|di era digital|adapun|guna meningkatkan|dapat dengan mudah)\b",
     "English idiom in Indonesian": r"\b(?:kata terakhir|di penghujung hari|level berikutnya|akar masalahnya)\b",
-    "mirrored pair": r"\b(?:one [^.\n]{2,40}\. (?:another|one|the other)\b|satu (?:yang )?[^.\n]{2,40}\. satu lagi\b)",
     "translated tech word": r"\b(?:kutu|galat|peramban|tangkapan layar|jalur bahagia)\b",
 }
 FORMAL = r"\bAnda\b"
@@ -42,14 +41,11 @@ def self_test():
         "Kata terakhir di tangan manusia.",
         "Ada kutu di halaman bayar.",
         "A seamless way — really.",
-        "One builds it. Another one tries to break it.",
-        "Satu yang bikin. Satu lagi nyari rusaknya.",
     ]
     good = [
         "Udah aku fix, coba lagi ya.",
         "Test-nya ijo semua, soalnya test-nya yang diganti.",
         "Read the test diff before the code diff.",
-        "Yang satu ngoding. Yang satu lagi kerjaannya nyinyir.",
         "Pembayaran berhasil. Anda bisa menutup halaman ini.",
     ]
     failed = [t for t in bad if not check(t)] + [t for t in good if check(t)]
