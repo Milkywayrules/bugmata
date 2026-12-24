@@ -58,10 +58,11 @@ const ADDRESS_AND_REST = new RegExp(
 const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]*[^&#)\]}'",;:.]/g;
 /**
  * `?name=x` and `&name=x` wherever they are left. No rule finds every address that a
- * page writes in its own way, and these are values also without one.
+ * page writes in its own way, and these are values also without one. It also takes
+ * what is left behind a secret that was hidden first.
  */
 const VALUE_ANYWHERE =
-  /([?&#][^\s=&#?"'<>`]{1,64}=)(?!\[masked\])[^\s&#"<>`]*[^\s&#"<>`)\]}',;:.]/g;
+  /([?&#][^\s=&#?"'<>`]{1,64}=)(?!\[masked\][)\]}',;:.]*(?:[\s&#"<>`]|$))[^\s&#"<>`]*[^\s&#"<>`)\]}',;:.]/g;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS =
   // A quote belongs to the path in `/it's` and in `/items(name='x')`, and not in `'/a','b'`.
