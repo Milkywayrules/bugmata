@@ -88,7 +88,7 @@ flowchart LR
 
 ## what it does not show
 
-- **The recording was richer than a release 1 capture.** It held four things that [the capture we decided on](../../decisions/2026-12-23-what-a-capture-contains.md) leaves out:
+- **The recording was richer than a release 1 capture.** It held at least four things that [the capture we decided on](../../decisions/2026-12-23-what-a-capture-contains.md) leaves out:
   - all text that appeared or disappeared on the page
   - which key was pressed, such as Tab or Escape
   - the option chosen in a dropdown, such as "Month(s)"
