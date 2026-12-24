@@ -29,7 +29,8 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 | When you have | Put it in |
 | --- | --- |
 | a new decision | a new file in `docs/decisions/` |
-| research | `docs/research/<slug>/`, touching only your own folder |
+| research for the product | `docs/research/<slug>/`, touching only your own folder |
+| marketing, ads, posts, prices under discussion, sales or research on rivals | the private repository, [never here](docs/decisions/2026-12-24-business-files-are-private.md) |
 | a new topic, or a topic whose coverage changed | [docs/topic-tree.md](docs/topic-tree.md) |
 | a mistake, a correction or a surprise | a short file in [docs/lessons/](docs/lessons/README.md) |
 | a change to a crew member | [crew/](crew/README.md), never `.claude/agents/` |
