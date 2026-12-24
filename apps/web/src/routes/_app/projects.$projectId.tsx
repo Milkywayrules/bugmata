@@ -13,6 +13,7 @@ import {
 } from "@usetarsee/ui/empty";
 import { ReportStatus } from "@usetarsee/ui/report-status";
 import { blockText, emptyText, statusText } from "@usetarsee/ui/text";
+import { FirstSteps } from "../../components/first-steps.tsx";
 import { namesIn } from "../../components/report-view.tsx";
 import { When } from "../../components/when.tsx";
 import { reportsQuery } from "../../lib/queries.ts";
@@ -45,6 +46,7 @@ function Reports() {
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">{project.name}</h1>
+      <FirstSteps key={project.id} projectId={project.id} personId={me.person.id} />
       <nav aria-label="Filter reports" className="mb-6 flex flex-wrap gap-1">
         {[undefined, ...FILTERS].map((filter) => (
           <Link
@@ -73,7 +75,7 @@ function Reports() {
             <EmptyDescription>{emptyText.noReports.text}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Link to="/sample" className={cn(buttonVariants())}>
+            <Link to="/sample" className={cn(buttonVariants({ variant: "outline" }))}>
               {emptyText.noReports.action}
             </Link>
           </EmptyContent>

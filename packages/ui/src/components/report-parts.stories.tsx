@@ -37,8 +37,9 @@ export const FirstRun: Story = {
     <section className="w-[36rem] max-w-full">
       <h2 className="text-2xl font-bold">{firstRunText.title}</h2>
       <Checklist
-        items={firstRunText.steps.map((step, at) => ({
+        items={Object.entries(firstRunText.steps).map(([id, step], at) => ({
           ...step,
+          id,
           done: at === 0,
           action:
             "action" in step ? (

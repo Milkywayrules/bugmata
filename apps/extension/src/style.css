@@ -1,2 +1,7 @@
 @import "@usetarsee/ui/styles.css";
 @source "./";
+
+/* Chrome gives the body of every extension page its own small font. */
+body {
+  font: inherit;
+}

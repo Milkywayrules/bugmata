@@ -58,7 +58,7 @@ export async function expectAccessible(page: Page) {
   ).toEqual([]);
 }
 
-const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
+export const projectOf = (page: Page) => /projects\/([^/?]+)/.exec(page.url())![1]!;
 
 export async function newReport(page: Page, title = "Total is wrong", more: object = {}) {
   return api.createReport(
