@@ -154,7 +154,7 @@ test("shows the shortcuts, and opens the place to change them", async () => {
   const shown = await Promise.all(keys.map((key) => key.getText()));
   expect(shown.join(" ")).toBe("Alt Shift U Alt Shift K Alt Shift S");
   const before = await driver.getAllWindowHandles();
-  await driver.findElement(button("Change shortcuts")).click();
+  await driver.findElement(button("Change shortcuts (opens a new tab)")).click();
   await driver.wait(
     async () => (await driver.getAllWindowHandles()).length > before.length,
     5000,

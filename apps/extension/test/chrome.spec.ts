@@ -58,12 +58,14 @@ test("shows the shortcuts that the browser gave us", async ({ context, settings 
     const all = [
       { name: "_execute_action", shortcut: "⌥⇧U" },
       { name: "record", shortcut: "" },
+      { name: "screenshot", shortcut: "MacCtrl+Shift+S" },
     ];
     Object.assign(chrome.commands, { getAll: () => Promise.resolve(all) });
     window.dispatchEvent(new Event("focus"));
   });
   await expect(row("Open usetarsee").locator("kbd")).toHaveText(["⌥", "⇧", "U"]);
   await expect(row("Start or stop recording")).toContainText("Not set");
+  await expect(row("Take a screenshot").locator("kbd")).toHaveText(["Control", "Shift", "S"]);
   await expect(settings.getByText("did not give us every shortcut")).toBeVisible();
   await expectAccessible(settings);
 });

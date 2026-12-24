@@ -26,14 +26,22 @@ function useKeys(): Map<string, string[]> | undefined {
     read();
     // The person changes them in a page of the browser, and then comes back here.
     window.addEventListener("focus", read);
-    return () => window.removeEventListener("focus", read);
+    // With the address bar in use, coming back gives the page no focus.
+    document.addEventListener("visibilitychange", read);
+    return () => {
+      window.removeEventListener("focus", read);
+      document.removeEventListener("visibilitychange", read);
+    };
   }, []);
   return keys;
 }
 
-/** Chrome on a Mac writes ⌥⇧U, and every other browser writes Alt+Shift+U. */
+/**
+ * Chrome on a Mac writes ⌥⇧U, and every other browser writes Alt+Shift+U. Firefox
+ * calls the Control key of a Mac MacCtrl, which is on no keyboard.
+ */
 function keysOf(shortcut = ""): string[] {
-  if (shortcut.includes("+")) return shortcut.split("+");
+  if (shortcut.includes("+")) return shortcut.replace("MacCtrl", "Control").split("+");
   return shortcut.match(/[⌃⌥⇧⌘]|[^⌃⌥⇧⌘]+/g) ?? [];
 }
 
@@ -69,6 +77,7 @@ export function Shortcuts() {
       {isMissing && <p>{text.missing}</p>}
       <Button variant="outline" onClick={() => void openSettings()}>
         {text.change}
+        <span className="sr-only"> (opens a new tab)</span>
       </Button>
     </section>
   );
