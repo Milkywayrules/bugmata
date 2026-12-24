@@ -40,6 +40,23 @@ test.each([
     String.raw`"{\"token\":[masked],\"user\":7}"`,
   ],
   ["'https://x.example'&token=h?name=Jane", "'https://x.example'&token=[masked]"],
+  [
+    "GET https://x.example/users?filter[email][eq]=jane&phone=0812 404",
+    "GET https://x.example/users?filter[email][eq]=[masked]&phone=[masked] 404",
+  ],
+  [
+    "https://x.example/c?select=id,orders(id),notes(text)&phone=eq.0812",
+    "https://x.example/c?select=[masked][masked])&phone=[masked]",
+  ],
+  ["https://x.example/a(b)(c)?name=Jane", "https://x.example/a(b)(c)?name=[masked]"],
+  ["https://x.example/it'é?phone=0812", "https://x.example/it'é?phone=[masked]"],
+  ["https://x.example/I(A='1',B='2')?q=Jane", "https://x.example/I(A='1',B='2')?q=[masked]"],
+  ["fetch('https://x.example/a?q=1','POST')", "fetch('https://x.example/a?q=[masked][masked]')"],
+  [
+    "['https://x.example/a','https://x.example/b']",
+    "['https://x.example/a','https://x.example/b']",
+  ],
+  ['["x-monkey","banana"] ["x-secret","b1"]', '["x-monkey","banana"] ["x-secret","[masked]"]'],
   ["passcode: hunter2", "passcode: [masked]"],
   ["pass=hunter2 db_pass: x1", "pass=[masked] db_pass: [masked]"],
   ["postgres://user:hunter2@db/x", "postgres://[masked]@db/x"],
@@ -149,5 +166,8 @@ test("hides the values of fields, whatever a page puts there", () => {
     text: "Note [masked]",
     count: 1,
   });
+  expect(hideFields("Note Jane Private lives at", ["Jane Private lives at Jalan 1"]).text).toBe(
+    "Note [masked]",
+  );
   expect(hideAll("half \ud800 here", ["\ud800", "x".repeat(3_000_000)]).count).toBe(0);
 });

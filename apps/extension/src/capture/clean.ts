@@ -31,7 +31,7 @@ const USER_IN_ADDRESS =
   /\b([a-z][a-z\d+.-]{1,20}:\/\/)(?:[^\s/@:]{0,200}:[^\s"<>]{1,500}|[^\s/@"'<>]{1,500})@/gi;
 /** `["authorization", "Token x"]`, which is how code lists headers. */
 const HEADER_PAIR =
-  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|x-[\w-]{0,30}(?:key|token))\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
+  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|api-key|x-(?:[\w-]{0,30}-)?(?:key|token|secret))\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
 /** `"token": {` and `"passwords": [`. */
 const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
@@ -46,10 +46,16 @@ const SECRET_NAME =
 const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
 const ADDRESS =
   // A quote or a bracket in the middle belongs to the address, and one at its end does not.
-  /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+?#/]|[.-]\w)))+/gi;
+  /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+?#/[(]|[.-]\w)))+/gi;
 /** `)token:` behind an address, which starts a new value and is not part of the address. */
 const NAME_BEHIND = /[')\]}]{1,3}&?([\w-]{2,64})(?=([:=])|$)/g;
-const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]+/g;
+/** An address, and what follows it without a space, up to the next address. */
+const ADDRESS_AND_REST = new RegExp(
+  `(${ADDRESS.source})((?:(?!(?:https?|wss?|ftp|blob):)[^\\s"<>\`]){0,5000})`,
+  "gi",
+);
+/** A value there. The brackets and quotes at its end stay. */
+const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]*[^&#)\]}'",;:.]/g;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
@@ -116,19 +122,28 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
   return { text: result, count };
 }
 
-/** Hides the values of fields in the name of what holds them. The name can be cut in the middle of a long one. */
+/** Hides the values of fields in the name of what holds them. */
 export function hideFields(name: string, values: string[]): { text: string; count: number } {
-  let text = name.slice(0, 4000);
-  let cut = 0;
-  for (const value of values.filter(({ length }) => length > 1000)) {
-    const at = text.indexOf(value.slice(0, 1000));
-    if (at === -1) continue;
-    text = text.slice(0, at) + MASKED;
-    cut += 1;
+  const text = name.slice(0, 4000);
+  // A name that is cut can end in the middle of a value.
+  let end = text.length;
+  for (const value of new Set(values)) {
+    if (value.length <= 6) continue;
+    const start = value.slice(0, 6);
+    let at = text.indexOf(start, Math.max(0, text.length - value.length));
+    for (let tries = 0; at !== -1 && at < end && tries < 100; tries++) {
+      if (value.startsWith(text.slice(at))) end = at;
+      at = text.indexOf(start, at + 1);
+    }
   }
-  const others = [...new Set(values)].filter(({ length }) => length <= 1000);
-  const hidden = hideAll(text, others);
-  return { text: hidden.text, count: hidden.count + cut };
+  const isCut = end < text.length;
+  // A value that is longer than the name cannot be in it as a whole.
+  const others = [...new Set(values)].filter(({ length }) => length <= end);
+  const hidden = hideAll(text.slice(0, end), others);
+  return {
+    text: hidden.text + (isCut ? MASKED : ""),
+    count: hidden.count + (isCut ? 1 : 0),
+  };
 }
 
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
@@ -281,16 +296,27 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
     urls += cleaned.urls;
     return `\u0000${addresses.push(cleaned.text) - 1}\u0000`;
   };
+  const hideValue = (_: string, before = "") => {
+    urls += 1;
+    return before + MASKED;
+  };
+  /** Not every sign tells whether the address goes on, such as in `?id=in.(1),name=x`. */
+  const cleanRest = (found: string, end: number, rest: string) => {
+    if (end < found.length) return (found.slice(end) + rest).replace(VALUE_BEHIND, hideValue);
+    // A password can end here: `https://me:p'$x@site`.
+    const isInPlace = /^[a-z:]+\/\/[^/?#]*$/i.test(found);
+    const start = isInPlace
+      ? rest.replace(/^[^/?#]*@/, () => hideValue("") + "@")
+      : /[?#]/.test(found)
+        ? rest.replace(/^[^&#]*[^&#)\]}'",;:.]/, () => hideValue(""))
+        : rest;
+    return start.replace(VALUE_BEHIND, hideValue);
+  };
   const without = text
     .replaceAll("\u0000", "\ufffd")
-    .replace(ADDRESS, (found) => {
+    .replace(ADDRESS_AND_REST, (_, found: string, rest: string) => {
       const end = endOfAddress(found);
-      // What is behind it can still hold values, such as `'&token=x?name=y`.
-      const rest = found.slice(end).replace(VALUE_BEHIND, (_, start: string) => {
-        urls += 1;
-        return start + MASKED;
-      });
-      return keep(found.slice(0, end)) + rest;
+      return keep(found.slice(0, end)) + cleanRest(found, end, rest);
     })
     .replace(SHORT_ADDRESS, keep);
   const words = cleanWords(without);

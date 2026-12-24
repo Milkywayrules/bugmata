@@ -154,7 +154,7 @@ test("leaves out what QA hides, removes and covers", async ({ shop }) => {
   // One box with the mouse, over the left upper part.
   await check.getByRole("button", { name: /on Screenshot 1/ }).click();
   const editor = check.getByRole("dialog");
-  const picture = (await editor.locator("svg[viewBox^='0 0 1']").last().boundingBox())!;
+  const picture = (await editor.locator("svg image").boundingBox())!;
   const spot = (x: number, y: number) =>
     [picture.x + picture.width * x, picture.y + picture.height * y] as const;
   await check.mouse.move(...spot(0.02, 0.02));
@@ -162,6 +162,9 @@ test("leaves out what QA hides, removes and covers", async ({ shop }) => {
   await check.mouse.move(...spot(0.2, 0.2), { steps: 4 });
   await check.mouse.move(...spot(0.4, 0.3));
   await check.mouse.up();
+  const drawn = (await editor.getByRole("group", { name: /^Cover box 1/ }).boundingBox())!;
+  expect(Math.abs(drawn.x - spot(0.02, 0.02)[0])).toBeLessThan(3);
+  expect(Math.abs(drawn.x + drawn.width - spot(0.4, 0.3)[0])).toBeLessThan(3);
   // And one with the keyboard, which starts in the middle and moves down.
   await editor.getByRole("button", { name: "Add a box in the middle" }).press("Enter");
   await expect(editor.getByRole("group", { name: /^Cover box 2/ })).toBeFocused();
@@ -402,10 +405,13 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   expect(calls).toBe(1);
   // The name of a cell also says what is in the field inside it.
   await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
+  await shop.locator("#choice").click();
   const check = await stop(shop);
   const list = check.getByRole("list", { name: "Everything that was recorded" });
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
+  await expect(list).toContainText("Clicked");
+  await expect(list).not.toContainText("Peru");
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 

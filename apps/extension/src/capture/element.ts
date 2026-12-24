@@ -58,7 +58,7 @@ function roleOf(element: Element): string | undefined {
 }
 
 const FIELDS =
-  "input,textarea,select,[contenteditable],[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton]";
+  "input,textarea,select,[contenteditable],[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton],[role=option][aria-selected=true]";
 /** The name of a cell or a label also says what is in the fields inside it. This finds those values. */
 export function valuesIn(element: Element): string[] {
   const root = element.getRootNode() as Document | ShadowRoot;
@@ -80,7 +80,11 @@ export function valuesIn(element: Element): string[] {
       values.push(...[...field.selectedOptions].map((option) => option.text));
     } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
       if (isEditable(field)) values.push(field.value);
-    } else values.push(field.textContent ?? "");
+    } else {
+      values.push(field.textContent ?? "");
+      // Two lines of a text have a space between them in a name.
+      if (field instanceof HTMLElement) values.push(field.innerText);
+    }
   }
   return values.map(words).filter(Boolean);
 }
@@ -146,6 +150,8 @@ function placeOf(
 
 export function describeElement(element: Element): Found {
   const role = roleOf(element);
+  // What someone chose stays private, and its place in the list says the same.
+  if (role === "option") return { role };
   const name = nameOf(element);
   return {
     ...(role && { role }),

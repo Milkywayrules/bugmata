@@ -70,11 +70,11 @@ export function PictureEditor({
   const picture = useRef<SVGSVGElement>(null);
 
   function point(event: PointerEvent): [number, number] {
-    const box = picture.current!.getBoundingClientRect();
-    return [
-      limit(((event.clientX - box.left) / box.width) * width, width),
-      limit(((event.clientY - box.top) / box.height) * height, height),
-    ];
+    // The picture can be narrower than its element, so the browser says where it is.
+    const place = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      picture.current!.getScreenCTM()!.inverse(),
+    );
+    return [limit(place.x, width), limit(place.y, height)];
   }
 
   function down(event: PointerEvent) {
