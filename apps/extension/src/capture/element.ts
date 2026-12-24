@@ -61,15 +61,29 @@ function roleOf(element: Element): string | undefined {
 }
 
 const seenPasswords = new WeakSet<Element>();
-/** A field where even the number of presses is a secret. A password field stays one while the page shows its text. */
+/** A page can show the text of a password field, and it has to stay one. So this looks before the page reacts. */
+export function rememberPasswords(event?: Event): void {
+  const roots = (event?.composedPath() ?? []).filter((each) => each instanceof ShadowRoot);
+  for (const root of [document, ...roots]) {
+    for (const field of root.querySelectorAll("input[type=password]")) seenPasswords.add(field);
+  }
+}
+
+/** A field where even the number of presses is a secret. */
 export function isSecretField(element: Element): boolean {
   if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement))
     return false;
-  if (element.type === "password") seenPasswords.add(element);
+  if (element.type === "password" || seenPasswords.has(element)) return true;
+  // Some lists use `new-password` only to keep the suggestions of the browser away.
+  if (element.getAttribute("role") === "combobox") return false;
   return (
-    seenPasswords.has(element) ||
+    // One box for each digit of a code.
+    element.maxLength === 1 ||
     /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
       element.getAttribute("autocomplete") ?? "",
+    ) ||
+    /(?:^|[-_ ])(?:otp|pin|cvv|cvc)(?:$|[-_ ])|card[-_ ]?number|passcode|password/i.test(
+      `${element.name} ${element.id}`,
     )
   );
 }
@@ -88,10 +102,25 @@ export function dropdownOf(option: Element): Element {
   return opener || list || option;
 }
 
-/** The field that opened the calendar or the list that this element is in. What someone picks there is its value. */
-export function fieldBehind(element: Element): Element | undefined {
-  const root = element.getRootNode() as Document | ShadowRoot;
+/** The days of a month that this element is in. Calendars have no role of their own, so this counts the days. */
+export function calendarOf(element: Element): Element | undefined {
   for (let each: Element | null = element; each; each = each.parentElement) {
+    // A numbered list of something else has more text.
+    if ((each.textContent ?? "").length > 400) return undefined;
+    const days = new Set<string>();
+    for (const part of each.querySelectorAll("*")) {
+      const text = part.childElementCount === 0 ? words(part.textContent) : "";
+      if (/^(?:0?[1-9]|[12]\d|3[01])$/.test(text)) days.add(text);
+    }
+    if (days.size >= 28) return each;
+  }
+  return undefined;
+}
+
+/** The field that says that it opened this calendar. */
+export function fieldBehind(calendar: Element): Element | undefined {
+  const root = calendar.getRootNode() as Document | ShadowRoot;
+  for (let each: Element | null = calendar; each; each = each.parentElement) {
     const id = each.id && CSS.escape(each.id);
     const field =
       id &&
@@ -102,7 +131,7 @@ export function fieldBehind(element: Element): Element | undefined {
           )
           .join(","),
       );
-    if (field && field !== element && !each.contains(field)) return field;
+    if (field && !each.contains(field)) return field;
   }
   return undefined;
 }

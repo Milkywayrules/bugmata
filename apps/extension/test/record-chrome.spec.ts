@@ -427,6 +427,8 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
 });
 
 test("names a key that types nothing, and no other", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
   await record(shop);
   const keys = (...names: string[]) =>
     names.reduce((before, name) => before.then(() => shop.keyboard.press(name)), Promise.resolve());
@@ -443,12 +445,22 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
   await keys("1", "2", "Escape");
   await shop.locator("#day").focus();
   await keys("ArrowDown", "Escape");
-  await shop.locator("#pick").click();
+  await shop.locator("#days").getByText("17").click();
+  // A calendar that no field points to, and one that is used with the keyboard.
+  await shop.locator(".calendar").getByText("18").click();
+  await shop.locator(".calendar").getByText("19").focus();
+  await keys("ArrowDown", "ArrowDown", "Escape", "Enter");
+  await shop.locator("#show").click();
+  await shop.locator("#hidden-text").focus();
+  await keys("4", "7", "1", "1", "Escape");
+  await shop.locator("#year").focus();
+  await keys("1", "9", "8", "7");
+  await shop.getByRole("button", { name: "Refund 1" }).click();
   const check = await stop(shop);
   await fillIn(check);
   await submit(check);
   const { steps, all } = await arrived(check);
-  expect(all).not.toContain("17 March");
+  expect(all).not.toMatch(/March|"1[789]"/);
   expect(
     steps.map(({ action, name, key, keystrokes }) =>
       [action, name, key, keystrokes].filter((each) => each !== undefined).join(" "),
@@ -465,6 +477,13 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "type Code",
     "key Day Escape",
     "select Day",
+    "select",
+    "key Escape",
+    "select",
+    "click Show it",
+    "type PIN of the door",
+    "type Year",
+    "click Refund 1",
   ]);
 });
 

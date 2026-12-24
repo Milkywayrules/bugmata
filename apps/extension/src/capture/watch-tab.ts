@@ -5,6 +5,7 @@ import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./cha
 import { cleanAddress, cleanText, hideFields, TypedValues } from "./clean.ts";
 import {
   activeOption,
+  calendarOf,
   describeElement,
   dropdownOf,
   fieldBehind,
@@ -14,6 +15,7 @@ import {
   isEditable,
   isSecretField,
   isUsable,
+  rememberPasswords,
   usedElement,
 } from "./element.ts";
 import { leavesValue, nameOfKey } from "./keys.ts";
@@ -141,6 +143,8 @@ export function watchTab(onEnd: () => void): void {
 
   function named(element: Element | undefined, hidden: Hidden): Partial<Step> {
     if (!element) return {};
+    // The name of a day, and that of its month, is what someone chose.
+    if (calendarOf(element)) return { role: "grid" };
     let found: Found = {};
     try {
       found = describeElement(element);
@@ -189,8 +193,8 @@ export function watchTab(onEnd: () => void): void {
     )
       return;
     if (element.matches("[role=option]")) return onChoice(dropdownOf(element));
-    const field = fieldBehind(element);
-    if (field) return onChoice(field);
+    const calendar = calendarOf(element);
+    if (calendar) return onChoice(fieldBehind(calendar) ?? calendar);
     step(element, {
       action: "click",
       t_ms: Date.now(),
@@ -276,29 +280,40 @@ export function watchTab(onEnd: () => void): void {
     )
       return;
     const element = usedElement(event);
-    if (!element) return;
     const key = nameOfKey(event);
+    // Alt+Tab goes to another program.
+    if (!element || (event.key === "Tab" && !key)) return;
+    // Enter there also presses the button of the form, and that click is the step.
+    if (isSecretField(element)) return;
     const isTyped = isEditable(element);
     if (isTyped && event.key === "Enter") {
       enterAt = event.timeStamp;
       enterIn = element;
     }
-    if (isSecretField(element)) return;
+    const calendar = calendarOf(element);
+    if (calendar) {
+      if (event.key === "Enter" || event.key === " ")
+        return onChoice(fieldBehind(calendar) ?? calendar);
+      if (key && leavesValue(key)) step(calendar, { action: "key", t_ms: Date.now(), key });
+      return;
+    }
     const option = activeOption(element);
     if (option && (event.key === "Enter" || (event.key === " " && !isTyped))) {
       enterAt = event.timeStamp;
       enterIn = element;
       return onChoice(dropdownOf(option));
     }
-    // A click follows.
-    if (!isTyped && isUsable(element) && [" ", "Enter"].includes(event.key)) return;
+    // A click follows, but only on the browser's own controls.
+    if (event.key === " " && element.matches("button,input,summary") && !isTyped) return;
+    if (event.key === "Enter" && element.matches("button,input,summary,a[href]") && !isTyped)
+      return;
     const fields: StepDraft = { action: "key", t_ms: Date.now(), ...(key && { key }) };
-    if (isTyped || hidesChoice(element) || fieldBehind(element)) {
+    if (isTyped || hidesChoice(element)) {
       // Enter with another key held down can send a form, so it counts without its name.
       if (leavesValue(key) || event.key === "Enter") return step(element, fields);
       // The number of presses gives the choice away. The browser's own controls also
       // report the choice, and for the others one step says that keys were used.
-      if (element instanceof HTMLInputElement) return;
+      if (isTyped || element instanceof HTMLInputElement) return;
       if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
       if (last?.element === element && last.step.action === "key") return;
       return step(element, { action: "key", t_ms: Date.now() });
@@ -512,6 +527,8 @@ export function watchTab(onEnd: () => void): void {
     onEnd();
   }
 
+  rememberPasswords();
+  for (const name of ["pointerdown", "keydown", "focusin"]) listen(window, name, rememberPasswords);
   listen(window, FROM_PAGE, onPageMessage);
   listen(window, "click", onClick);
   listen(window, "input", onInput);

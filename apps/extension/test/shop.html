@@ -56,10 +56,34 @@
   <a id="away">Help on another site</a>
   <input id="email2" aria-label="Other" value="cell-8" />
   <label>Day <input id="day" aria-controls="days" /></label>
-  <div id="days"><button type="button" id="pick">17 March</button></div>
+  <div id="days"></div>
+  <div class="calendar"></div>
+  <label>PIN of the door <input id="hidden-text" type="password" /></label>
+  <button type="button" id="show">Show it</button>
+  <span role="spinbutton" id="year" aria-label="Year" contenteditable>0</span>
+  <input type="search" aria-label="Filter" aria-controls="orders" />
+  <table id="orders">
+    <tr>
+      <td><button type="button">Refund 1</button></td>
+    </tr>
+  </table>
   <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
+    for (const calendar of document.querySelectorAll("#days,.calendar")) {
+      calendar.innerHTML = "<h2>March 2026</h2><div></div>";
+      for (let day = 1; day <= 31; day++) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = day;
+        button.style.display = "inline";
+        button.setAttribute("aria-label", `March ${day}, 2026`);
+        calendar.lastChild.append(button);
+      }
+    }
+    document.querySelector("#show").addEventListener("click", () => {
+      document.querySelector("#hidden-text").type = "text";
+    });
     if (new URLSearchParams(location.search).has("frame")) {
       const frame = document.createElement("iframe");
       frame.title = "Shop";
