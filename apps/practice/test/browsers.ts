@@ -1,19 +1,15 @@
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { Builder, By, logging, type WebDriver } from "selenium-webdriver";
 import * as chrome from "selenium-webdriver/chrome.js";
 import * as firefox from "selenium-webdriver/firefox.js";
+import { goToTab } from "../../extension/test/firefox.ts";
 
 export type BrowserName = "chrome" | "firefox";
 export type Extension = {
   /** An unpacked folder for Chrome, or a zip file for Firefox. */
   path: string;
-  /** The add-on id from the manifest. Only Firefox needs it. */
-  id?: string;
 };
-
-/** Firefox gives each add-on a random address, unless it is set beforehand. */
-const firefoxAddress = "7a1d3c52-5b0e-4f55-9a57-0d2c6f1b8e11";
 
 function find(names: string[]): string | undefined {
   const folders = (process.env.PATH ?? "").split(delimiter);
@@ -57,6 +53,9 @@ export function missing(browser: BrowserName): string | undefined {
 export async function open(browser: BrowserName, extension?: Extension): Promise<WebDriver> {
   const { app, driver } = programs(browser);
   if (!app || !driver) throw new Error(missing(browser));
+  if (extension && !existsSync(extension.path)) {
+    throw new Error(`${extension.path} is missing. Run in the root: bun run build:test`);
+  }
   // The drivers pass this on to the browser, which then uses Indonesian time.
   process.env.TZ = "Asia/Jakarta";
 
@@ -69,6 +68,8 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
       options.addArguments(
         `--load-extension=${extension.path}`,
         `--disable-extensions-except=${extension.path}`,
+        // Lets a test press our button in the toolbar.
+        "--enable-unsafe-extension-debugging",
       );
     }
     const logs = new logging.Preferences();
@@ -84,18 +85,20 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
   const options = new firefox.Options();
   options.setBinary(app);
   options.addArguments("-headless", "--width=1280", "--height=900");
-  if (extension?.id) {
-    options.setPreference(
-      "extensions.webextensions.uuids",
-      JSON.stringify({ [extension.id]: firefoxAddress }),
-    );
-  }
+  const service = new firefox.ServiceBuilder(driver);
+  // Without this, WebDriver may not touch the pages of an extension.
+  if (extension) service.addArguments("--allow-system-access");
   const session = await new Builder()
     .forBrowser("firefox")
     .setFirefoxOptions(options)
-    .setFirefoxService(new firefox.ServiceBuilder(driver))
+    .setFirefoxService(service)
     .build();
-  if (extension) await (session as firefox.Driver).installAddon(extension.path, true);
+  if (extension) {
+    await (session as firefox.Driver).installAddon(extension.path, true);
+    // Its settings open by themselves, in the empty first tab. Everything else needs another one.
+    await goToTab(session, "/options.html");
+    await session.switchTo().newWindow("tab");
+  }
   return session;
 }
 

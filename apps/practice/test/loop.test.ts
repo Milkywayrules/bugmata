@@ -1,10 +1,7 @@
 /**
  * The whole product in one test: QA captures a bug, an AI accepts it and hands
- * over a fix, QA rejects a bad fix and confirms a good one.
- *
- * It runs with a made-up capture, and with the recorder in our extension. Until
- * that one exists, its tests are skipped and say so. Set LOOP_REQUIRED=1, as a
- * release must, to make that a failure.
+ * over a fix, QA rejects a bad fix and confirms a good one. QA records the
+ * practice app with our extension.
  */
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
@@ -15,7 +12,7 @@ import { account, inviteCode, plantedSecrets } from "../src/planted-secrets.ts";
 import { createPracticeServer, listen } from "../src/server.ts";
 import { button, field, missing, open, settle, type BrowserName } from "./browsers.ts";
 import { type Person, type Product, startProduct } from "./product.ts";
-import { extension, type Recorder, standIn, type Words } from "./recorder.ts";
+import { recorderFor, type Words } from "./recorder.ts";
 import { lacks, leaks } from "./report-check.ts";
 import { reproductions } from "./reproduce.ts";
 
@@ -28,29 +25,28 @@ const handover = (url: string, note: string): Handover => ({
   after: noEvidence,
 });
 
-const required = process.env.LOOP_REQUIRED === "1";
 // Both browsers share one product. It does not start when everything is skipped.
 let product: Promise<Product> | undefined;
 after(async () => (await product?.catch(() => undefined))?.stop());
 
 for (const browser of ["chrome", "firefox"] satisfies BrowserName[]) {
-  loop(browser, "a made-up capture", standIn);
-  loop(browser, "our recorder", extension);
+  loop(browser);
 }
 
-function loop(browser: BrowserName, name: string, recorder: Recorder | undefined) {
-  const reason = recorder ? missing(browser) : "the extension cannot record yet";
-  // A skip is honest while a part does not exist. CI must have both browsers.
-  const mustRun = required || (process.env.CI && recorder);
+function loop(browser: BrowserName) {
+  const recorder = recorderFor(browser);
+  const reason = missing(browser);
+  // CI must have both browsers.
+  const mustRun = Boolean(process.env.CI);
 
   describe(
-    `loop in ${browser} with ${name}`,
+    `loop in ${browser}`,
     { concurrency: 1, skip: !mustRun && reason ? reason : false },
     () => {
       let person: Person;
       let driver: WebDriver;
       const servers: ReturnType<typeof createPracticeServer>[] = [];
-      const submit = (words: Words) => recorder!.submit(driver, person, words);
+      const submit = (words: Words) => recorder.submit(driver, words);
 
       const serve = (fixed: ReadonlySet<string>) => {
         const server = createPracticeServer({ fixed });
@@ -66,7 +62,7 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
         await driver.get(url + bug.page);
         // The page around the card form has no requests of its own to wait for.
         if (!bug.evidence.insideFrame) await settle(driver);
-        if (captured) await recorder!.start(driver);
+        if (captured) await recorder.start(driver);
         await reproductions[bug.id]!.steps(driver);
         await settle(driver);
         const result = await reproductions[bug.id]!.result(driver);
@@ -88,10 +84,10 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
 
       before(async () => {
         if (reason) throw new Error(reason);
-        driver = await open(browser, recorder!.extension?.(browser));
+        driver = await open(browser, recorder.extension);
         product ??= startProduct();
         person = await (await product).signIn(driver);
-        await recorder!.connect?.(driver, person);
+        await recorder.connect(driver, person);
       });
       after(async () => {
         await driver?.quit();
@@ -154,12 +150,10 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
         });
       }
 
-      // A made-up capture never saw the sign-in, so it could not leak it.
-      const skip = recorder === standIn && "only a real recorder can show this";
-      test("signing in during a capture leaks nothing", { skip }, async () => {
+      test("signing in during a capture leaks nothing", async () => {
         const url = await serve(new Set());
         await driver.get(`${url}/sign-in?invite=${inviteCode}`);
-        await recorder!.start(driver);
+        await recorder.start(driver);
         await driver.findElement(field("Email")).sendKeys(account.email);
         await driver.findElement(field("Password")).sendKeys(account.password);
         await driver.findElement(button("Sign in")).click();
@@ -173,7 +167,13 @@ function loop(browser: BrowserName, name: string, recorder: Recorder | undefined
           expected: "None",
           actual: "None",
         });
-        await assertNoLeaks((await person.read(id)).everything);
+        const full = await person.read(id);
+        // An empty report leaks nothing either.
+        assert.deepEqual(
+          full.steps.map(({ action }) => action),
+          ["type", "type", "click"],
+        );
+        await assertNoLeaks(full.everything);
       });
     },
   );

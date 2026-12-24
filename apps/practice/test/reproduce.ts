@@ -28,11 +28,9 @@ async function type(driver: WebDriver, label: string, value: string) {
   await input.sendKeys(value);
 }
 const press = async (driver: WebDriver, name: string) => driver.findElement(button(name)).click();
+/** With the keyboard, because a driver's click makes events that a page could fake, and our recorder ignores those. */
 const choose = async (driver: WebDriver, label: string, option: string) =>
-  driver
-    .findElement(field(label))
-    .findElement(By.xpath(`option[normalize-space()="${option}"]`))
-    .click();
+  driver.findElement(field(label)).sendKeys(option);
 
 // The published types do not know this method yet.
 type WithWheel = Actions & {

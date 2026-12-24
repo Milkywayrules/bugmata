@@ -22,7 +22,9 @@ export interface Firefox {
 export async function openFirefox(more: string[] = []): Promise<Firefox> {
   // A video needs a screen, so there is one that nobody sees. Without
   // --allow-system-access, WebDriver may not touch the pages of an extension.
-  const start = `Xvfb :9 -screen 0 1280x900x24 & DISPLAY=:9 exec geckodriver --allow-system-access --host=127.0.0.1 --port=${PORT}`;
+  // It says when it is ready, because a Firefox that starts before it stops at once.
+  const screen = "exec 3< <(Xvfb :9 -screen 0 1280x900x24 -displayfd 1); read -r <&3";
+  const start = `${screen}; DISPLAY=:9 exec geckodriver --allow-system-access --host=127.0.0.1 --port=${PORT}`;
   const run = "run --detach --rm --init --network=host --shm-size=1g --entrypoint=bash";
   const container = execFileSync("docker", [...run.split(" "), ...more, IMAGE, "-c", start], {
     encoding: "utf8",
