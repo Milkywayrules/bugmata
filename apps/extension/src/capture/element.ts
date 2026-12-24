@@ -60,10 +60,86 @@ function roleOf(element: Element): string | undefined {
   return isEditable(element) ? "textbox" : undefined;
 }
 
+const seenPasswords = new WeakSet<Element>();
+/** A page can show the text of a password field, and it has to stay one. So this looks before the page reacts. */
+export function rememberPasswords(event?: Event): void {
+  const roots = (event?.composedPath() ?? []).filter((each) => each instanceof ShadowRoot);
+  for (const root of [document, ...roots]) {
+    for (const field of root.querySelectorAll("input[type=password]")) seenPasswords.add(field);
+  }
+}
+
+/** A field where even the number of presses is a secret. */
+export function isSecretField(element: Element): boolean {
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement))
+    return false;
+  // Such as the box for "Show password".
+  if (!isEditable(element)) return false;
+  if (element.type === "password" || seenPasswords.has(element)) return true;
+  // Some lists use `new-password` only to keep the suggestions of the browser away.
+  if (element.getAttribute("role") === "combobox") return false;
+  return (
+    isCodeBox(element) ||
+    /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
+      element.getAttribute("autocomplete") ?? "",
+    ) ||
+    [
+      element.name,
+      element.id,
+      element.ariaLabel ?? "",
+      element.placeholder,
+      ...[...(element.labels ?? [])].map((label) => label.textContent),
+    ].some((name) => isSecretName(name, element.type))
+  );
+}
+
+/** One box for each digit of a code. A single short box is something else, such as an initial. */
+function isCodeBox(field: HTMLInputElement | HTMLTextAreaElement): boolean {
+  if (field.maxLength !== 1) return false;
+  const place = field.form ?? (field.getRootNode() as Document | ShadowRoot);
+  return place.querySelectorAll('input[maxlength="1"]').length >= 4;
+}
+
+/** Reads `otpCode`, `otp-code` and `otp_code` alike. */
+export function isSecretName(name: string, type = "text"): boolean {
+  const parts = name
+    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .replace(/[^a-z\d]+/g, " ")
+    .trim();
+  if (
+    /(?:^| )(?:otp|totp|pin|cvv2?|cvc2?|csc|passcode|passphrase|pwd|passwd)(?: |$|\d)/.test(parts)
+  )
+    return true;
+  if (
+    /(?:^| )(?:verification|security|auth|sms|2fa|mfa|one time|card) ?(?:code|number)/.test(parts)
+  )
+    return true;
+  // The page for a forgotten password asks for an address there.
+  return /password/.test(parts) && type !== "email" && !/e ?mail|user ?name|hint/.test(parts);
+}
+
 /** Controls where the place of the mouse, or the number of key presses, tells what someone chose. */
 const CHOICES =
-  "select,input[type=range],input[type=radio],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
+  "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
+
+/**
+ * Whether the place of the mouse says what someone chose. Many sliders and clocks are a
+ * plain bar or face, and the element with the role is beside or inside it.
+ */
+export function placeTells(element: Element): boolean {
+  // On a drawing, the place is all that a report can say.
+  if (element instanceof HTMLCanvasElement) return false;
+  let around: Element | null = element;
+  for (let up = 0; around && up < (isUsable(element) ? 1 : 4); up++) {
+    if (around.matches("body,main,section,article,aside,form")) return false;
+    if (around.matches(PLACES) || around.querySelector(PLACES)) return true;
+    around = around.parentElement;
+  }
+  return false;
+}
+const PLACES = "input[type=range],[role=slider],[role=listbox],.ui-slider";
 
 /** The dropdown that an option of the page's own making belongs to. */
 export function dropdownOf(option: Element): Element {
@@ -72,6 +148,25 @@ export function dropdownOf(option: Element): Element {
   const id = list?.id && CSS.escape(list.id);
   const opener = id && root.querySelector(`[aria-controls~="${id}"],[aria-owns~="${id}"]`);
   return opener || list || option;
+}
+
+/** The field that says that it opened this calendar. */
+export function fieldBehind(calendar: Element): Element | undefined {
+  const root = calendar.getRootNode() as Document | ShadowRoot;
+  for (let each: Element | null = calendar; each; each = each.parentElement) {
+    const id = each.id && CSS.escape(each.id);
+    const field =
+      id &&
+      root.querySelector(
+        ["aria-controls", "aria-owns"]
+          .flatMap((name) =>
+            ["input", "[role=combobox]"].map((what) => `${what}[${name}~="${id}"]`),
+          )
+          .join(","),
+      );
+    if (field && !each.contains(field)) return field;
+  }
+  return undefined;
 }
 
 /** The option that Enter would pick now. */

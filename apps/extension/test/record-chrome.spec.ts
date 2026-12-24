@@ -537,6 +537,178 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 
+test("names a key that types nothing, and no other", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await record(shop);
+  const keys = (...names: string[]) =>
+    names.reduce((before, name) => before.then(() => shop.keyboard.press(name)), Promise.resolve());
+  await shop.locator("h1").click();
+  await keys("PageDown", "q", "Control+Enter");
+  await shop.getByLabel("Email").focus();
+  await keys("a", "ArrowLeft", "b", "Backspace", "Escape", "Tab");
+  // This is the password now, where nothing may say how long it is.
+  await keys("h", "u", "ArrowLeft", "Escape", "Shift+Tab");
+  await shop.getByLabel("Password").evaluate((field) => field.setAttribute("type", "text"));
+  await shop.getByLabel("Password").focus();
+  await keys("n", "Escape");
+  await shop.getByLabel("Code").focus();
+  await keys("1", "2", "Escape");
+  await shop.locator("#card").focus();
+  await keys("4", "2", "Escape");
+  await shop.locator("#day").focus();
+  await keys("ArrowDown", "Escape");
+  await shop.locator("#days").getByText("17").click();
+  // A calendar that no field points to, and one that is used with the keyboard.
+  await shop.locator(".calendar").getByText("18").click();
+  await shop.locator(".calendar").getByText("19").focus();
+  await keys("ArrowDown", "ArrowDown", "Escape", "Enter");
+  // A year is a choice too. Buttons that only stand near a calendar are not.
+  await shop.locator("#years").getByText("2027").click();
+  await shop.getByRole("button", { name: "Choose date" }).click();
+  await shop.getByRole("button", { name: "Next month" }).click();
+  await shop.locator("#nights").focus();
+  await keys("ArrowDown", "Tab");
+  await shop.locator("#show").click();
+  await shop.locator("#hidden-text").focus();
+  await keys("4", "7", "1", "1", "Escape");
+  await shop.locator("#year").focus();
+  await keys("1", "9", "8", "7");
+  await shop.getByRole("button", { name: "Refund 1" }).click();
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(all).not.toMatch(/March|Mar 17|"(?:2027|1[789])"/);
+  expect(
+    steps.map(({ action, name, key, keystrokes }) =>
+      [action, name, key, keystrokes].filter((each) => each !== undefined).join(" "),
+    ),
+  ).toEqual([
+    "click Checkout",
+    "key PageDown",
+    "key",
+    "key",
+    "type Email 3",
+    "key Email Escape",
+    "key Email Tab",
+    "type Password",
+    "type Code",
+    "type Card number",
+    "key Day Escape",
+    "select Day",
+    "select",
+    "key Escape",
+    "select",
+    "select",
+    "click Choose date, selected date is [masked]",
+    "click Next month",
+    "select Nights",
+    "key Nights Tab",
+    "click Show it",
+    "type Word for the door",
+    "type Year",
+    "click Refund 1",
+  ]);
+});
+
+const many = (count: number, make: (at: number) => string) =>
+  Array.from({ length: count }, (_, at) => make(at + 1)).join("");
+
+test("hides what someone picked in a calendar, and nothing in a list", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  // Each has what to click, and the steps that it makes.
+  const places: [html: string, click: string, step: string][] = [
+    [
+      many(12, (at) => `<a href="#"><b>Film ${at}</b> <i>${1980 + at}</i></a>`),
+      "a",
+      "click Film 1 1981",
+    ],
+    [
+      `<table>${many(12, (at) => `<tr><td>Car ${at}</td><td>${1980 + at}</td></tr>`)}</table>`,
+      "td",
+      "click Car 1",
+    ],
+    [many(40, (at) => `<button type="button">${at}</button>`), "button", "click 1"],
+    [`<div><div role="slider" tabindex="0" aria-label="Pain"></div>Bar</div>`, "div", "click Bar"],
+    // September has weeks with numbers above 31.
+    [
+      `<table>${many(5, (week) => `<tr><td>${35 + week}</td>${many(7, (day) => (week * 7 + day - 7 > 30 ? "" : `<td>${week * 7 + day - 7}</td>`))}</tr>`)}</table>`,
+      "td:nth-child(3)",
+      "select",
+    ],
+    [many(31, (at) => `<span><b>${at}</b> <i>${100 + at}</i></span> `), "i", "select"],
+    // A note on each day, such as in a calendar for bookings.
+    [
+      `<button type="button">Mar</button><button type="button">2026</button><div><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
+      "i",
+      "select",
+    ],
+    // The picture sticks out of its link.
+    [
+      `<a href="#"><img alt="Shoes" width="200" height="200" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>" /></a>`,
+      "img",
+      "click Shoes",
+    ],
+    [
+      `<div><b>\u{1F5D3}\uFE0F जनवरी 2026 \u25B6\uFE0F</b><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
+      "i",
+      "select",
+    ],
+    // The label passes the click on a day or an option on to its field.
+    [
+      `<label>Birth <input aria-label="Birth" /><i>${many(31, (at) => `<span>${at}.</span> `)}</i></label>`,
+      "span",
+      "click Birth",
+    ],
+    [
+      `<label>Illness <input /><i role="listbox"><i role="option">Flu</i></i></label>`,
+      "[role=option]",
+      "select, click Illness",
+    ],
+    [`<label><b>Count</b> <input type="number" /></label>`, "b", "click Count"],
+    [many(12, (at) => `<button type="button">${2020 + at}</button>`), "button", "select"],
+  ];
+  await shop.evaluate(
+    (all) => {
+      document.documentElement.lang = "hi";
+      document.body.innerHTML = all
+        .map((html, at) => `<div id="place${at}">${html}</div>`)
+        .join("");
+    },
+    places.map(([html]) => html),
+  );
+  await record(shop);
+  for (const [at, [, click]] of places.entries()) {
+    await shop.locator(`#place${at} ${click}`).first().click();
+  }
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  const made = steps.filter(({ action }) => action !== "navigate");
+  expect(made.map(({ action, name }) => [action, name].filter(Boolean).join(" "))).toEqual(
+    places.flatMap(([, , step]) => step.split(", ")),
+  );
+  expect(made.map(({ at }) => at !== undefined)).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false,
+    true,
+    false,
+  ]);
+});
+
 test("stops even when the last screenshot cannot be saved", async ({ context, shop }) => {
   await record(shop);
   await shop.getByLabel("I agree").check();

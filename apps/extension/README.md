@@ -68,7 +68,12 @@ The tests use a real API and the built web app, so run `bun run build` in the ro
 
 A browser driver changes a `<select>` with events that a page could also make, and the recorder ignores those. Use the keyboard in a test.
 
+## Calendars
+
+Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) counts their cells: 28 days, 12 months or 9 years of the same make. A picked cell is a choice without a name. Buttons near it, lists of films with their year, page numbers that go on after 31, and dropdowns keep theirs. Exactly 28 to 31 numbered buttons, or 9 links that are only years, look like a calendar and lose their names. So does a numbered list that long with a month near it. Whole dates and times are hidden in every name, because the button of a date field often repeats what was picked.
+
 ## Not here yet
 
+- **The chosen option.** QA cannot reveal it yet, so a report only says that someone chose. The rules are in [the decision](../../docs/decisions/2026-12-24-keys-and-chosen-options.md).
 - **License notices.** `mediabunny` is under MPL-2.0 and `dom-accessibility-api` under MIT. Both texts have to be in the package before the first release in a store.
 - **Browser and system details in Firefox.** Mozilla may count them as `technicalAndInteraction`, which people can refuse. Check that before the first release in its store.

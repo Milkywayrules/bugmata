@@ -1,19 +1,25 @@
 import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@usetarsee/contract/text";
 import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
 import { browser } from "wxt/browser";
+import { calendarOf, hideDates, isCalendar } from "./calendar.ts";
 import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
 import { cleanAddress, cleanText, hideFields, TypedValues } from "./clean.ts";
 import {
   activeOption,
   describeElement,
   dropdownOf,
+  fieldBehind,
   hidesChoice,
   type Found,
   valuesIn,
   isEditable,
+  isSecretField,
   isUsable,
+  placeTells,
+  rememberPasswords,
   usedElement,
 } from "./element.ts";
+import { leavesValue, nameOfKey } from "./keys.ts";
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
@@ -32,6 +38,10 @@ const place = (event: MouseEvent): [number, number] => [
   Math.round(event.clientX),
   Math.round(event.clientY),
 ];
+function isInside(element: Element, { clientX, clientY }: MouseEvent): boolean {
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+}
 const fieldValue = (element: Element) =>
   element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
     ? element.value
@@ -61,7 +71,9 @@ function isWell(message: PageMessage): boolean {
 export function watchTab(onEnd: () => void): void {
   const typed = new TypedValues();
   const isTop = window === window.top;
-  const prefix = crypto.randomUUID().slice(0, 8);
+  const prefix = Array.from(crypto.getRandomValues(new Uint8Array(4)), (part) =>
+    part.toString(16).padStart(2, "0"),
+  ).join("");
   const waiting = new Map<string, Draft>();
   const frames = new Set<string>();
   const toldFrames = new Set<string>();
@@ -136,8 +148,17 @@ export function watchTab(onEnd: () => void): void {
     | { element: Element | undefined; key: string; step: StepDraft; hidden: Hidden }
     | undefined;
 
+  const calendars = new WeakSet<Element>();
+  function calendarAt(element: Element): Element | undefined {
+    const calendar = calendarOf(element, isUsable(element));
+    if (calendar) calendars.add(calendar);
+    return calendar;
+  }
+
   function named(element: Element | undefined, hidden: Hidden): Partial<Step> {
     if (!element) return {};
+    // The name of a day, and that of its month, is what someone chose.
+    if (calendars.has(element) || calendarAt(element)) return { role: "grid" };
     let found: Found = {};
     try {
       found = describeElement(element);
@@ -147,8 +168,10 @@ export function watchTab(onEnd: () => void): void {
     const { name, ...others } = found;
     if (!name) return others;
     const own = hideFields(name, valuesIn(element));
-    const cleaned = cleanText(own.text, typed);
+    const dates = hideDates(own.text, MASKED);
+    const cleaned = cleanText(dates.text, typed);
     hidden.secrets += cleaned.secrets + own.count;
+    hidden.inputs += dates.count;
     hidden.urls += cleaned.urls;
     return { ...others, name: cutText(visibleText(cleaned.text), TEXT_LIMIT).text };
   }
@@ -169,12 +192,19 @@ export function watchTab(onEnd: () => void): void {
   let enterAt = 0;
   let enterIn: Element | undefined;
   let dragEnd = 0;
+  /** Where the last press made a choice. */
+  let chosenAt: string | undefined;
 
   function onClick(event: MouseEvent): void {
     const element = usedElement(event);
     if (!element || event.timeStamp - dragEnd < 50) return;
     // The control of a label gets a click of its own.
-    if (element instanceof HTMLLabelElement && element.control) return;
+    if (element instanceof HTMLLabelElement && element.control) {
+      const target = event.composedPath()[0];
+      if (target instanceof Element && (placeTells(target) || calendarAt(target)))
+        chosenAt = String(place(event));
+      return;
+    }
     if (element instanceof HTMLOptionElement) return;
     // Enter in a field also presses the button of its form.
     if (event.detail === 0 && event.timeStamp - enterAt < 50 && element !== enterIn) return;
@@ -185,18 +215,27 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    if (element.matches("[role=option]")) return onChoice(element);
+    const isOption = element.matches("[role=option]");
+    const calendar = isOption ? undefined : calendarAt(element);
+    if (isOption || calendar) {
+      chosenAt = String(place(event));
+      return onChoice(calendar ? (fieldBehind(calendar) ?? calendar) : dropdownOf(element));
+    }
+    const tells = placeTells(element);
+    if (tells) chosenAt = String(place(event));
     step(element, {
       action: "click",
       t_ms: Date.now(),
-      ...(!element.matches("input[type=range],[role=slider]") &&
-        (event.clientX || event.clientY) && { at: place(event) }),
+      // A press of Enter also makes a click, at no place.
+      ...((event.clientX || event.clientY) &&
+        !tells &&
+        // A label around a calendar or a list passes the click on a choice on to its field.
+        String(place(event)) !== chosenAt && { at: place(event) }),
     });
   }
 
   /** The report says that someone chose, and on which dropdown, but not what. */
-  function onChoice(option: Element): void {
-    const dropdown = dropdownOf(option);
+  function onChoice(dropdown: Element): void {
     const now = Date.now();
     // Some pages answer Enter with a click on the option.
     if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
@@ -210,8 +249,7 @@ export function watchTab(onEnd: () => void): void {
       if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
       return;
     }
-    const secret = element instanceof HTMLInputElement && element.type === "password";
-    typed.set(element, fieldValue(element), secret);
+    typed.set(element, fieldValue(element), isSecretField(element));
     onTyping(element);
   }
 
@@ -231,7 +269,7 @@ export function watchTab(onEnd: () => void): void {
         until_ms: now,
         value: MASKED,
         // On a slider, the number of changes says how far it moved.
-        ...(!hidesChoice(element) && { keystrokes: 1 }),
+        ...(!hidesChoice(element) && !isSecretField(element) && { keystrokes: 1 }),
       },
       hidden,
     );
@@ -240,7 +278,7 @@ export function watchTab(onEnd: () => void): void {
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
     const used = usedElement(event);
-    if (used?.matches("[role=option]")) return onChoice(used);
+    if (used?.matches("[role=option]")) return onChoice(dropdownOf(used));
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
@@ -262,41 +300,64 @@ export function watchTab(onEnd: () => void): void {
     step(element as Element, { t_ms: Date.now(), ...fields } as StepDraft, hidden);
   }
 
+  /** In some calendars the whole month has the keyboard, and not the day. */
+  function keyboardCalendar(element: Element): Element | undefined {
+    if (!isCalendar(element)) return undefined;
+    calendars.add(element);
+    return element;
+  }
+
   function onKey(event: KeyboardEvent): void {
     byHand = event.timeStamp;
-    if (event.repeat || event.isComposing) return;
+    // While someone composes a word, such as in Japanese, arrows and Enter pick what is typed.
+    if (event.repeat || event.isComposing || event.keyCode === 229) return;
     if (
-      /^(?:Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
+      /^(?:Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
         event.key,
       )
     )
       return;
     const element = usedElement(event);
-    if (!element) return;
-    const option = activeOption(element);
-    if (option && (event.key === "Enter" || (event.key === " " && !isEditable(element)))) {
+    const key = nameOfKey(event);
+    // Alt+Tab goes to another program.
+    if (!element || (event.key === "Tab" && !key)) return;
+    // Enter there also presses the button of the form, and that click is the step.
+    if (isSecretField(element)) return;
+    const isTyped = isEditable(element);
+    if (isTyped && event.key === "Enter") {
       enterAt = event.timeStamp;
       enterIn = element;
-      return onChoice(option);
     }
-    if (isEditable(element)) {
-      if (event.key !== "Enter" && event.key !== "Escape") return;
-      if (event.key === "Enter") {
-        enterAt = event.timeStamp;
-        enterIn = element;
-      }
-    } else if (hidesChoice(element) && event.key !== "Escape") {
-      // The number of presses gives the choice away. The browser's own controls also
-      // report the choice, and for the others one step says that keys were used.
-      if (element instanceof HTMLInputElement) return;
-      if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
-      if (last?.element === element && last.step.action === "key") return;
-    } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
-      // A click follows.
+    const calendar = isTyped ? undefined : (calendarAt(element) ?? keyboardCalendar(element));
+    if (calendar) {
+      if (event.key === "Enter" || event.key === " ")
+        return onChoice(fieldBehind(calendar) ?? calendar);
+      if (key && leavesValue(key)) step(calendar, { action: "key", t_ms: Date.now(), key });
       return;
     }
+    const option = activeOption(element);
+    if (option && (event.key === "Enter" || (event.key === " " && !isTyped))) {
+      enterAt = event.timeStamp;
+      enterIn = element;
+      return onChoice(dropdownOf(option));
+    }
+    // A click follows, but only on the browser's own controls.
+    if (event.key === " " && element.matches("button,input,summary") && !isTyped) return;
+    if (event.key === "Enter" && element.matches("button,input,summary,a[href]") && !isTyped)
+      return;
+    const fields: StepDraft = { action: "key", t_ms: Date.now(), ...(key && { key }) };
+    if (isTyped || hidesChoice(element)) {
+      // Enter with another key held down can send a form, so it counts without its name.
+      if (leavesValue(key) || event.key === "Enter") return step(element, fields);
+      // The number of presses gives the choice away. The browser's own controls also
+      // report the choice, and for the others one step says that keys were used.
+      if (isTyped || element instanceof HTMLInputElement) return;
+      if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
+      if (last?.element === element && last.step.action === "key") return;
+      return step(element, { action: "key", t_ms: Date.now() });
+    }
     const known = element === document.body || element === document.documentElement;
-    step(known ? undefined : element, { action: "key", t_ms: Date.now() });
+    step(known ? undefined : element, fields);
   }
 
   let scrolled: { target: EventTarget | null; at: number } | undefined;
@@ -319,6 +380,7 @@ export function watchTab(onEnd: () => void): void {
     | undefined;
   function onPress(event: PointerEvent): void {
     byHand = event.timeStamp;
+    chosenAt = undefined;
     const element = usedElement(event);
     pressed =
       element && event.isPrimary && event.button === 0
@@ -338,20 +400,16 @@ export function watchTab(onEnd: () => void): void {
       const selection = String(getSelection());
       if (selection && selection !== from.selection) return;
       // The hand slipped a little on a button, which is still a click.
-      const box = from.element.getBoundingClientRect();
-      const inside =
-        event.clientX >= box.left &&
-        event.clientX <= box.right &&
-        event.clientY >= box.top &&
-        event.clientY <= box.bottom;
-      if (inside && isUsable(from.element)) return;
+      if (isUsable(from.element) && isInside(from.element, event)) return;
     }
     dragEnd = event.timeStamp;
     step(from.element, {
       action: "drag",
       t_ms: from.time,
       until_ms: Date.now(),
-      ...(!hidesChoice(from.element) && { at: from.at }),
+      ...(!hidesChoice(from.element) &&
+        !placeTells(from.element) &&
+        !calendarAt(from.element) && { at: from.at }),
     });
   }
 
@@ -504,6 +562,8 @@ export function watchTab(onEnd: () => void): void {
     onEnd();
   }
 
+  rememberPasswords();
+  for (const name of ["pointerdown", "keydown", "focusin"]) listen(window, name, rememberPasswords);
   listen(window, FROM_PAGE, onPageMessage);
   listen(window, "click", onClick);
   listen(window, "input", onInput);

@@ -55,8 +55,50 @@
   <a href="/shop?step=2&session=hunter2hunter2">Next step</a>
   <a id="away">Help on another site</a>
   <input id="email2" aria-label="Other" value="cell-8" />
+  <label>Day <input id="day" aria-controls="days" /></label>
+  <div id="days"></div>
+  <div class="calendar"></div>
+  <div id="years"></div>
+  <button type="button" aria-label="Choose date, selected date is Mar 17, 2026">Open</button>
+  <button type="button">Next month</button>
+  <label>
+    Nights
+    <select id="nights"></select>
+  </label>
+  <label>Word for the door <input id="hidden-text" type="password" /></label>
+  <button type="button" id="show">Show it</button>
+  <span role="spinbutton" id="year" aria-label="Year" contenteditable>0</span>
+  <input type="search" aria-label="Filter" aria-controls="orders" />
+  <table id="orders">
+    <tr>
+      <td><button type="button">Refund 1</button></td>
+    </tr>
+  </table>
+  <label>Card number <input id="card" /></label>
+  <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
+    for (const calendar of document.querySelectorAll("#days,.calendar")) {
+      calendar.innerHTML = "<h2>March 2026</h2><div></div>";
+      for (let day = 1; day <= 31; day++) {
+        const button = document.createElement("button");
+        button.type = "button";
+        // Many calendars have more in a day than its number.
+        button.innerHTML = calendar.id ? `${day}<span class="ripple"></span>` : day;
+        button.style.display = "inline";
+        button.setAttribute("aria-label", `March ${day}, 2026`);
+        calendar.lastChild.append(button);
+      }
+    }
+    for (let year = 2020; year <= 2031; year++) {
+      document.querySelector("#years").innerHTML += `<button type="button">${year}</button>`;
+    }
+    for (let night = 1; night <= 31; night++) {
+      document.querySelector("#nights").innerHTML += `<option>${night}</option>`;
+    }
+    document.querySelector("#show").addEventListener("click", () => {
+      document.querySelector("#hidden-text").type = "text";
+    });
     if (new URLSearchParams(location.search).has("frame")) {
       const frame = document.createElement("iframe");
       frame.title = "Shop";
