@@ -363,15 +363,19 @@ test("opens a recording in one tab only", async ({ context, shop }) => {
 
 test("sees a page change through a hook that was there before", async ({ shop }) => {
   await shop.evaluate(() => {
+    // One hook goes around the prototype, and the other one passes it.
     const original = history.pushState.bind(history);
     history.pushState = (...values) => original(...values);
+    history.replaceState = (...values) => History.prototype.replaceState.apply(history, values);
   });
   await record(shop);
+  await shop.evaluate(() => history.replaceState(null, "", "/shop/first"));
   await shop.evaluate(() => history.pushState(null, "", "/shop/later"));
   const check = await stop(shop);
   await expect(check.getByRole("list", { name: "Everything that was recorded" })).toContainText(
     "Opened http://localhost:4603/shop/later",
   );
+  await expect(check.getByRole("listitem").filter({ hasText: "/shop/later" })).toHaveCount(1);
 });
 
 test("changes nothing for the page, and a page cannot stop it", async ({ shop }) => {

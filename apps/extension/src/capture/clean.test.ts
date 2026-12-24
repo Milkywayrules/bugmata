@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { cleanAddress, cleanText, hideAll, looksRandom, TypedValues } from "./clean.ts";
+import { cleanAddress, cleanText, hideAll, hideFields, looksRandom, TypedValues } from "./clean.ts";
 
 // Put together here, so that no scanner takes them for real ones.
 const jwt = ["eyJhbGciOiJub25lIn0", "eyJzdWIiOiJwcmFjdGljZSJ9", "made-up-signature"].join(".");
@@ -24,6 +24,23 @@ test.each([
   ["https://x.example/?n=1)token: hunter2", "https://x.example/?n=[masked])token: [masked]"],
   ["https://x.example/?n=('a')&t=h", "https://x.example/?n=[masked]&t=[masked]"],
   ["https://x.example/?n=a'-b&phone=0812", "https://x.example/?n=[masked]&phone=[masked]"],
+  ["https://x.example/o'brien/a?name=Jane", "https://x.example/o'brien/a?name=[masked]"],
+  ["https://x.example/Foo_(bar)_b?name=Jane", "https://x.example/Foo_(bar)_b?name=[masked]"],
+  ["https://x.example/a(1)b/reset/abc123xyz9", "https://x.example/a(1)b/reset/[masked]"],
+  ["https://x.example/it's#name=Jane", "https://x.example/it's#[masked]"],
+  ["https://me:p'hunter2zz@localhost/x", "https://[masked]@localhost/x"],
+  ["https://x.example/c?t='10:30'&name=Jane", "https://x.example/c?t=[masked]&name=[masked]"],
+  ["https://x.example/?q=(a)status:b&n=Jane", "https://x.example/?q=[masked]&n=[masked]"],
+  ["https://x.example/?q=O'word:5&n=Jane", "https://x.example/?q=[masked]&n=[masked]"],
+  ["'https://x.example'&token=hunter2", "'https://x.example'&token=[masked]"],
+  ["{token: {value: 'a}hunter2'}, user: 7}", "{token: [masked], user: 7}"],
+  ['{"token":{"v":"a\\\\","b":"}","c":"hunter2"},"user":7}', '{"token":[masked],"user":7}'],
+  [
+    String.raw`"{\"token\":{\"v\":\"a}hunter2\"},\"user\":7}"`,
+    String.raw`"{\"token\":[masked],\"user\":7}"`,
+  ],
+  ["'https://x.example'&token=h?name=Jane", "'https://x.example'&token=[masked]"],
+  ["passcode: hunter2", "passcode: [masked]"],
   ["pass=hunter2 db_pass: x1", "pass=[masked] db_pass: [masked]"],
   ["postgres://user:hunter2@db/x", "postgres://[masked]@db/x"],
   [
@@ -58,6 +75,7 @@ test.each([
   "at handleSubmitCustomerForm (http://localhost:4700/assets/index-Bf3kD9aQ.js:12:5)",
   "request 123e4567-e89b-12d3-a456-426614174000 failed",
   "Total Rp200,000",
+  '{"redis":"redis://localhost:6379"}',
   "at x (webpack://app/./node_modules/@babel/runtime/a.js:1:2)",
   "author: Sari, pinned: yes, tokenizer",
   "node_modules/react-dom/cjs/react-dom-client.development.js",
@@ -126,5 +144,10 @@ test("is fast on hostile text", () => {
 test("hides the values of fields, whatever a page puts there", () => {
   expect(hideAll("Remove Jane Private", ["Jane Private"]).text).toBe("Remove [masked]");
   expect(hideAll("Save all changes, a", ["a"]).text).toBe("Save all changes, [masked]");
+  expect(hideAll("删除李明的订单", ["李明"]).text).toBe("删除[masked]的订单");
+  expect(hideFields(`Note ${"long ".repeat(2000)}`, ["long ".repeat(2000).trim()])).toEqual({
+    text: "Note [masked]",
+    count: 1,
+  });
   expect(hideAll("half \ud800 here", ["\ud800", "x".repeat(3_000_000)]).count).toBe(0);
 });

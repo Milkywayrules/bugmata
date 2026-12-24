@@ -181,14 +181,22 @@ export default defineUnlistedScript(() => {
   });
 
   for (const name of ["pushState", "replaceState"] as const) {
-    // A page that already has a hook of its own on `history` never calls the prototype
-    // through us. A page that adds one later still gets ours below it.
-    const owner = Object.hasOwn(history, name) ? history : History.prototype;
-    watch(owner as never, name as never, (original, self, values) => {
-      const result = Reflect.apply(original, self, values);
-      tell({ type: "moved", replaced: name === "replaceState" });
-      return result;
-    });
+    let isInside = false;
+    const follow: Parameters<typeof watch>[2] = (original, self, values) => {
+      // One change can pass both of our hooks, and counts once.
+      if (isInside) return Reflect.apply(original, self, values);
+      isInside = true;
+      try {
+        const result = Reflect.apply(original, self, values);
+        tell({ type: "moved", replaced: name === "replaceState" });
+        return result;
+      } finally {
+        isInside = false;
+      }
+    };
+    watch(History.prototype as never, name as never, follow);
+    // A hook that the page put on `history` itself can go around the prototype.
+    if (Object.hasOwn(history, name)) watch(history as never, name as never, follow);
   }
 
   const listen = (name: string, listener: (event: never) => void) => {

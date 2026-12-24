@@ -63,14 +63,17 @@ const FIELDS =
 export function valuesIn(element: Element): string[] {
   const root = element.getRootNode() as Document | ShadowRoot;
   // The name can come from other places, and those can be fields themselves.
-  const named = [element, ...element.querySelectorAll("[aria-labelledby]")]
-    .flatMap((each) => (each.getAttribute("aria-labelledby") ?? "").split(/\s+/))
-    .flatMap((id) => (id && root.getElementById(id)) || []);
+  const ids = [element, ...element.querySelectorAll("[aria-labelledby]")].flatMap((each) =>
+    (each.getAttribute("aria-labelledby") ?? "").split(/\s+/),
+  );
+  const named = [...new Set(ids)].flatMap((id) => (id && root.getElementById(id)) || []);
   const labels = "labels" in element ? [...((element.labels as NodeList | null) ?? [])] : [];
   const fields = new Set<Element>(named.filter((each) => each.matches(FIELDS)));
   for (const place of [element, ...named, ...labels] as Element[]) {
     for (const field of place.querySelectorAll(FIELDS)) fields.add(field);
   }
+  // A box made of ordinary elements shows its value as its text.
+  if (element.matches(FIELDS) && !element.matches("input,textarea,select")) fields.add(element);
   const values: string[] = [];
   for (const field of [...fields].slice(0, 500)) {
     if (field instanceof HTMLSelectElement) {

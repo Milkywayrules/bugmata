@@ -28,10 +28,10 @@ const HEADER =
   /(?<![\w-])((?:proxy-)?authorization|(?:set-)?cookie)(\s{0,4}[:=]\s{0,4})(?!\\?["'])([^\n]{1,5000})/gi;
 /** `postgres://me:password@db`. */
 const USER_IN_ADDRESS =
-  /\b([a-z][a-z\d+.-]{1,20}:\/\/)(?:[^\s/@:]{0,200}:\S{1,500}|[^\s/@"'<>]{1,500})@/gi;
+  /\b([a-z][a-z\d+.-]{1,20}:\/\/)(?:[^\s/@:]{0,200}:[^\s"<>]{1,500}|[^\s/@"'<>]{1,500})@/gi;
 /** `["authorization", "Token x"]`, which is how code lists headers. */
 const HEADER_PAIR =
-  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|x-api-key)\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
+  /(["'])((?:proxy-)?authorization|(?:set-)?cookie|x-[\w-]{0,30}(?:key|token))\1(\s{0,4},\s{0,4})(["'])((?:(?!\4)(?:\\.|[^\n])){1,5000})/gi;
 /** `"token": {` and `"passwords": [`. */
 const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
@@ -42,12 +42,14 @@ const NAMED =
 const QUOTED =
   /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)(?:\\.|[^\n])){1,5000})/gi;
 const SECRET_NAME =
-  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?<!by|com|tres|sur)pass$|pwd$|(?:^|[-_ ])(?:auth|otp|pin|cvv|cvc|sid)$/i;
+  /passw(?:or)?d|passcode|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?<!by|com|tres|sur)pass$|pwd$|(?:^|[-_ ])(?:auth|otp|pin|cvv|cvc|sid)$/i;
 const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
 const ADDRESS =
-  // A quote or a bracket in the middle of a query belongs to the address. One at its
-  // end does not, and neither does `)token: x`.
-  /\b(?:https?|wss?|ftp|blob:https?):\/\/[^\s"'<>`)\]}?]+(?:\?(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+]|[.-]\w))(?![')\]}]{0,3}[\w-]{2,64}:))*)?/gi;
+  // A quote or a bracket in the middle belongs to the address, and one at its end does not.
+  /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+?#/]|[.-]\w)))+/gi;
+/** `)token:` behind an address, which starts a new value and is not part of the address. */
+const NAME_BEHIND = /[')\]}]{1,3}&?([\w-]{2,64})(?=([:=])|$)/g;
+const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]+/g;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
@@ -98,8 +100,11 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
     for (const form of forms) {
       const plain = form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       // One letter is not a secret inside other words, and hiding it there makes them unreadable.
+      // Chinese and Japanese have no spaces, and two signs can be a whole name.
       const pattern = new RegExp(
-        value.length < 3 ? `(?<![\\p{L}\\p{N}])${plain}(?![\\p{L}\\p{N}])` : plain,
+        value.length < 3
+          ? `(?<![\\p{Script=Latin}\\p{N}])${plain}(?![\\p{Script=Latin}\\p{N}])`
+          : plain,
         "giu",
       );
       result = result.replace(pattern, () => {
@@ -109,6 +114,21 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
     }
   }
   return { text: result, count };
+}
+
+/** Hides the values of fields in the name of what holds them. The name can be cut in the middle of a long one. */
+export function hideFields(name: string, values: string[]): { text: string; count: number } {
+  let text = name.slice(0, 4000);
+  let cut = 0;
+  for (const value of values.filter(({ length }) => length > 1000)) {
+    const at = text.indexOf(value.slice(0, 1000));
+    if (at === -1) continue;
+    text = text.slice(0, at) + MASKED;
+    cut += 1;
+  }
+  const others = [...new Set(values)].filter(({ length }) => length <= 1000);
+  const hidden = hideAll(text, others);
+  return { text: hidden.text, count: hidden.count + cut };
 }
 
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
@@ -164,6 +184,36 @@ export function cleanAddress(address: string, typed?: TypedValues): { text: stri
   };
 }
 
+/** Where the bracket that opens at `start` closes. Without its partner, that is the end of the text. */
+function endOfGroup(text: string, start: number): number {
+  let depth = 0;
+  let quote = "";
+  /** Quotes inside a string have a backslash in front when the group is itself in a string. */
+  let isEscaped = false;
+  let slashes = 0;
+  let before = "";
+  for (let at = start; at < text.length; at++) {
+    const sign = text[at]!;
+    if (sign === "\\") {
+      slashes += 1;
+      continue;
+    }
+    if (quote) {
+      if (sign === quote && (isEscaped ? slashes % 4 === 1 : slashes % 2 === 0)) quote = "";
+    } else if (sign === '"' || (/['`]/.test(sign) && /[:[{,(]/.test(before))) {
+      quote = sign;
+      isEscaped = slashes > 0;
+    } else if (sign === "{" || sign === "[") depth += 1;
+    else if (sign === "}" || sign === "]") {
+      depth -= 1;
+      if (depth === 0) return at + 1;
+    }
+    slashes = 0;
+    if (sign.trim()) before = sign;
+  }
+  return text.length;
+}
+
 /** A list or an object under a secret name is hidden as a whole, up to its last bracket. */
 function withoutGroups(text: string, hide: () => string): string {
   let result = "";
@@ -171,15 +221,7 @@ function withoutGroups(text: string, hide: () => string): string {
   for (const found of text.matchAll(NAMED_GROUP)) {
     const start = found.index + found[0].length;
     if (start < done || !SECRET_NAME.test(found[1]!)) continue;
-    let depth = 0;
-    let end = start;
-    let quoted = false;
-    do {
-      if (text[end] === '"' && text[end - 1] !== "\\") quoted = !quoted;
-      if (!quoted && "{[".includes(text[end]!)) depth += 1;
-      if (!quoted && "}]".includes(text[end]!)) depth -= 1;
-      end += 1;
-    } while (depth > 0 && end < text.length);
+    const end = endOfGroup(text, start);
     const isOurs = text.slice(start, end) === MASKED;
     result += text.slice(done, start) + (isOurs ? MASKED : hide());
     done = end;
@@ -219,6 +261,16 @@ function cleanWords(text: string): { text: string; secrets: number } {
   return { text: result, secrets };
 }
 
+function endOfAddress(found: string): number {
+  const query = found.indexOf("?");
+  for (const { index, 1: name, 2: sign } of found.matchAll(NAME_BEHIND)) {
+    // In a query, `)&token=` is the next value of the address.
+    const isInQuery = query !== -1 && index > query && sign === "=";
+    if (!isInQuery && SECRET_NAME.test(name!)) return index;
+  }
+  return found.length;
+}
+
 /** Text from the page, such as the name of a button or a console message. */
 export function cleanText(text: string, typed?: TypedValues): Cleaned {
   let urls = 0;
@@ -231,7 +283,15 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
   };
   const without = text
     .replaceAll("\u0000", "\ufffd")
-    .replace(ADDRESS, keep)
+    .replace(ADDRESS, (found) => {
+      const end = endOfAddress(found);
+      // What is behind it can still hold values, such as `'&token=x?name=y`.
+      const rest = found.slice(end).replace(VALUE_BEHIND, (_, start: string) => {
+        urls += 1;
+        return start + MASKED;
+      });
+      return keep(found.slice(0, end)) + rest;
+    })
     .replace(SHORT_ADDRESS, keep);
   const words = cleanWords(without);
   const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };

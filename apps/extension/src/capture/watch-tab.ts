@@ -2,7 +2,7 @@ import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@usetarse
 import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
 import { browser } from "wxt/browser";
 import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
-import { cleanAddress, cleanText, hideAll, TypedValues } from "./clean.ts";
+import { cleanAddress, cleanText, hideFields, TypedValues } from "./clean.ts";
 import {
   describeElement,
   type Found,
@@ -143,7 +143,7 @@ export function watchTab(onEnd: () => void): void {
     }
     const { name, ...others } = found;
     if (!name) return others;
-    const own = hideAll(name.slice(0, RAW_TEXT), valuesIn(element));
+    const own = hideFields(name, valuesIn(element));
     const cleaned = cleanText(own.text, typed);
     hidden.secrets += cleaned.secrets + own.count;
     hidden.urls += cleaned.urls;
