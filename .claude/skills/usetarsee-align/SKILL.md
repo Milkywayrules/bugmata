@@ -84,6 +84,8 @@ I understood it as: <before, now>.
 **Not reached:** <places and why; leave this out if there are none>
 ```
 
+A pull request that only aligns has `(align)` in its title, like its commit. Its first paragraph tells the owner in plain words what changed and why, because the owner reads that paragraph in the console. In this repository it is public, so it names no private detail. A new decision file is read there by its title and its "Why" section, so both must make sense alone.
+
 The full list of verdicts goes into the pull request. Verdicts for private areas go only into the pull request of the private repository.
 
 ## After your own change
