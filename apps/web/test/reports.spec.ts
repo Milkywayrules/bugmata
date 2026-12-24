@@ -847,3 +847,18 @@ test("an event shows its details, and the filter keeps only errors", async ({ pa
   await events.getByRole("button").last().click();
   await expect(details).toContainText("at total (cart.js:41:12)");
 });
+
+test("a double click takes a report once", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const { report } = await newReport(page);
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") asked.push(request.url());
+  });
+  await page.goto(`/reports/${report.id}`);
+  await page.getByRole("button", { name: "Fix it myself" }).dblclick();
+  await expect(page.getByRole("link", { name: "Hand over for checking" })).toBeVisible();
+  await expect(page.getByText("That did not work")).toHaveCount(0);
+  expect(asked).toHaveLength(1);
+});

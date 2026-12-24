@@ -7,7 +7,7 @@ import {
   type Handover,
   type Report,
 } from "@usetarsee/contract/client";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
@@ -24,6 +24,7 @@ import { findStatus, type NameOf, namesIn } from "../../components/report-view.t
 import { formatWhen } from "../../components/when.tsx";
 import { openReport, reportQuery } from "../../lib/queries.ts";
 import { ACCEPTED, checkFiles, uploadFiles } from "../../lib/upload.ts";
+import { useAction } from "../../lib/action.ts";
 
 export const Route = createFileRoute("/_app/reports/$reportId_/hand-over")({
   loader: async ({ context, params }) => {
@@ -264,7 +265,7 @@ function HandOverForm({ data }: { data: Report }) {
       : "other";
   };
 
-  const send = useMutation({
+  const send = useAction({
     mutationFn: async () => {
       const { before, after } = proofs;
       const current: Try = {

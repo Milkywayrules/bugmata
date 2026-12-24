@@ -190,15 +190,33 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
   await other.goto("/");
   await expect(other.getByRole("navigation", { name: "Projects" })).toBeVisible();
 
-  const leave = async () => {
-    await page.getByRole("button", { name: /@example.test/ }).click();
+  const leave = async (name: string | RegExp = /@example.test/) => {
+    await page.getByRole("button", { name }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
   };
-  await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500 }));
-  await leave();
-  await expect(page.getByRole("alert")).toContainText("You are still signed in");
+  await page.getByRole("button", { name: /@example.test/ }).click();
+  await page.getByRole("menuitem", { name: "Your name" }).click();
+  await page.getByLabel("Name", { exact: true }).fill("Ana");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("[data-slot=toast]")).toBeVisible();
+  await page.getByLabel("Name", { exact: true }).fill("Not saved yet");
+  // The page is longer than the window, and the message must not scroll away.
+  await page.setViewportSize({ width: 390, height: 260 });
+  const answers: (() => void)[] = [];
+  await page.route("**/api/auth/sign-out", (route) => {
+    answers.push(() => void route.fulfill({ status: 500 }));
+  });
+  await leave("Ana");
+  await expect(page.getByText("Signing out…")).toBeVisible();
+  await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Projects" })).toBeHidden();
+  answers[0]!();
+  await expect(page.getByRole("alert")).toContainText("You may still be signed in");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page.getByRole("alert")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Not saved yet");
   await page.unroute("**/api/auth/sign-out");
-  await leave();
+  await leave("Ana");
   await expect(page).toHaveURL(/\/sign-in/);
   await expect(other).toHaveURL(/\/sign-in/);
 
@@ -535,4 +553,16 @@ test("a refusal says why, and the focus stays on the page", async ({ page }) => 
   await expect(status).toContainText("Being fixed");
   await page.keyboard.press("Escape");
   await expect(status).toBeFocused();
+});
+
+test("a sign-in that is on its way can't be left behind", async ({ page }) => {
+  await page.goto("/sign-in");
+  const email = `${crypto.randomUUID()}@example.test`;
+  await page.getByLabel("Email").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByLabel("Code")).toBeFocused();
+  await page.getByLabel("Code").fill(await codeFor(email));
+  await page.route("**/api/auth/sign-in/**", () => {});
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Use another email" })).toBeDisabled();
 });

@@ -37,6 +37,8 @@ export function ProjectPicker({
       </p>
     );
   }
+  const names = [first, ...others].map(({ name }) => name);
+  const isTwin = (name: string) => names.indexOf(name) !== names.lastIndexOf(name);
   const chosen = [first, ...others].find((project) => project.id === value);
   return (
     <Field>
@@ -55,7 +57,7 @@ export function ProjectPicker({
           <NativeSelectOptGroup key={workspace.id} label={workspace.name}>
             {workspace.projects.map((project) => (
               <NativeSelectOption key={project.id} value={project.id}>
-                {project.name}
+                {isTwin(project.name) ? `${project.name} (${workspace.name})` : project.name}
               </NativeSelectOption>
             ))}
           </NativeSelectOptGroup>

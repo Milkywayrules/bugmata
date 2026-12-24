@@ -1,5 +1,5 @@
 import { type AccessToken, createToken, revokeToken, TokenScope } from "@usetarsee/contract/client";
-import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import {
@@ -23,6 +23,7 @@ import { ProjectPicker, stillChosen } from "../../components/project-picker.tsx"
 import { formatWhen } from "../../components/when.tsx";
 import { useKeepFocus } from "../../lib/keep-focus.ts";
 import { connectionsQuery } from "../../lib/queries.ts";
+import { useAction } from "../../lib/action.ts";
 
 export const Route = createFileRoute("/_app/connections")({
   beforeLoad: ({ context }) => ({
@@ -74,7 +75,7 @@ function Connections() {
   };
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ["connections"] });
-  const end = useMutation({
+  const end = useAction({
     mutationKey: ENDING,
     mutationFn: ({ project, id }: Connection) => revokeToken(project.id, id),
     onSettled: async (_, error, { id, name, project }) => {
@@ -233,7 +234,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
     me.workspaces.flatMap(({ projects }) => projects),
     picked,
   );
-  const make = useMutation({
+  const make = useAction({
     mutationFn: () =>
       createToken(projectId, {
         name,

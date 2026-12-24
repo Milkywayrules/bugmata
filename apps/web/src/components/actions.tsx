@@ -1,5 +1,5 @@
 import { type Action, actOnReport, type Report } from "@usetarsee/contract/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { Alert, AlertDescription } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
@@ -28,6 +28,7 @@ import {
 import { membersQuery } from "../lib/queries.ts";
 import { findStatus, namesIn } from "./report-view.tsx";
 import { formatWhen } from "./when.tsx";
+import { useAction } from "../lib/action.ts";
 
 type Name = Action["action"];
 interface Look {
@@ -80,7 +81,7 @@ export function Actions({
     opener: HTMLElement;
   }>();
   const done = useRef(false);
-  const act = useMutation({
+  const act = useAction({
     mutationFn: (action: Action) => actOnReport(report.report.id, action),
     onMutate: () => {
       done.current = false;
@@ -146,8 +147,8 @@ export function Actions({
             // Keeps the focus here when the server refuses.
             focusableWhenDisabled
             onClick={(event) => {
-              act.reset();
               if (LOOK[name]?.ask || LOOK[name]?.member) {
+                act.reset();
                 setAsking({ name, attempt, opener: event.currentTarget });
               } else run(name, attempt);
             }}
