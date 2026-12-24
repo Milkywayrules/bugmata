@@ -2,11 +2,14 @@
 """Draw lots for a content test, and compare its results.
 
 ab.py assign pieces.csv --values a,b --seed 1   columns: id, group
-ab.py compare results.csv                       columns: id, value, score
+ab.py compare results.csv                       columns: id, group, value, score
 ab.py --self-test
+
+One row is one piece with one score. For a yes or no per visitor, use a test for shares instead.
 """
 import argparse
 import csv
+import math
 import random
 import statistics
 import sys
@@ -14,10 +17,23 @@ from itertools import combinations
 
 ROUNDS = 5000
 MIN_PIECES = 5
+MAX_BY_CHANCE = 0.1
+
+
+def check_ids(rows):
+    ids = [row["id"] for row in rows]
+    twice = sorted({i for i in ids if ids.count(i) > 1})
+    if twice:
+        raise ValueError(f"the same id is there more than once: {', '.join(twice)}")
+    if not rows:
+        raise ValueError("the file has no rows")
 
 
 def assign(pieces, values, seed):
     """Spread the values evenly, first inside each group and then over all pieces."""
+    check_ids(pieces)
+    if len(values) < 2 or len(set(values)) < len(values) or "" in values:
+        raise ValueError("give at least two different values, such as a,b")
     rng = random.Random(seed)
     groups = {}
     for piece in pieces:
@@ -37,35 +53,83 @@ def assign(pieces, values, seed):
     return result
 
 
-def luck(a, b, seed=1):
-    """How often shuffled labels give a difference at least this big."""
+def ranks(numbers):
+    """Rank from 1, and equal numbers share their rank."""
+    ordered = sorted(numbers)
+    return [(2 * ordered.index(n) + ordered.count(n) + 1) / 2 for n in numbers]
+
+
+def by_chance(rows, a, b, seed=1):
+    """Compare a with b inside their groups.
+
+    Returns the rank difference (positive when b is higher) and how often
+    labels shuffled inside the groups give a difference at least this big.
+    Ranks keep one very successful piece from deciding alone.
+    """
+    groups = {}
+    for row in rows:
+        groups.setdefault(row["group"], []).append(row)
+    labels, distances = [], []
+    for group in groups.values():
+        middle = statistics.mean(r["score"] for r in group)
+        labels.append([r["value"] for r in group])
+        distances += [round(r["score"] - middle, 9) for r in group]
+    ranked = ranks(distances)
+
+    def difference(flat):
+        in_a = [r for r, v in zip(ranked, flat) if v == a]
+        in_b = [r for r, v in zip(ranked, flat) if v == b]
+        return statistics.mean(in_b) - statistics.mean(in_a)
+
+    seen = difference([v for group in labels for v in group])
     rng = random.Random(seed)
-    seen = abs(statistics.median(a) - statistics.median(b))
-    both = a + b
     hits = 0
     for _ in range(ROUNDS):
-        rng.shuffle(both)
-        diff = abs(statistics.median(both[: len(a)]) - statistics.median(both[len(a) :]))
-        hits += diff >= seen - 1e-12
-    return (hits + 1) / (ROUNDS + 1)
+        for group in labels:
+            rng.shuffle(group)
+        hits += abs(difference([v for group in labels for v in group])) >= abs(seen) - 1e-9
+    return seen, (hits + 1) / (ROUNDS + 1)
+
+
+def shared_groups(rows, a, b):
+    """Only groups that have both values can tell us something."""
+    both = [r for r in rows if r["value"] in (a, b)]
+    has = {v: {r["group"] for r in both if r["value"] == v} for v in (a, b)}
+    return [r for r in both if r["group"] in has[a] & has[b]]
 
 
 def compare(rows):
-    scores = {}
+    check_ids(rows)
+    clean = []
     for row in rows:
-        scores.setdefault(row["value"], []).append(float(row["score"]))
-    lines = [f"{v}: {len(s)} pieces, middle value {statistics.median(s):g}" for v, s in sorted(scores.items())]
-    pairs = list(combinations(sorted(scores), 2))
-    for a, b in pairs:
-        if min(len(scores[a]), len(scores[b])) < MIN_PIECES:
-            lines.append(f"{a} or {b}: fewer than {MIN_PIECES} pieces, so we can't tell")
-            continue
-        # more pairs give luck more chances
-        chance = min(1, luck(scores[a], scores[b]) * len(pairs))
-        better = max((a, b), key=lambda v: statistics.median(scores[v]))
-        verdict = f"{better} works better here, for now" if chance < 0.1 else "we can't tell"
-        lines.append(f"{a} or {b}: {verdict} (chance of luck {chance:.0%})")
+        score = float(row["score"])
+        if not math.isfinite(score):
+            raise ValueError(f"{row['id']}: the score is not a number")
+        clean.append({**row, "score": score})
+    values = sorted({r["value"] for r in clean})
+    if len(values) < 2:
+        raise ValueError("there is only one value, so there is nothing to compare")
+    lines = []
+    for v in values:
+        scores = [r["score"] for r in clean if r["value"] == v]
+        lines.append(f"{v}: {len(scores)} pieces, middle value {statistics.median(scores):g}")
+    tests = []
+    for a, b in combinations(values, 2):
+        usable = shared_groups(clean, a, b)
+        if min(sum(r["value"] == v for r in usable) for v in (a, b)) < MIN_PIECES:
+            lines.append(f"{a} or {b}: fewer than {MIN_PIECES} pieces each in shared groups, so we can't tell")
+        else:
+            tests.append((a, b, *by_chance(usable, a, b)))
+    for a, b, seen, chance in tests:
+        chance = min(1, chance * len(tests))  # more comparisons give chance more tries
+        verdict = f"{b if seen > 0 else a} works better here, for now" if chance < MAX_BY_CHANCE else "we can't tell"
+        lines.append(f"{a} or {b}: {verdict} (shuffled labels do this in {chance:.0%} of tries)")
     return lines
+
+
+def read(path):
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        return [{k: (v or "").strip() for k, v in row.items() if k} for row in csv.DictReader(handle)]
 
 
 def self_test():
@@ -77,13 +141,33 @@ def self_test():
     assert all(three.count(v) == 3 for v in "abc")
 
     def rows(**values):
-        return [{"value": v, "score": s} for v, scores in values.items() for s in scores]
+        return [
+            {"id": f"{v}{i}", "group": str(i), "value": v, "score": s}
+            for v, scores in values.items()
+            for i, s in enumerate(scores)
+        ]
 
-    same = [30, 31, 35, 36, 40, 41, 44, 45]
-    assert "we can't tell" in compare(rows(a=same, b=same))[-1]
-    assert "b works better" in compare(rows(a=same, b=[s + 20 for s in same]))[-1]
-    assert "we can't tell" in compare(rows(a=same, b=same[:-1] + [900]))[-1], "one hit is not a style"
-    assert "fewer than" in compare(rows(a=same, b=[90, 91]))[-1]
+    topics = [10, 20, 30, 40, 50, 60, 70, 80]
+    assert "we can't tell" in compare(rows(a=topics, b=topics))[-1]
+    assert "b works better" in compare(rows(a=topics, b=[s + 5 for s in topics]))[-1], "topics must not hide it"
+    assert "a works better" in compare(rows(a=[s + 5 for s in topics], b=topics))[-1]
+    assert "we can't tell" in compare(rows(a=topics, b=topics[:-1] + [900]))[-1], "one hit is not a style"
+    assert "fewer than" in compare(rows(a=topics, b=[90, 91]))[-1]
+    six = rows(a=[1, 2, 3, 4, 5, 6], b=[11, 12, 13, 14, 15, 16], c=[21, 22, 23, 24, 25, 26])
+    assert all("works better" in line for line in compare(six)[-3:]), "six each are enough for three values"
+
+    def refuses(action, *args):
+        try:
+            action(*args)
+        except ValueError:
+            return True
+        return False
+
+    assert refuses(compare, rows(a=topics, b=[float("nan")] * 8))
+    assert refuses(compare, rows(a=topics) + rows(a=topics))
+    assert refuses(compare, rows(a=topics))
+    assert refuses(assign, pieces + pieces[:1], ["a", "b"], 1)
+    assert refuses(assign, pieces, ["a", "a"], 1)
     print("self-test: passed")
 
 
@@ -99,14 +183,19 @@ def main():
         return self_test()
     if not args.command or not args.file:
         parser.error("give a command and a file")
-    with open(args.file, newline="", encoding="utf-8") as handle:
-        rows = list(csv.DictReader(handle))
-    if args.command == "compare":
-        print("\n".join(compare(rows)))
-    else:
-        writer = csv.writer(sys.stdout, lineterminator="\n")
-        writer.writerow(["id", "value"])
-        writer.writerows(sorted(assign(rows, args.values.split(","), args.seed).items()))
+    try:
+        rows = read(args.file)
+        if args.command == "compare":
+            print("\n".join(compare(rows)))
+        else:
+            values = [v.strip() for v in args.values.split(",")]
+            writer = csv.writer(sys.stdout, lineterminator="\n")
+            writer.writerow(["id", "value"])
+            writer.writerows(sorted(assign(rows, values, args.seed).items()))
+    except KeyError as missing:
+        sys.exit(f"ab.py: the file needs a column called {missing}")
+    except ValueError as problem:
+        sys.exit(f"ab.py: {problem}")
 
 
 if __name__ == "__main__":
