@@ -317,7 +317,7 @@ export function watchTab(onEnd: () => void): void {
       }
     | undefined;
 
-  let edited: { element: HTMLElement; at: number } | undefined;
+  let edited: { element: HTMLElement; at: number; key: string | undefined } | undefined;
 
   function onEdit(event: Event): void {
     const used = usedElement(event);
@@ -339,7 +339,13 @@ export function watchTab(onEnd: () => void): void {
     // So have Tab and others, and arrows can move a hidden choice.
     if (event instanceof KeyboardEvent && !isTextKey(event) && !mayEdit(event)) return;
     const at = Date.now();
-    edited = { element, at };
+    const key =
+      event instanceof KeyboardEvent
+        ? event.key
+        : event instanceof InputEvent
+          ? (event.data ?? undefined)
+          : undefined;
+    edited = { element, at, key };
     edit = {
       element,
       at,
@@ -359,19 +365,20 @@ export function watchTab(onEnd: () => void): void {
     const isHandled =
       !(element instanceof HTMLInputElement) && events.some((event) => event.defaultPrevented);
     try {
-      if (isHandled || fieldValue(element) !== before) onText(element, at);
+      if (!isHandled && fieldValue(element) === before) return;
+      readAgain(element);
+      onTyping(element, at);
     } catch (error) {
       console.debug("usetarsee missed something:", error);
     }
   }
 
-  const remember = (element: Element) =>
-    typed.set(element, fieldValue(element), isSecretField(element));
-
-  function onText(element: HTMLElement, at?: number): void {
-    remember(element);
-    onTyping(element, at);
-  }
+  /** After a change that the browser did not tell us about. */
+  const readAgain = (element: Element) =>
+    typed.set(element, fieldValue(element), isSecretField(element), {
+      person: false,
+      key: edited?.key,
+    });
 
   function onInput(event: Event): void {
     if (edit) clearTimeout(edit.timer);
@@ -381,7 +388,9 @@ export function watchTab(onEnd: () => void): void {
       if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
       return;
     }
-    onText(element);
+    // The page has not seen this event yet, so the field holds just what the person typed.
+    typed.set(element, fieldValue(element), isSecretField(element), { person: true });
+    onTyping(element);
   }
 
   function onTyping(element: Element, now = Date.now()): void {
@@ -579,7 +588,7 @@ export function watchTab(onEnd: () => void): void {
     }
     if (!isWell(message)) return;
     // The page may name the new text before we looked at it.
-    if (edited && now - edited.at < EDITOR_SETTLES) remember(edited.element);
+    if (edited && now - edited.at < EDITOR_SETTLES) readAgain(edited.element);
     if (message.type === "moved") return onMoved(now, message.replaced);
     if (message.type === "log") return onLog(message, now);
     if (message.type === "request") {

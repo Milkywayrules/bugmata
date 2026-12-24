@@ -773,6 +773,8 @@ test("hides a text that is gone from its field, and names the editor", async ({ 
   const saved = shop.waitForEvent("console", (message) => message.text().startsWith("saved"));
   await shop.keyboard.type("Rina Putri,");
   await saved;
+  await shop.getByLabel("Area").focus();
+  await shop.keyboard.type("SW1A1AA");
   await shop.getByLabel("Stuck").focus();
   await shop.keyboard.type("abc");
   await shop.keyboard.press("ControlOrMeta+b");
@@ -801,8 +803,14 @@ test("hides a text that is gone from its field, and names the editor", async ({ 
     steps
       .filter(({ action }) => action === "type")
       .map(({ name, keystrokes }) => `${name} ${keystrokes}`),
-  ).toEqual(["Tags 11", "Stuck 3", "Notes 2"]);
-  expect(logs.map(({ text }) => text).slice(0, 2)).toEqual(["tag: [masked]", "saved: [masked]"]);
+  ).toEqual(["Tags 11", "Area 7", "Stuck 3", "Notes 2"]);
+  expect(logs.map(({ text }) => text)).toEqual([
+    "tag: [masked]",
+    "saved: [masked]",
+    "tidied",
+    "area: [masked]",
+    "draft: [masked]",
+  ]);
   expect(all).not.toMatch(/Rina|Budi|"Bi"/);
 });
 

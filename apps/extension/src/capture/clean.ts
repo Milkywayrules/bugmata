@@ -164,32 +164,52 @@ function isWorth({ value, secret }: { value: string; secret: boolean }): boolean
   return value.length >= least && value.length <= 5000;
 }
 
-/** Whether this is more than one letter typed or deleted, such as when the page clears or formats a field. */
-function isOtherText(before: string, after: string): boolean {
+/** What is gone from a text, as a number of letters, and what is new in it. */
+function changeOf(before: string, after: string): { gone: number; added: string } {
   const most = Math.min(before.length, after.length);
   let same = 0;
   while (same < most && before[same] === after[same]) same++;
   let end = 0;
   while (end < most - same && before.at(-1 - end) === after.at(-1 - end)) end++;
-  const added = after.slice(same, after.length - end);
-  // A sign can come from the page, such as a comma behind a name or the "×" of a tag.
-  return before.length - same - end > 1 || !/^[\p{L}\p{M}\p{N}\s]?$/u.test(added);
+  return { gone: before.length - same - end, added: after.slice(same, after.length - end) };
 }
+
+/**
+ * Who changed a field: the person, as the browser says, or perhaps the page. An editor that
+ * handles keys itself looks like the page, so the last key tells the two apart.
+ */
+export type ChangedBy = { person: true } | { person: false; key?: string | undefined };
 
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
-  #values = new Map<object, { value: string; secret: boolean }>();
+  #values = new Map<object, { value: string; secret: boolean; byPerson: boolean }>();
   /** What a field held before it was emptied or changed at once. The page can still send or log that. */
   #earlier = new Set<string>();
 
-  set(field: object, value: string, secret: boolean): void {
+  set(field: object, text: string, secret: boolean, by: ChangedBy): void {
+    const value = text.trim();
     const before = this.#values.get(field);
-    if (before && isOtherText(before.value, value.trim())) this.keep(before.value, before.secret);
-    // Its label can be gone already when the page sends it.
-    secret ||= before?.secret === true;
+    const isSame = before?.value === value;
+    if (before && !isSame) {
+      const { gone, added } = changeOf(before.value, value);
+      const isTyping =
+        gone <= 1 &&
+        (by.person ||
+          // The browser told us what the person typed, so this is the page's own change.
+          (!before.byPerson && (added === by.key || /^[\p{L}\p{M}\p{N}\s]?$/u.test(added))));
+      if (!isTyping) this.keep(before.value, before.secret);
+      // A comma can end a tag, and the page sends the tag without it.
+      if (!isTyping && !by.person)
+        this.keep(before.value.replace(/[^\p{L}\p{M}\p{N}]+$/u, ""), before.secret);
+    }
     // The last value of each field is enough, and a page can have endless fields.
     this.#values.delete(field);
-    this.#values.set(field, { value: value.trim(), secret });
+    this.#values.set(field, {
+      value,
+      // Its label can be gone already when the page sends it.
+      secret: secret || before?.secret === true,
+      byPerson: by.person || (isSame && before.byPerson),
+    });
     if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
   }
 
