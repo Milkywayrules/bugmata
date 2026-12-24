@@ -143,59 +143,53 @@ export const emptyText = {
   },
 };
 
-/** The first screen after signing up. The ids match what the app can check by itself. */
+/** The first steps after signing up. The ids match what the app can check by itself. */
 export const firstRunText = {
   title: "Send your first bug",
+  doneTitle: "Your first bug is in",
   hide: "Hide this list",
-  sample: {
-    title: "See a report first",
-    text: "A sample bug with clicks, requests and an error. Look around, or take the four-step tour inside.",
-    action: "Open the sample",
-  },
-  steps: [
-    { id: "account", title: "Create your account" },
-    {
-      id: "extension",
+  steps: {
+    account: { title: "Create your account" },
+    extension: {
       title: "Add the browser extension",
-      text: "It records the bug. It works in Chrome and Firefox.",
+      text: "It records the bug. It works in Chrome and Firefox, and asks you to connect it to this project.",
+      noStore: "It is not in the browser stores yet, so you add it by hand and then connect it.",
       action: "Add the extension",
+      guide: "Show me how",
     },
-    {
-      id: "report",
+    report: {
       title: "Record a bug",
-      text: "Any page works. Use our practice page if you have no bug at hand.",
+      text: "Press the usetarsee button in your browser. Any page works.",
+      practice: "Or use our practice page, which has bugs on purpose.",
       action: "Open the practice page",
     },
-    {
-      id: "ai",
+    ai: {
       title: "Connect your AI",
       text: "Engineers can take and fix bugs without it.",
       action: "Show the command",
-      optional: true,
     },
-  ],
+  },
+  command: {
+    title: "Run this where your AI works",
+    text: "It needs the usetarsee command line tool. Your browser opens and asks if it may read reports and work on them. It can never confirm a fix.",
+    copy: "Copy",
+    guide: "About the command line tool",
+  },
 } as const;
 
-/** The page that opens once, after the extension is installed. */
+/** What the page of the extension says once this browser is connected. */
 export const extensionWelcomeText = {
-  title: "Ready to catch a bug",
-  intro: "This page opens once, right after you add the extension.",
   pin: {
-    title: "Pin usetarsee",
-    chrome: "Open the puzzle menu next to the address bar and press the pin.",
+    title: "Keep usetarsee in reach",
+    chrome: "Open the puzzle menu next to the address bar and press the pin next to usetarsee.",
     firefox: "Open the puzzle menu, press the gear next to usetarsee and choose Pin to Toolbar.",
-    done: "Pinned",
+    done: "usetarsee is on your toolbar.",
   },
-  shortcut: {
-    title: "Try the shortcut",
-    text: "Press it now. If another extension already uses it, choose your own.",
-    none: "No shortcut is set. Choose one, or start from the toolbar.",
-    action: "Change it",
-  },
-  practice: {
-    title: "Record the practice bug",
-    text: "The page has a bug on purpose. You can delete the report afterwards.",
-    action: "Start practice",
+  record: {
+    title: "Record a bug",
+    text: "Go to the page with the bug and press the usetarsee button.",
+    practice: "No bug at hand? Try our practice page, which has bugs on purpose.",
+    action: "Open the practice page",
   },
 };
 

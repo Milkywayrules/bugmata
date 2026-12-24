@@ -7,7 +7,7 @@ export interface ChecklistItem {
   text?: string;
   done: boolean;
   optional?: boolean;
-  /** What to press for this step. It goes away when the step is done. */
+  /** What to press for this step. It stays after the tick, because it may have the focus then. */
   action?: React.ReactNode;
 }
 
@@ -41,7 +41,7 @@ export function Checklist({ items, className }: { items: ChecklistItem[]; classN
               <p className="text-muted-foreground text-sm">{item.text}</p>
             )}
           </div>
-          {!item.done && item.action}
+          {item.action}
         </li>
       ))}
     </ol>

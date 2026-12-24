@@ -2,7 +2,15 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
-import { clientOf, codeFor, expectAccessible, newFixer, newReport, signIn } from "./person.ts";
+import {
+  clientOf,
+  codeFor,
+  expectAccessible,
+  newFixer,
+  newReport,
+  signIn,
+  projectOf,
+} from "./person.ts";
 
 test("a new person signs in, sees an empty project and signs out", async ({ page }) => {
   await page.goto("/");
@@ -325,6 +333,70 @@ test("leaving the page in the middle of the tour counts as an answer", async ({ 
   await expect(page.getByRole("region", { name: "New to reports?" })).toBeHidden();
   const { tours } = await api.getMe({ client: clientOf(page) });
   expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
+});
+
+test("a new person sees the first steps until the first bug is in", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const list = page.getByRole("region", { name: "Send your first bug" });
+  const step = (title: string) => list.getByRole("listitem").filter({ hasText: title });
+  await expect(step("Create your account")).toContainText("Done");
+  await expect(step("Add the browser extension")).not.toContainText("Done");
+  await list.getByRole("button", { name: "Show the command" }).click();
+  await expect(page.getByRole("dialog")).toContainText(
+    "usetarsee sign-in --server http://localhost",
+  );
+  await expectAccessible(page);
+
+  // The ticks come while the person is somewhere else, and take nothing away.
+  const comeBack = () => page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  for (const token of [
+    { name: "AI", scopes: ["reports:work" as const] },
+    { name: "Chrome extension", scopes: ["reports:create" as const] },
+  ]) {
+    await api.createToken(projectOf(page), token, { client: clientOf(page) });
+  }
+  await expect(async () => {
+    await comeBack();
+    // Not by role, because an open dialog hides the page behind it from readers.
+    const ai = page.locator("li", { hasText: "Connect your AI" });
+    await expect(ai).toContainText("Done", { timeout: 500 });
+  }).toPass();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list.getByRole("button", { name: "Show the command" })).toBeFocused();
+
+  const tokens = "**/tokens";
+  await page.route(tokens, (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(list).toBeHidden();
+  await page.unroute(tokens);
+  await page.reload();
+  await expect(step("Add the browser extension")).toContainText("Done");
+  await expect(step("Record a bug")).not.toContainText("Done");
+
+  await newReport(page);
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Your first bug is in" })).toBeVisible();
+  await expectAccessible(page);
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Total is wrong" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Hide this list" })).toBeHidden();
+});
+
+test("a person who hides the first steps never sees them again", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const hide = page.getByRole("button", { name: "Hide this list" });
+  const saved = page.waitForResponse("**/me/tours/first-steps");
+  await hide.click();
+  await expect(hide).toBeHidden();
+  await expect(page.locator("#main")).toBeFocused();
+  await saved;
+  await page.reload();
+  await expect(page.getByText("No reports yet")).toBeVisible();
+  await expect(hide).toBeHidden();
 });
 
 test("the timeline and the events show one moment, also past the first page", async ({ page }) => {
