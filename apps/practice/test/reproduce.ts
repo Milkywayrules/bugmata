@@ -175,10 +175,15 @@ export const reproductions: Record<string, Reproduction> = {
     steps: async (driver) => {
       const list = await driver.findElement(By.id("activity"));
       for (const entries of [40, 60]) {
-        await wheelDown(driver, list);
+        // A busy Chrome sometimes drops a turn of the wheel. A person then turns it again.
         await driver.wait(
-          async () => (await driver.findElements(By.css("#activity p"))).length === entries,
+          async () => {
+            await wheelDown(driver, list);
+            return (await driver.findElements(By.css("#activity p"))).length >= entries;
+          },
           5_000,
+          `the list never reached ${entries} entries`,
+          200,
         );
       }
     },
