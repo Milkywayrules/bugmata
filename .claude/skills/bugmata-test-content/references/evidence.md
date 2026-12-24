@@ -10,12 +10,12 @@ Checked on 24 December 2026. Read this when you plan a test or when somebody ask
 
   | True difference | Winner found with 8 pairs | With 12 pairs |
   | --- | --- | --- |
-  | none | a wrong one in about 10% | a wrong one in about 13% |
+  | none | a wrong one in about 10% | a wrong one in about 10% |
   | 3 points | 30% | 39% |
   | 5 points | 53% | 72% |
   | 10 points | 96% | 100% |
 
-  So "we can't tell" is the normal answer for small differences. These are 300 tries for each number, and our real numbers may vary more.
+  So "we can't tell" is the normal answer for small differences. These are 300 tries for each number, 1,500 in the first row, and our real numbers may vary more.
 - **Common tables ask for thousands of visitors.** They are made for clicks on one page. They don't fit ten videos, so we call our results weak.
 
 ## Skills we looked at

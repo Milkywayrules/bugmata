@@ -98,13 +98,29 @@ def shared_groups(rows, a, b):
     return [r for r in both if r["group"] in has[a] & has[b]]
 
 
+def too_few(rows, a, b):
+    usable = shared_groups(rows, a, b)
+    return min(sum(r["value"] == v for r in usable) for v in (a, b)) < MIN_PIECES
+
+
+def lost_pairs(pieces, drawn, values):
+    """Pairs of values that this draw can never compare, whatever the scores are."""
+    rows = [{**p, "value": drawn[p["id"]]} for p in pieces]
+    return [(a, b) for a, b in combinations(values, 2) if too_few(rows, a, b)]
+
+
 def compare(rows):
     check_ids(rows)
     clean = []
     for row in rows:
-        score = float(row["score"])
+        if not row["value"]:
+            raise ValueError(f"{row['id']}: the value is empty")
+        try:
+            score = float(row["score"])
+        except ValueError:
+            score = math.nan
         if not math.isfinite(score):
-            raise ValueError(f"{row['id']}: the score is not a number")
+            raise ValueError(f"{row['id']}: the score is not a number, write it like 41.5")
         clean.append({**row, "score": score})
     values = sorted({r["value"] for r in clean})
     if len(values) < 2:
@@ -115,11 +131,10 @@ def compare(rows):
         lines.append(f"{v}: {len(scores)} pieces, middle value {statistics.median(scores):g}")
     tests = []
     for a, b in combinations(values, 2):
-        usable = shared_groups(clean, a, b)
-        if min(sum(r["value"] == v for r in usable) for v in (a, b)) < MIN_PIECES:
+        if too_few(clean, a, b):
             lines.append(f"{a} or {b}: fewer than {MIN_PIECES} pieces each in shared groups, so we can't tell")
         else:
-            tests.append((a, b, *by_chance(usable, a, b)))
+            tests.append((a, b, *by_chance(shared_groups(clean, a, b), a, b)))
     for a, b, seen, chance in tests:
         chance = min(1, chance * len(tests))  # more comparisons give chance more tries
         verdict = f"{b if seen > 0 else a} works better here, for now" if chance < MAX_BY_CHANCE else "we can't tell"
@@ -166,6 +181,12 @@ def self_test():
     assert refuses(compare, rows(a=topics, b=[float("nan")] * 8))
     assert refuses(compare, rows(a=topics) + rows(a=topics))
     assert refuses(compare, rows(a=topics))
+    assert refuses(compare, rows(a=topics) + [{"id": "x", "group": "1", "value": "", "score": 3}])
+    assert refuses(compare, rows(a=topics, b=["41,5"] * 8))
+    pairs = [{"id": str(i), "group": str(i // 2)} for i in range(18)]
+    assert lost_pairs(pairs, assign(pairs, list("abc"), 1), "abc"), "pairs can't hold three values"
+    triples = [{"id": str(i), "group": str(i // 3)} for i in range(18)]
+    assert not lost_pairs(triples, assign(triples, list("abc"), 1), "abc")
     assert refuses(assign, pieces + pieces[:1], ["a", "b"], 1)
     assert refuses(assign, pieces, ["a", "a"], 1)
     print("self-test: passed")
@@ -189,9 +210,18 @@ def main():
             print("\n".join(compare(rows)))
         else:
             values = [v.strip() for v in args.values.split(",")]
+            drawn = assign(rows, values, args.seed)
+            for a, b in lost_pairs(rows, drawn, values):
+                print(
+                    f"ab.py: this can't compare {a} with {b}. Both need {MIN_PIECES} pieces in groups that they share, "
+                    "so add pieces or make the groups bigger",
+                    file=sys.stderr,
+                )
             writer = csv.writer(sys.stdout, lineterminator="\n")
             writer.writerow(["id", "value"])
-            writer.writerows(sorted(assign(rows, values, args.seed).items()))
+            writer.writerows(sorted(drawn.items()))
+    except OSError as problem:
+        sys.exit(f"ab.py: can't read {args.file}: {problem.strerror}")
     except KeyError as missing:
         sys.exit(f"ab.py: the file needs a column called {missing}")
     except ValueError as problem:

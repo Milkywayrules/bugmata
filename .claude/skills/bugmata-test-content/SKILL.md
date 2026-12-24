@@ -9,7 +9,7 @@ With few pieces and a small audience, most differences happen by chance. A good 
 2. **Pick the kind of test** from the table below.
 3. **Choose one number that decides,** before anything goes out. For a video that is usually the share of people who finish it. Openings are judged by who is still there after three seconds. Shares and saves are a second look, and likes are not a goal.
 4. **Give every piece its labels.** The tested label has two or three values. Other things that may matter, such as topic, opening and time slot, get labels too, but they don't decide this test.
-5. **Draw lots.** Group similar pieces, then let the script choose who gets which value: `python3 .claude/skills/bugmata-test-content/scripts/ab.py assign <pieces.csv> --values a,b --seed 1`. Never give a style to the pieces where it "fits best", because then the topic wins and not the style.
+5. **Draw lots.** Group similar pieces, at least as many in a group as there are values, then let the script choose who gets which value: `python3 .claude/skills/bugmata-test-content/scripts/ab.py assign <pieces.csv> --values a,b --seed 1`. Never give a style to the pieces where it "fits best", because then the topic wins and not the style. The script warns when a draw can never answer the question.
 6. **Write the plan** with the [template](references/templates.md), including the date on which we look. Looking earlier is fine for broken posts and not for picking a winner.
 7. **Read the result** with `ab.py compare <results.csv>`, when each piece has one score. Compare inside one platform and one language only. It compares similar pieces with each other, so keep the groups in the file. For yes or no per visitor, such as a click on a page, use a test for shares.
 8. **Write down what we learned,** also when nothing won, and then change the next batch.
@@ -21,7 +21,7 @@ With few pieces and a small audience, most differences happen by chance. A good 
 | The platform can show versions of the same piece to different people | Same piece, two versions, on that platform | Good |
 | It can't, and we have many pieces | Different pieces, one label each, by lot | Weak. Finds big differences only |
 | Text on our own page, with enough visitors | Same page, two versions. The script here doesn't read this one | Good |
-| Fewer than five pieces for each of two values, or six for each of three | No test yet. Collect more, or ask three people from the audience to read it out loud | An opinion, and we call it that |
+| Fewer than five pieces for each of two values, or six for each of three, in groups that hold all the values | No test yet. Collect more, or ask three people from the audience to read it out loud | An opinion, and we call it that |
 
 Look up what the platform offers before you plan, because it changes every few months. Why we do it this way, and how much a small test can show, is in [references/evidence.md](references/evidence.md).
 
