@@ -43,7 +43,21 @@ The extension should record typing as one step with the text hidden. In three re
 | Link memo search shows memos that don't match (`m-link`) | Typed in the memo editor, then in the search field | Only the typing in the search field |
 | Suggestions stay open in an empty filter (`v-auto`) | Typed a filter, selected all, and deleted it | Only the typing. The deleting triggers the bug |
 
-The AI still wrote a correct test for all three. That is luck we should not count on. All three happened in rich text editors. A likely cause, which we have not tested, is that these editors handle some keys themselves, so the browser never reports the change to the extension. The prototype had the same kind of gap before we fixed it.
+The AI still wrote a correct test for all three. That is luck we should not count on. All three happened in rich text editors. The cause: these editors handle some keys themselves, so the browser never reports the change to the extension. This was [fixed later](#the-gaps-after-the-fix). The prototype had the same kind of gap before we fixed it.
+
+### The gaps after the fix
+
+The extension was changed the same day, in its handling of rich text editors and in [its rules for keys](../../decisions/2026-12-24-keys-and-chosen-options.md). We then recorded ten of the 20 bugs again in the real apps, with the extension at commit `5955a90`, and compared the steps:
+
+- **Payee gets cleared:** one step now says that keys were pressed in the payee field, without their names or number.
+- **Both memo bugs:** the typing in the memo editor is there.
+- **Task title goes back to the old one (`v-race`):** the End key, which was also missing before, has its name.
+- **Suggestions stay open in an empty filter:** the steps still did not say that the field ended up empty, and that is what triggers the bug. After one more change we recorded it again, at commit `25424b9`. The typing step now says that the field was left empty. Four other bugs, where the text stays in the field, did not get this mark.
+- **The other five** have the same steps as before, and nothing we looked for is missing.
+
+Selecting all still leaves no step. The report then shows only that the field was left empty, not how.
+
+This only compares steps. No AI wrote tests from these new recordings, so the result stays 19 of 20.
 
 ### What the real extension could do without
 
@@ -131,7 +145,7 @@ These points hold for both rounds, unless they name one:
 - **We did not show that strict masking costs nothing.** In both rounds the screenshot could still show typed values. A tester who blurs them removes that help. In at least six recordings of round 1 the AI could read a typed value somewhere, for example `-35` in the screenshot of the search bug. In others it had to do without.
 - **We wrote the titles too.** Some are vague and some nearly explain the bug. The result for titles depends on that mix.
 - **The written reports were ideal.** We wrote them knowing the bug. Reports from busy testers are often worse, so the real gap may be larger. We did not measure it.
-- **The prototype was improved on these same bugs.** Three gaps turned up while recording and were fixed before the attempts began: typing in rich text editors, Backspace and Delete, and events lost when the page changes. The real extension still has [gaps of the first two kinds](#three-recordings-lost-typing-or-deleting). A new set of bugs could reveal more.
+- **The prototype was improved on these same bugs.** Three gaps turned up while recording and were fixed before the attempts began: typing in rich text editors, Backspace and Delete, and events lost when the page changes. The real extension had [gaps of the first two kinds](#three-recordings-lost-typing-or-deleting) in round 2, and [the ones we found are fixed](#the-gaps-after-the-fix). A new set of bugs could reveal more.
 - **Easy bugs are over-represented.** We kept only bugs that show in the interface and happen every time under known conditions. We built and dropped four other candidates before any attempt, at least three of them because the symptom could not be reached or seen. Random or data-heavy bugs are still untested.
 - **One model, one attempt per case.** Another model or another run could move a result. Our [earlier plan](../stack-security-hosting/ai-reproduction-experiment.md#next-test) asked for three runs per case and a separate test of the screenshot. We chose 20 different bugs with one run each instead.
 - **Sessions were scripted.** Real testers wander, and long recordings with detours are untested.
@@ -143,6 +157,6 @@ These points hold for both rounds, unless they name one:
 1. Keep reproduction tests as the core of release 1, as the decision says. The real extension passes the rule.
 2. Do not say that recordings beat a good bug report. Say that QA gets a report an AI can work from by typing one line.
 3. Show the wrong-bug risk in the product: a test counts only after it fails before the fix and passes after it, and the confirm screen puts it beside the original capture so that QA can see whether it is the same bug.
-4. Fix the recording of typing and deleting in rich text editors, and test it with the editors that our users' apps use. Say in the report when keys were left out on purpose, without their names or number. Leave page text out of the capture.
+4. Leave page text out of the capture. The gaps in typing and keys that we found [are fixed](#the-gaps-after-the-fix), except that selecting all still leaves no step.
 5. Run tests one at a time, or allow a repeat, before calling one flaky. In round 1, one of the 48 tests graded in parallel failed there and then passed all 20 runs alone.
 6. Repeat with 10 to 20 bugs from a private app, with reports written by real testers. That would answer the two largest open points above.
