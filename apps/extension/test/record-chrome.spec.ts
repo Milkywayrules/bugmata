@@ -643,7 +643,12 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
   await shop.locator("h1").click();
   await keys("PageDown", "q", "Control+Enter");
   await shop.getByLabel("Email").focus();
-  await keys("a", "ArrowLeft", "b", "Backspace", "Escape", "Tab");
+  await keys("a", "ArrowLeft", "ArrowDown", "b", "Backspace", "Escape", "Tab");
+  // With suggestions, the arrows could tell which one was picked.
+  await shop.locator("#digits").evaluate((field) => (field.ariaAutoComplete = "list"));
+  await shop.locator("#digits").focus();
+  await keys("5", "ArrowLeft", "End", "Escape");
+  await shop.getByLabel("Password").focus();
   // This is the password now, where nothing may say how long it is.
   await keys("h", "u", "ArrowLeft", "Escape", "Shift+Tab");
   await shop.getByLabel("Password").evaluate((field) => field.setAttribute("type", "text"));
@@ -686,9 +691,13 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "key PageDown",
     "key",
     "key",
-    "type Email 3",
+    "type Email 1",
+    "key Email ArrowLeft",
+    "type Email 2",
     "key Email Escape",
     "key Email Tab",
+    "type Digits 1",
+    "key Digits Escape",
     "type Password",
     "type Code",
     "type Card number",
@@ -707,6 +716,50 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "type Year",
     "click Refund 1",
   ]);
+});
+
+test("records typing in an editor that handles the keys itself", async ({ shop }) => {
+  await record(shop);
+  const notes = shop.getByLabel("Notes");
+  const agree = shop.getByLabel("I agree");
+  await notes.click();
+  await shop.keyboard.type("Rina Putri");
+  await agree.check();
+  await notes.press("Backspace");
+  await agree.uncheck();
+  // Copying changes nothing.
+  for (const key of ["ControlOrMeta+a", "ControlOrMeta+c", "ArrowUp", "End", "ControlOrMeta+v"]) {
+    await notes.press(key);
+  }
+  await agree.check();
+  // Here the page only refuses the letters.
+  await shop.getByLabel("Digits").focus();
+  await shop.keyboard.type("ab");
+  await agree.uncheck();
+  await shop.keyboard.press("Tab");
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, logs, all } = await arrived(check);
+  expect(
+    steps
+      .filter(({ action }) => action === "type" || action === "check")
+      .map(({ action, name, keystrokes }) => [action, name, keystrokes].filter(Boolean).join(" ")),
+  ).toEqual([
+    "type Notes 10",
+    "check I agree",
+    "type Notes 1",
+    "check I agree",
+    "type Notes 1",
+    "check I agree",
+    "check I agree",
+  ]);
+  expect(steps.filter(({ name, key }) => name === "Notes" && key).map(({ key }) => key)).toEqual([
+    "ArrowUp",
+    "End",
+  ]);
+  expect(logs).toMatchObject([{ text: "draft: [masked]" }]);
+  expect(all).not.toContain("Rina");
 });
 
 const many = (count: number, make: (at: number) => string) =>

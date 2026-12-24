@@ -75,6 +75,9 @@
     </tr>
   </table>
   <label>Card number <input id="card" /></label>
+  <!-- Handles each key itself, as rich text editors do, so there is no `input` event. -->
+  <div id="notes" role="textbox" aria-label="Notes" contenteditable></div>
+  <label>Digits <input id="digits" /></label>
   <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
@@ -130,6 +133,29 @@
       setTimeout(() => {
         throw new TypeError("cart.total is not a function");
       });
+    });
+    const notes = document.querySelector("#notes");
+    const setNotes = (text) => {
+      notes.textContent = text;
+      getSelection().selectAllChildren(notes);
+      getSelection().collapseToEnd();
+    };
+    notes.addEventListener("keydown", (event) => {
+      if (event.key !== "Backspace") return;
+      event.preventDefault();
+      setNotes(notes.textContent.slice(0, -1));
+      console.error(`draft: ${notes.textContent}`);
+    });
+    notes.addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+      if (event.data) setNotes(notes.textContent + event.data);
+    });
+    notes.addEventListener("paste", (event) => {
+      event.preventDefault();
+      setNotes(notes.textContent + event.clipboardData.getData("text/plain"));
+    });
+    document.querySelector("#digits").addEventListener("keydown", (event) => {
+      if (/^[a-z]$/.test(event.key)) event.preventDefault();
     });
   </script>
 </html>

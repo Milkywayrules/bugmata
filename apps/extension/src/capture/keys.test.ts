@@ -1,9 +1,16 @@
 import { STEP_KEYS } from "@usetarsee/contract";
 import { expect, test } from "bun:test";
-import { leavesValue, nameOfKey } from "./keys.ts";
+import { isEditShortcut, isTextKey, leavesValue, mayEdit, nameOfKey } from "./keys.ts";
 
-const press = (key: string, held: Partial<KeyboardEvent> = {}) =>
-  nameOfKey({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...held });
+const event = (key: string, held: Partial<KeyboardEvent> = {}) => ({
+  key,
+  ctrlKey: false,
+  altKey: false,
+  metaKey: false,
+  shiftKey: false,
+  ...held,
+});
+const press = (key: string, held?: Partial<KeyboardEvent>) => nameOfKey(event(key, held));
 
 test("names exactly the keys that a report may name", () => {
   for (const key of STEP_KEYS) {
@@ -40,4 +47,16 @@ test("knows the keys that neither type nor choose", () => {
     "Escape",
     "F1",
   ]);
+});
+
+test("knows the keys that change a text", () => {
+  const keys = ["a", "あ", "😀", " ", "Backspace", "Delete", "Enter", "ArrowUp", "Shift", "F1"];
+  expect(keys.filter((key) => isTextKey(event(key)))).toEqual(keys.slice(0, 6));
+  for (const held of [{ ctrlKey: true }, { metaKey: true }]) {
+    expect(keys.filter((key) => isTextKey(event(key, held)))).toEqual([]);
+    const shortcuts = ["a", "c", "s", "v", "x", "Z", "Backspace", "Tab"];
+    const chosen = (is: typeof mayEdit) => shortcuts.filter((key) => is(event(key, held)));
+    expect(chosen(mayEdit)).toEqual(["s", "v", "x", "Z", "Backspace"]);
+    expect(chosen(isEditShortcut)).toEqual(["v", "x", "Z"]);
+  }
 });

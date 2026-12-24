@@ -34,10 +34,17 @@ const NOT_TEXT = new Set([
   "submit",
 ]);
 
+/** Some code editors hold their text here and not in the page. Only Chrome has it. */
+const editContextOf = (element: Element) =>
+  (element as Element & { editContext?: { text: string } | null }).editContext;
+export const fieldValue = (element: Element): string =>
+  element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
+    ? element.value
+    : (editContextOf(element)?.text ?? element.textContent ?? "");
 export function isEditable(element: Element): element is HTMLElement {
   if (element instanceof HTMLTextAreaElement) return true;
   if (element instanceof HTMLInputElement) return !NOT_TEXT.has(element.type);
-  return element instanceof HTMLElement && element.isContentEditable;
+  return element instanceof HTMLElement && (element.isContentEditable || !!editContextOf(element));
 }
 
 export const isUsable = (element: Element) => element.matches(USABLE);
@@ -123,6 +130,18 @@ export function isSecretName(name: string, type = "text"): boolean {
 const CHOICES =
   "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
+/** A text field with suggestions or a calendar, where arrows can move the choice and not the cursor. */
+const HAS_POPUP =
+  "[aria-autocomplete=list],[aria-autocomplete=both],[aria-activedescendant],[aria-expanded],[aria-controls],[aria-owns],[aria-haspopup]";
+/**
+ * Whether this key can only move the cursor in a text field. In a field of one line, up and down
+ * have no line to go to, so there they pick a suggestion or change a number, also without a role.
+ */
+export const movesCursor = (element: Element, key: string) =>
+  !hidesChoice(element) &&
+  !element.matches(HAS_POPUP) &&
+  (/^(?:Arrow(?:Left|Right)|Home|End)$/.test(key) ||
+    (/^(?:Arrow|Page)(?:Up|Down)$/.test(key) && !(element instanceof HTMLInputElement)));
 
 /**
  * Whether the place of the mouse says what someone chose. Many sliders and clocks are a
