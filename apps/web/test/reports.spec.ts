@@ -541,6 +541,8 @@ test("a changed test counts as another try, but a space around it does not", asy
   await expect(alert).toContainText("A fix from you had already arrived");
   await page.getByLabel("Runs after the fix").fill("3");
   await page.getByLabel("Where is the test?").fill("e2e/orders.spec.ts ");
+  // Now the server answers, and refuses a second handover.
+  await page.unroute("**/actions");
   await send.click();
   await expect(page.locator("#report-status")).toBeFocused();
 });
