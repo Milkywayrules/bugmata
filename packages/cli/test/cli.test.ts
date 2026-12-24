@@ -332,6 +332,12 @@ test("names a pressed key and a revealed option", () => {
   );
 });
 
+test("says that a field was left empty", () => {
+  const step = { t_ms: 0, action: "type", name: "Filter", value: "[masked]" } as const;
+  expect(stepLine({ ...step, left_empty: true })).toEndWith('"Filter" [masked] (field left empty)');
+  expect(stepLine(step)).toEndWith('"Filter" [masked]');
+});
+
 test("says whether a box was checked, and that a request with a status still failed", () => {
   expect(stepLine({ t_ms: 0, action: "check", name: "Gift", checked: false })).toEndWith(
     '"Gift" now unchecked',
