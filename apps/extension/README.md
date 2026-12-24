@@ -47,7 +47,7 @@ The shortcuts are Alt+Shift+U for the popup, Alt+Shift+K to record or stop, and 
 | work on it in Chrome or Firefox | `bun run dev` or `bun run dev:firefox` |
 | build both into `.output/` | `bun run build` |
 | make the zip files for the stores | `STORE_FIREFOX_ID=... bun run zip`. Never zip `.output/` by hand, because it has the ids for development |
-| test in Chromium and Firefox | `bun run build:test && bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
+| test in Chromium and Firefox | `bun run build:test && bun run test:browser`, after `bun scripts/dev-services.ts` in the root. The second command alone tests the last build |
 
 Set `VITE_PRACTICE_URL` in a build to link to a practice shop, from [apps/practice](../practice/README.md), in the settings.
 

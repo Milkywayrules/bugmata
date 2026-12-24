@@ -1,5 +1,7 @@
+import { execFileSync } from "node:child_process";
 import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { chromium } from "@playwright/test";
 import { Builder, By, logging, type WebDriver } from "selenium-webdriver";
 import * as chrome from "selenium-webdriver/chrome.js";
 import * as firefox from "selenium-webdriver/firefox.js";
@@ -24,35 +26,33 @@ function find(names: string[]): string | undefined {
   return undefined;
 }
 
-function programs(browser: BrowserName) {
-  return browser === "chrome"
-    ? {
-        app:
-          process.env.CHROME_BIN ??
-          find([
-            "/opt/pw-browsers/chromium",
-            "google-chrome-for-testing",
-            "chromium",
-            "google-chrome",
-          ]),
-        driver: process.env.CHROMEDRIVER_BIN ?? find(["chromedriver"]),
-      }
-    : {
-        app: process.env.FIREFOX_BIN ?? find(["firefox"]),
-        driver: process.env.GECKODRIVER_BIN ?? find(["geckodriver"]),
-      };
+const major = (program?: string) =>
+  program && / (\d+)\./.exec(execFileSync(program, ["--version"], { encoding: "utf8" }))?.[1];
+
+/** Branded Chrome loads no extension from a folder, so this is the browser that Playwright downloads. */
+function chromePrograms() {
+  const app = process.env.CHROME_BIN ?? find([chromium.executablePath()]);
+  const driver = process.env.CHROMEDRIVER_BIN ?? find(["chromedriver"]);
+  // A driver works only with its own version. Without one, Selenium downloads it.
+  return { app, driver: app && major(driver) === major(app) ? driver : undefined };
 }
+
+const firefoxPrograms = () => ({
+  app: process.env.FIREFOX_BIN ?? find(["firefox"]),
+  driver: process.env.GECKODRIVER_BIN ?? find(["geckodriver"]),
+});
 
 /** Why this browser cannot run here, or undefined when it can. */
 export function missing(browser: BrowserName): string | undefined {
-  const { app, driver } = programs(browser);
-  if (app && driver) return undefined;
+  if (browser === "chrome" && chromePrograms().app) return undefined;
+  const { app, driver } = firefoxPrograms();
+  if (browser === "firefox" && app && driver) return undefined;
   return `${browser} or its driver is not installed. See apps/practice/README.md`;
 }
 
 export async function open(browser: BrowserName, extension?: Extension): Promise<WebDriver> {
-  const { app, driver } = programs(browser);
-  if (!app || !driver) throw new Error(missing(browser));
+  const problem = missing(browser);
+  if (problem) throw new Error(problem);
   if (extension && !existsSync(extension.path)) {
     throw new Error(`${extension.path} is missing. Run in the root: bun run build:test`);
   }
@@ -60,8 +60,9 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
   process.env.TZ = "Asia/Jakarta";
 
   if (browser === "chrome") {
+    const { app, driver } = chromePrograms();
     const options = new chrome.Options();
-    options.setChromeBinaryPath(app);
+    options.setChromeBinaryPath(app!);
     options.addArguments("--headless=new", "--window-size=1280,900");
     if (process.getuid?.() === 0) options.addArguments("--no-sandbox");
     if (extension) {
@@ -75,6 +76,8 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
     const logs = new logging.Preferences();
     logs.setLevel(logging.Type.BROWSER, logging.Level.ALL);
     options.setLoggingPrefs(logs);
+    // Otherwise it takes the one on the PATH, whatever its version is.
+    if (!driver) process.env.SE_SKIP_DRIVER_IN_PATH = "true";
     return new Builder()
       .forBrowser("chrome")
       .setChromeOptions(options)
@@ -82,10 +85,11 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
       .build();
   }
 
+  const { app, driver } = firefoxPrograms();
   const options = new firefox.Options();
-  options.setBinary(app);
+  options.setBinary(app!);
   options.addArguments("-headless", "--width=1280", "--height=900");
-  const service = new firefox.ServiceBuilder(driver);
+  const service = new firefox.ServiceBuilder(driver!);
   // Without this, WebDriver may not touch the pages of an extension.
   if (extension) service.addArguments("--allow-system-access");
   const session = await new Builder()
