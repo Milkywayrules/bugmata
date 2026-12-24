@@ -1,6 +1,6 @@
 import { connectionAnswerSchema } from "@usetarsee/contract";
 import { answerConnection } from "@usetarsee/contract/client";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
@@ -18,7 +18,7 @@ const PROGRAMS = {
   },
   cli: {
     title: "Connect the command line tool?",
-    may: "It will read the reports of this project with their recordings and screenshots, take them and hand over fixes. AI coding tools can use it too.",
+    may: "It will read the reports of this project with their recordings and screenshots, take them, assign them and hand over fixes. It also sees your name and email address. AI coding tools can use it too.",
     warning: "Never send anyone the address of the page that opens next. It would let them in.",
   },
 };
@@ -54,7 +54,17 @@ export const Route = createFileRoute("/connect")({
 
 function Connect() {
   const asked = Route.useSearch();
-  const { me } = Route.useRouteContext();
+  const { me: before } = Route.useRouteContext();
+  // Asks again when the person comes back to this tab. They may have lost a project, or
+  // somebody else may have signed in, who must not be the one who answers.
+  const now = useQuery(meQuery).data;
+  const isSame = now?.person.id === before.person.id;
+  const me = now && isSame ? now : before;
+  const isSomebodyElse = Boolean(now) && !isSame;
+  useEffect(() => {
+    if (isSomebodyElse) location.reload();
+  }, [isSomebodyElse]);
+  const client = useQueryClient();
   const router = useRouter();
   const picker = useRef<HTMLSelectElement>(null);
   const projects = me.workspaces.flatMap((workspace) => workspace.projects);
@@ -74,6 +84,7 @@ function Connect() {
       // The server made this address and knows the program behind it, so it stays as it is.
       location.assign(redirect_to);
     },
+    onError: () => client.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
   const leave = useMutation({
     mutationFn: signOut,
