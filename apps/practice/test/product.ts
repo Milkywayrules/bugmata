@@ -24,9 +24,7 @@ const cli = join(root, "packages/cli/dist/cli.js");
 
 /** What a QA person gets by signing in. */
 export type Person = {
-  projectId: string;
-  /** May only create reports, like the extension. */
-  sender: api.ClientSettings;
+  server: string;
   /** Reads through the CLI. `everything` is the raw text of all its answers about this report. */
   read(id: string): Promise<FullReport & { everything: string }>;
   /** Accepts and hands over through the CLI, as an AI working for this person. */
@@ -98,9 +96,11 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
   };
   const me = await api.getMe({ client: asPerson });
   const projectId = me.workspaces[0]!.projects[0]!.id;
-  const tokenFor = async (scopes: api.CreateTokenBody["scopes"]) =>
-    (await api.createToken(projectId, { name: "Loop test", scopes }, { client: asPerson })).secret;
-  const agent = await tokenFor(["reports:read", "reports:work"]);
+  const { secret: agent } = await api.createToken(
+    projectId,
+    { name: "Loop test", scopes: ["reports:read", "reports:work"] },
+    { client: asPerson },
+  );
 
   const run = async (...args: string[]) => {
     const { stdout } = await promisify(execFile)(process.execPath, [cli, ...args], {
@@ -126,8 +126,7 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
     );
 
   return {
-    projectId,
-    sender: { server, token: await tokenFor(["reports:create"]) },
+    server,
     async read(reportId) {
       const answers = [await run("report", "show", reportId, "--json")];
       const list = async <T>(name: string): Promise<T[]> => {

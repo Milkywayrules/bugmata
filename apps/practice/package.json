@@ -13,6 +13,7 @@
     "test:loop": "node --test test/loop.test.ts"
   },
   "devDependencies": {
+    "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/selenium-webdriver": "4.35.7",
     "@usetarsee/contract": "workspace:*",

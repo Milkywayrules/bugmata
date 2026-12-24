@@ -174,7 +174,11 @@ test("a page that failed loads again, and an ended session asks for a code", asy
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Total is wrong");
 
   await page.context().clearCookies();
-  await page.getByRole("button", { name: "Fix it myself" }).click();
+  // A request that was still open can end the session first, and then the button is gone.
+  await page
+    .getByRole("button", { name: "Fix it myself" })
+    .click({ timeout: 5000 })
+    .catch(() => {});
   await expect(page).toHaveURL(/\/sign-in\?next=/);
 });
 
