@@ -191,6 +191,16 @@ export const extensionWelcomeText = {
     practice: "No bug at hand? Try our practice page, which has bugs on purpose.",
     action: "Open the practice page",
   },
+  shortcuts: {
+    title: "Keyboard shortcuts",
+    open: "Open usetarsee",
+    record: "Start or stop recording",
+    screenshot: "Take a screenshot",
+    none: "Not set",
+    /** Another extension can hold the same keys, and then Chrome gives us none. */
+    missing: "Your browser did not give us every shortcut. You can choose your own keys.",
+    change: "Change shortcuts",
+  },
 };
 
 /** `keys` are pressed together. `after` is pressed after them. */
@@ -221,7 +231,7 @@ export const shortcuts: {
     title: "Extension",
     items: [
       { label: "Open usetarsee", keys: ["Alt", "Shift", "U"] },
-      { label: "Record", keys: ["Alt", "Shift", "R"] },
+      { label: "Record", keys: ["Alt", "Shift", "K"] },
       { label: "Screenshot", keys: ["Alt", "Shift", "S"] },
     ],
   },
