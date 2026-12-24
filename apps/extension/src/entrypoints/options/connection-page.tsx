@@ -16,6 +16,7 @@ import {
 } from "../../lib/connection.ts";
 import { AllowedSites } from "./allowed-sites.tsx";
 import { NextSteps } from "./next-steps.tsx";
+import { Shortcuts } from "./shortcuts.tsx";
 
 export function ConnectionPage() {
   const [connection, setConnection] = useState<Connection | null>();
@@ -57,6 +58,7 @@ export function ConnectionPage() {
         <>
           <Connected connection={connection} onDone={(text) => change(null, text)} />
           <NextSteps />
+          <Shortcuts />
         </>
       )}
       <AllowedSites />
