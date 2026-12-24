@@ -503,7 +503,8 @@ test("records a video of the tab, and sends it without its sound", async ({ cont
     .poll(() => player.evaluate((one: HTMLVideoElement) => one.duration))
     .toBeGreaterThan(2);
   expect(await lightAt(player, 0.5)).toBeGreaterThan(200);
-  expect(await lightAt(player, -0.3)).toBeLessThan(20);
+  // A busy browser can say that it is there while it still draws the picture before.
+  await expect.poll(() => lightAt(player, -0.3)).toBeLessThan(20);
   await expect(check.getByText("This looks like your whole screen")).toHaveCount(0);
   await check.getByRole("button", { name: "Remove only the sound" }).click();
   await fillIn(check);
