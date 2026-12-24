@@ -15,6 +15,7 @@ import {
   isEditable,
   isSecretField,
   isUsable,
+  optionText,
   placeTells,
   rememberPasswords,
   usedElement,
@@ -28,10 +29,17 @@ const DRAG_PIXELS = 10;
 const SCROLL_PAUSE = 1000;
 /** A scroll that comes later than this after a person did something is the page's own. */
 const BY_HAND = 1000;
+/** The report takes no longer option. */
+const MOST_CHOSEN = 200;
 
 const none = (): Hidden => ({ headers: 0, inputs: 0, urls: 0, secrets: 0 });
 /** Times are absolute until we know when the recording started. */
-type Draft = { kind: Entry["kind"]; data: Record<string, unknown>; hidden: Hidden };
+type Draft = {
+  kind: Entry["kind"];
+  data: Record<string, unknown>;
+  hidden: Hidden;
+  chosen?: string | undefined;
+};
 type StepDraft = Partial<Step> & { action: Step["action"]; t_ms: number };
 
 const place = (event: MouseEvent): [number, number] => [
@@ -92,7 +100,7 @@ export function watchTab(onEnd: () => void): void {
     else timer ??= setTimeout(send, SEND_EVERY);
   }
 
-  function finishEntry([key, { kind, data, hidden }]: [string, Draft]): Entry {
+  function finishEntry([key, { kind, data, hidden, chosen }]: [string, Draft]): Entry {
     const from = session!.startedAt;
     const time = (at: unknown) => Math.max(0, Math.round(Number(at) - from));
     const copy = { ...data };
@@ -114,7 +122,7 @@ export function watchTab(onEnd: () => void): void {
         }),
       );
     }
-    return { key, kind, data: copy, hidden: all } as unknown as Entry;
+    return { key, kind, data: copy, hidden: all, ...(chosen && { chosen }) } as unknown as Entry;
   }
 
   function send(): void {
@@ -145,7 +153,13 @@ export function watchTab(onEnd: () => void): void {
   // ---- Steps ---------------------------------------------------------------
 
   let last:
-    | { element: Element | undefined; key: string; step: StepDraft; hidden: Hidden }
+    | {
+        element: Element | undefined;
+        key: string;
+        step: StepDraft;
+        hidden: Hidden;
+        chosen: string | undefined;
+      }
     | undefined;
 
   const calendars = new WeakSet<Element>();
@@ -176,16 +190,22 @@ export function watchTab(onEnd: () => void): void {
     return { ...others, name: cutText(visibleText(cleaned.text), TEXT_LIMIT).text };
   }
 
-  function step(element: Element | undefined, fields: StepDraft, hidden = none()): void {
+  function step(
+    element: Element | undefined,
+    fields: StepDraft,
+    hidden = none(),
+    chosen?: string,
+  ): void {
     const data = { ...named(element, hidden), ...fields };
-    last = { element, key: newKey(), step: data, hidden };
-    put(last.key, { kind: "step", data, hidden }, true);
+    last = { element, key: newKey(), step: data, hidden, chosen };
+    put(last.key, { kind: "step", data, hidden, chosen }, true);
   }
 
   function update(fields: Partial<Step>, now = false): void {
     if (!last) return;
     Object.assign(last.step, fields);
-    put(last.key, { kind: "step", data: last.step, hidden: last.hidden }, now);
+    const { key, step: data, hidden, chosen } = last;
+    put(key, { kind: "step", data, hidden, chosen }, now);
   }
 
   let byHand = 0;
@@ -219,7 +239,9 @@ export function watchTab(onEnd: () => void): void {
     const calendar = isOption ? undefined : calendarAt(element);
     if (isOption || calendar) {
       chosenAt = String(place(event));
-      return onChoice(calendar ? (fieldBehind(calendar) ?? calendar) : dropdownOf(element));
+      return calendar
+        ? onChoice(fieldBehind(calendar) ?? calendar)
+        : onChoice(dropdownOf(element), element);
     }
     const tells = placeTells(element);
     if (tells) chosenAt = String(place(event));
@@ -234,13 +256,33 @@ export function watchTab(onEnd: () => void): void {
     });
   }
 
+  /** What QA can reveal later, after the filter for secrets. Undefined when nothing is left. */
+  function choiceOf(options: Iterable<Element>): string | undefined {
+    const cleaned = visibleText(cleanText(optionText(options), typed).text).trim();
+    const { text } = cutText(cleaned, MOST_CHOSEN);
+    // A comma can be an option, but between two masks it says nothing.
+    const left = text.replaceAll(MASKED, "").trim();
+    return left && (left === text || /[^\s\p{P}]/u.test(left)) ? text : undefined;
+  }
+
   /** The report says that someone chose, and on which dropdown, but not what. */
-  function onChoice(dropdown: Element): void {
+  function onChoice(dropdown: Element, option?: Element): void {
     const now = Date.now();
+    const chosen = option && choiceOf([option]);
     // Some pages answer Enter with a click on the option.
-    if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
+    if (
+      last?.element === dropdown &&
+      last.step.action === "select" &&
+      now - last.step.t_ms < 300 &&
+      last.chosen === chosen
+    )
       return;
-    step(dropdown, { action: "select", t_ms: now, value: MASKED }, { ...none(), inputs: 1 });
+    step(
+      dropdown,
+      { action: "select", t_ms: now, value: MASKED },
+      { ...none(), inputs: 1 },
+      chosen,
+    );
   }
 
   function onInput(event: Event): void {
@@ -278,7 +320,7 @@ export function watchTab(onEnd: () => void): void {
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
     const used = usedElement(event);
-    if (used?.matches("[role=option]")) return onChoice(dropdownOf(used));
+    if (used?.matches("[role=option]")) return onChoice(dropdownOf(used), used);
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
@@ -288,16 +330,21 @@ export function watchTab(onEnd: () => void): void {
             ? { action: "upload" }
             : undefined;
     if (!fields) return;
+    const chosen =
+      element instanceof HTMLSelectElement ? choiceOf(element.selectedOptions) : undefined;
     // A closed dropdown changes with every arrow press, and their number gives the choice away.
-    if (fields.value && last?.element === element && last?.step.action === "select")
+    if (fields.value && last?.element === element && last?.step.action === "select") {
+      last.chosen = chosen;
       return update({ until_ms: Date.now() });
+    }
     // The click that did it says the same, so this takes its place.
     if (last?.element === element && last?.step.action === "click") {
       if (fields.value) last.hidden.inputs += 1;
+      last.chosen = chosen;
       return update(fields, true);
     }
     const hidden = { ...none(), inputs: fields.value ? 1 : 0 };
-    step(element as Element, { t_ms: Date.now(), ...fields } as StepDraft, hidden);
+    step(element as Element, { t_ms: Date.now(), ...fields } as StepDraft, hidden, chosen);
   }
 
   /** In some calendars the whole month has the keyboard, and not the day. */
@@ -339,7 +386,7 @@ export function watchTab(onEnd: () => void): void {
     if (option && (event.key === "Enter" || (event.key === " " && !isTyped))) {
       enterAt = event.timeStamp;
       enterIn = element;
-      return onChoice(dropdownOf(option));
+      return onChoice(dropdownOf(option), option);
     }
     // A click follows, but only on the browser's own controls.
     if (event.key === " " && element.matches("button,input,summary") && !isTyped) return;

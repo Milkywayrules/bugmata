@@ -12,8 +12,9 @@ const SITES = ["https://*/*", "http://*/*"];
  * - activeTab: a screenshot of the tab in which QA presses our button.
  * - identity: the sign-in window.
  * - scripting: puts the recorder into the pages of an allowed site while QA records.
+ * - storage: only `storage.session`, which keeps chosen options in memory for the check page.
  */
-const PERMISSIONS = ["activeTab", "identity", "scripting"];
+const PERMISSIONS = ["activeTab", "identity", "scripting", "storage"];
 
 const forStores = () => process.env["STORE_BUILD"] === "1";
 
@@ -100,7 +101,11 @@ export default defineConfig({
       ].filter((key) => key in others);
       const rights = [permissions, optional_host_permissions, more];
       // Written out once more on purpose: whoever changes the rights has to come here.
-      const reviewed = [["activeTab", "identity", "scripting"], ["https://*/*", "http://*/*"], []];
+      const reviewed = [
+        ["activeTab", "identity", "scripting", "storage"],
+        ["https://*/*", "http://*/*"],
+        [],
+      ];
       if (JSON.stringify(rights) !== JSON.stringify(reviewed)) {
         throw new Error("The rights of the extension changed. Get a review and update this check.");
       }

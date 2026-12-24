@@ -98,22 +98,27 @@ test("asks for a site, records a bug there and sends it", async () => {
   await pressInPopup(driver, "Record");
   await allowSite(driver);
   await expectBadge("REC");
+  await driver.findElement(By.css("select")).sendKeys(Key.ARROW_DOWN);
   await makeTheBugHappen();
   await openPopup(driver);
   await stop();
   await find(driver, button("Submit"));
   const text = await driver.findElement(By.css("body")).getText();
-  for (const secret of SECRETS) expect(text).not.toContain(secret);
+  for (const secret of [...SECRETS, "Peru"]) expect(text).not.toContain(secret);
+  await driver.findElement(By.xpath(`//button[contains(., "Show option")]`)).click();
+  await find(driver, By.xpath(`//li[contains(., 'Chose "Peru"')]`));
 
   const { report, steps, requests, logs, all } = await submit();
   for (const secret of SECRETS) expect(all).not.toContain(secret);
   expect(steps.map(({ action, name }) => `${action} ${name}`)).toEqual([
+    "select Country",
     "type Email",
     "type Password",
     "check I agree",
     "click Open Priya Raman",
     "click Pay",
   ]);
+  expect(steps[0]).toMatchObject({ chosen: "Peru" });
   expect(requests).toMatchObject([{ method: "POST", status: 500 }]);
   expect(logs).toMatchObject([
     { kind: "error", text: "payment failed for [masked] with [masked]: 500" },

@@ -5,6 +5,7 @@ import { clock, describeRequest, describeStep, requestFailed } from "@usetarsee/
 import { CircleAlert, MousePointerClick, Network, Terminal } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { Entry } from "../../capture/messages.ts";
+import { type Choices, stepOf } from "../../capture/send.ts";
 import { timeOf } from "../../capture/store.ts";
 
 const KINDS = {
@@ -14,7 +15,11 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 
-function describe(entry: Entry, nameHidden: boolean): { text: string; failed: boolean } {
+function describe(
+  entry: Entry,
+  nameHidden: boolean,
+  chosen: string | undefined,
+): { text: string; failed: boolean } {
   if (entry.kind === "log") {
     return { text: entry.data.text, failed: ["error", "exception"].includes(entry.data.kind) };
   }
@@ -22,9 +27,7 @@ function describe(entry: Entry, nameHidden: boolean): { text: string; failed: bo
     const request = { ...entry.data, id: 1 };
     return { text: describeRequest(request), failed: requestFailed(request) };
   }
-  const { name, ...others } = entry.data;
-  const step = nameHidden && name ? { ...others, name_removed: true as const } : entry.data;
-  return { text: describeStep(step), failed: false };
+  return { text: describeStep(stepOf(entry.data, nameHidden, chosen)), failed: false };
 }
 
 const headers = (list: Record<string, string> | undefined) =>
@@ -49,11 +52,14 @@ export function RecordedList({
   entries,
   out,
   hiddenNames,
+  revealed,
   onToggle,
 }: {
   entries: Entry[];
   out: ReadonlySet<string>;
   hiddenNames: ReadonlySet<string>;
+  /** Only the options that QA revealed. */
+  revealed: Choices;
   onToggle: (key: string) => void;
 }) {
   const [shown, setShown] = useState<Kind | "all">("all");
@@ -101,6 +107,7 @@ export function RecordedList({
                   entry={entry}
                   isOut={out.has(entry.key)}
                   nameHidden={hiddenNames.has(entry.key)}
+                  chosen={revealed.get(entry.key)}
                   onToggle={onToggle}
                 />
               ),
@@ -116,15 +123,17 @@ const Row = memo(function Row({
   entry,
   isOut,
   nameHidden,
+  chosen,
   onToggle,
 }: {
   entry: Entry;
   isOut: boolean;
   nameHidden: boolean;
+  chosen: string | undefined;
   onToggle: (key: string) => void;
 }) {
   const { icon: Icon, one } = KINDS[entry.kind];
-  const { text, failed } = describe(entry, nameHidden);
+  const { text, failed } = describe(entry, nameHidden, chosen);
   const details = detailsOf(entry);
   const time = clock(timeOf(entry));
   return (

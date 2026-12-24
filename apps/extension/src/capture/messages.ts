@@ -10,7 +10,12 @@ export interface Hidden {
 
 /** One thing that happened. A later one with the same key replaces it, such as when a request ends. */
 export type Entry = { key: string; hidden: Hidden } & (
-  | { kind: "step"; data: Step }
+  | {
+      kind: "step";
+      data: Step;
+      /** The option chosen in a dropdown. The background puts it apart, so it is never stored with the step. */
+      chosen?: string;
+    }
   | { kind: "request"; data: Omit<NetworkRequest, "id"> }
   | { kind: "log"; data: LogEntry }
 );

@@ -307,6 +307,102 @@ test("leaves out what QA hides, removes and covers", async ({ shop }) => {
   expect(covered).toEqual(["24,23,25", "24,23,25", "255,255,255"]);
 });
 
+/** What the extension keeps of the recordings. */
+const stored = (check: Page) =>
+  check.evaluate(async () => {
+    const { storage } = (
+      globalThis as never as {
+        chrome: { storage: { session: { get: (all: null) => Promise<Record<string, string>> } } };
+      }
+    ).chrome;
+    const open = indexedDB.open("usetarsee-captures");
+    await new Promise((resolve) => open.addEventListener("success", resolve));
+    const drafts = open.result.transaction("drafts").objectStore("drafts").getAll();
+    await new Promise((resolve) => drafts.addEventListener("success", resolve));
+    open.result.close();
+    return {
+      disk: JSON.stringify(drafts.result),
+      memory: Object.values(await storage.session.get(null)),
+    };
+  });
+
+test("sends a chosen option only when QA shows it", async ({ shop }) => {
+  await shop.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<ul role="listbox" aria-label="Illness"><li role="option">Asthma</li></ul>
+       <ul role="listbox" aria-label="Separator"><li role="option" id="comma">,</li></ul>
+       <ul role="listbox" aria-label="Owner"><li role="option">rina@example.test</li></ul>`,
+    );
+  });
+  await record(shop);
+  await shop.getByLabel("Country").focus();
+  for (const key of ["ArrowDown", "ArrowUp", "ArrowDown"]) await shop.keyboard.press(key);
+  await shop.getByText("Asthma").click();
+  await shop.locator("#comma").click();
+  await shop.getByText("rina@example.test").click();
+  const check = await stop(shop);
+  // A secret is no option that anyone can show, and none of them is on the disk.
+  const before = await stored(check);
+  expect(before.memory.toSorted()).toEqual([",", "Asthma", "Peru"]);
+  expect(before.disk).not.toMatch(/Asthma|Peru|rina/);
+
+  const body = check.locator("body");
+  await expect(body).not.toContainText(/Asthma|Peru|rina/);
+  const names = check.locator("section", { hasText: "Names on what you clicked" });
+  const country = names.getByRole("listitem").filter({ hasText: /Country|Name hidden/ });
+  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  await country.getByRole("button", { name: 'Show option chosen in "Country"' }).click();
+  await expect(country).toContainText('Chose "Peru" in "Country"');
+  await expect(list).toContainText('Chose "Peru" in "Country"');
+  await expectAccessible(check);
+  // Without the name of the dropdown, the option goes too.
+  await country.getByRole("button", { name: 'Hide name "Country"' }).click();
+  await expect(body).not.toContainText("Peru");
+  await country.getByRole("button", { name: "Undo" }).click();
+  // Both choices of QA are still there after the page is opened again.
+  await check.reload();
+  await expect(list).toContainText('Chose "Peru" in "Country"');
+  await expect(names.getByRole("button", { name: "Show option" })).toHaveCount(2);
+
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  const [first, ...others] = steps.filter(({ action }) => action === "select");
+  expect(first).toMatchObject({ name: "Country", chosen: "Peru" });
+  expect(first).not.toHaveProperty("value");
+  expect(others.map(({ value, chosen }) => [value, chosen])).toEqual([
+    ["[masked]", undefined],
+    ["[masked]", undefined],
+    ["[masked]", undefined],
+  ]);
+  expect(all).not.toMatch(/Asthma|rina/);
+  expect((await stored(check)).memory).toEqual([]);
+});
+
+test("shows the options of a report that has to go out again", async ({ context, shop }) => {
+  await record(shop);
+  await shop.getByLabel("Country").focus();
+  await shop.keyboard.press("ArrowDown");
+  const check = await stop(shop);
+  await fillIn(check);
+  await check.getByRole("button", { name: "Show option" }).click();
+  await context.route("http://127.0.0.1:4690/**", (route) => route.abort());
+  await submit(check);
+  await expect(check.getByRole("alert")).toBeVisible();
+  await context.unroute("http://127.0.0.1:4690/**");
+  // A new recording deletes the options of the one before.
+  expect((await stored(check)).memory).toEqual(["Peru"]);
+  await record(shop);
+  expect((await stored(check)).memory).toEqual([]);
+  await check.reload();
+  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  await expect(list).toContainText('Chose "Peru" in "Country"');
+  await submit(check);
+  const { steps } = await arrived(check);
+  expect(steps.find(({ action }) => action === "select")).toMatchObject({ chosen: "Peru" });
+});
+
 test("pauses on a site that QA did not allow", async ({ shop }) => {
   await record(shop);
   await shop.getByRole("link", { name: "Help on another site" }).click();
@@ -407,7 +503,8 @@ test("records a video of the tab, and sends it without its sound", async ({ cont
     .poll(() => player.evaluate((one: HTMLVideoElement) => one.duration))
     .toBeGreaterThan(2);
   expect(await lightAt(player, 0.5)).toBeGreaterThan(200);
-  expect(await lightAt(player, -0.3)).toBeLessThan(20);
+  // A busy browser can say that it is there while it still draws the picture before.
+  await expect.poll(() => lightAt(player, -0.3)).toBeLessThan(20);
   await expect(check.getByText("This looks like your whole screen")).toHaveCount(0);
   await check.getByRole("button", { name: "Remove only the sound" }).click();
   await fillIn(check);

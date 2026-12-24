@@ -11,6 +11,7 @@ type Story = StoryObj<typeof meta>;
 
 function NamesToCheck() {
   const [hidden, setHidden] = useState<ReadonlySet<number>>(new Set<number>());
+  const [revealed, setRevealed] = useState(false);
   return (
     <NameCheck
       className="w-96"
@@ -20,10 +21,19 @@ function NamesToCheck() {
         if (!next.delete(at)) next.add(at);
         setHidden(next);
       }}
+      options={new Map([[3, revealed]])}
+      onReveal={() => setRevealed(!revealed)}
       steps={[
         { t_ms: 1200, action: "click", role: "button", name: "Deliver to Rina Putri" },
         { t_ms: 2600, action: "scroll", role: "region", name: "Orders of Sari" },
         { t_ms: 4100, action: "click", role: "button", name: "Apply" },
+        {
+          t_ms: 5300,
+          action: "select",
+          role: "combobox",
+          name: "Country",
+          ...(revealed ? { chosen: "Peru" } : { value: "[masked]" }),
+        },
       ]}
     />
   );

@@ -100,7 +100,7 @@ export const captureText = {
   required: "One line is enough, but it can't be empty.",
   names: "Names on what you clicked",
   namesHelp:
-    "We can't tell a person's name from a button label. Hide the ones that should stay private.",
+    "We can't tell a person's name from a button label. Hide the ones that should stay private. What was chosen in a dropdown is hidden until you show it.",
   check:
     "Passwords and tokens that we recognize are hidden already. We can miss some, so look before you submit.",
   notSentYet: "Nothing leaves your browser until you press Submit.",

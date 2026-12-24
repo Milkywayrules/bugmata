@@ -1,4 +1,5 @@
 import type { CaptureInput } from "@usetarsee/contract";
+import { forgetChoices } from "./choices.ts";
 import type { Entry, Intent, LiveState, VideoInfo } from "./messages.ts";
 import type { Mark } from "./picture.ts";
 
@@ -33,6 +34,8 @@ export interface Draft {
   words: { title: string; expected: string; actual: string };
   /** Keys of the steps whose name QA hid. */
   hiddenNames: string[];
+  /** Keys of the steps whose chosen option QA revealed. */
+  revealed: string[];
   titleHidden: boolean;
   /** What QA took out. It stays here until the end, so that they can put it back. */
   out: { entries: string[]; shots: string[]; video: boolean; sound: boolean };
@@ -188,13 +191,16 @@ export const turnIntoDraft = (draft: Draft) =>
   });
 
 /** Deletes a recording or a draft with all of its files. */
-export const forget = (id: string, live: boolean) =>
-  run(["drafts", "live", "entries", "shots", "video"], "readwrite", (tx) => {
+export async function forget(id: string, live: boolean): Promise<void> {
+  await run(["drafts", "live", "entries", "shots", "video"], "readwrite", (tx) => {
     if (live) tx.objectStore("live").delete("current");
     tx.objectStore("drafts").delete(id);
     for (const name of ["entries", "shots", "video"]) tx.objectStore(name).delete(under(`${id}/`));
     return undefined;
   });
+  // The recording is gone by now, so a failure here must not look like one there.
+  await forgetChoices(id).catch(console.error);
+}
 
 export const saveShot = (shot: Shot) => put("shots", `${shot.draftId}/${shot.key}`, shot);
 export const removeShot = (shot: Shot) => remove("shots", `${shot.draftId}/${shot.key}`);

@@ -19,10 +19,18 @@ import { ApiError } from "@usetarsee/contract/client";
 import { CircleCheck, Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "wxt/browser";
+import { readChoices } from "../../capture/choices.ts";
 import type { Entry } from "../../capture/messages.ts";
 import type { Mark } from "../../capture/picture.ts";
 import { Problem, sayProblem } from "../../capture/problem.ts";
-import { captureOf, send, type Sent } from "../../capture/send.ts";
+import {
+  captureOf,
+  type Choices,
+  send,
+  type Sent,
+  sentChoices,
+  stepOf,
+} from "../../capture/send.ts";
 import {
   type Draft,
   forget,
@@ -58,13 +66,22 @@ const onlyHere = () =>
 
 export function CheckPage() {
   const [draft, setDraft] = useState<Draft | null>();
+  const [choices, setChoices] = useState<Choices>(new Map());
   const [sent, setSent] = useState<Sent>();
   const [deleted, setDeleted] = useState(false);
   const [twice, setTwice] = useState(false);
   useEffect(() => {
     void onlyHere()
       .then((ours) => (ours ? readDraft(draftId) : Promise.reject(new Error("open twice"))))
-      .then((saved) => (saved ? prepareVideo(saved) : undefined))
+      .then(async (saved) => {
+        // Without them, QA can still send everything else.
+        setChoices(
+          saved?.sent
+            ? sentChoices(saved)
+            : await readChoices(draftId).catch(() => new Map<string, string>()),
+        );
+        return saved ? prepareVideo(saved) : undefined;
+      })
       .then(
         (ready) => setDraft(ready ?? null),
         (error: unknown) => {
@@ -100,7 +117,9 @@ export function CheckPage() {
       </main>
     );
   }
-  return <Check first={draft} onSent={setSent} onDeleted={() => setDeleted(true)} />;
+  return (
+    <Check first={draft} choices={choices} onSent={setSent} onDeleted={() => setDeleted(true)} />
+  );
 }
 
 function Message({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -142,10 +161,12 @@ const without = (list: string[], key: string) =>
 
 function Check({
   first,
+  choices,
   onSent,
   onDeleted,
 }: {
   first: Draft;
+  choices: Choices;
   onSent: (sent: Sent) => void;
   onDeleted: () => void;
 }) {
@@ -193,7 +214,7 @@ function Check({
     setShare(0);
     try {
       await saving.current;
-      onSent(await send(draft, setShare));
+      onSent(await send(draft, choices, setShare));
     } catch (error) {
       setShare(undefined);
       setDraft((await readDraft(draft.id)) ?? draft);
@@ -320,7 +341,13 @@ function Check({
         </section>
         {/* `inert` also stops the keyboard, so nothing here can change while it is sent. */}
         <div className="space-y-10 lg:order-1 inert:opacity-60" inert={fixed}>
-          <Evidence draft={draft} shots={shots} setShots={setShots} change={change} />
+          <Evidence
+            draft={draft}
+            choices={choices}
+            shots={shots}
+            setShots={setShots}
+            change={change}
+          />
         </div>
       </div>
       <AlertDialog open={asking && !busy} onOpenChange={setAsking}>
@@ -361,11 +388,13 @@ type Change = (edit: (draft: Draft) => Draft) => void;
 
 function Evidence({
   draft,
+  choices,
   shots,
   setShots,
   change,
 }: {
   draft: Draft;
+  choices: Choices;
   shots: Shot[];
   setShots: (shots: Shot[]) => void;
   change: Change;
@@ -373,6 +402,10 @@ function Evidence({
   const { entries, out } = draft;
   const outEntries = useMemo(() => new Set(out.entries), [out.entries]);
   const hiddenNames = useMemo(() => new Set(draft.hiddenNames), [draft.hiddenNames]);
+  const revealed = useMemo(
+    () => new Map([...choices].filter(([key]) => draft.revealed.includes(key))),
+    [choices, draft.revealed],
+  );
   const toggleEntry = useCallback(
     (key: string) =>
       change((now) => ({ ...now, out: { ...now.out, entries: without(now.out.entries, key) } })),
@@ -385,6 +418,9 @@ function Evidence({
           entry.kind === "step" && !outEntries.has(entry.key),
       ),
     [entries, outEntries],
+  );
+  const optionsAt = new Map(
+    steps.flatMap(({ key }, at) => (choices.has(key) ? [[at, revealed.has(key)] as const] : [])),
   );
   const hiddenAt = new Set(steps.flatMap(({ key }, at) => (hiddenNames.has(key) ? [at] : [])));
 
@@ -401,12 +437,16 @@ function Evidence({
         </Section>
       )}
       {draft.video && <VideoPart draft={draft} video={draft.video} change={change} />}
-      {steps.some(({ data }) => data.name) && (
+      {(optionsAt.size > 0 || steps.some(({ data }) => data.name)) && (
         <Section title={captureText.names} help={captureText.namesHelp}>
           <NameCheck
             className="max-h-96 overflow-y-auto"
-            steps={steps.map(({ data }) => data)}
+            steps={steps.map(({ key, data }) => stepOf(data, false, revealed.get(key)))}
             hidden={hiddenAt}
+            options={optionsAt}
+            onReveal={(at) =>
+              change((now) => ({ ...now, revealed: without(now.revealed, steps[at]!.key) }))
+            }
             onToggle={(at) =>
               change((now) => ({
                 ...now,
@@ -425,12 +465,14 @@ function Evidence({
             entries={entries}
             out={outEntries}
             hiddenNames={hiddenNames}
+            revealed={revealed}
             onToggle={toggleEntry}
           />
         </Section>
       )}
       <About
         draft={draft}
+        choices={choices}
         hasShots={shots.some(({ key }) => !out.shots.includes(key))}
         change={change}
       />
@@ -606,11 +648,21 @@ const MISSING_TEXT: Partial<Record<string, string>> = {
   older_entries: "The beginning, because the recording was very long",
 };
 
-function About({ draft, hasShots, change }: { draft: Draft; hasShots: boolean; change: Change }) {
+function About({
+  draft,
+  choices,
+  hasShots,
+  change,
+}: {
+  draft: Draft;
+  choices: Choices;
+  hasShots: boolean;
+  change: Change;
+}) {
   const capture = useMemo(() => {
     const shot = { kind: "screenshot", media_type: "image/png", bytes: 1, taken_ms: 0 } as const;
-    return captureOf(draft, hasShots ? [shot] : []);
-  }, [draft, hasShots]);
+    return captureOf(draft, hasShots ? [shot] : [], choices);
+  }, [draft, choices, hasShots]);
   const { page, environment, redactions } = capture;
   const title = draft.capture.page.title;
   const missing = capture.not_captured.flatMap((what) => MISSING_TEXT[what] ?? []);
