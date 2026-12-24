@@ -88,6 +88,30 @@ function fieldName(path: string): string {
 
 const TITLES: Record<Side, string> = { before: confirmText.before, after: confirmText.after };
 
+/** The server may have done what we asked, although no answer of its own came back. */
+const gotNoAnswer = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === 0 || error.status >= 500 || error.code === "unexpected_answer");
+
+/** Nobody could find out whether the server took an earlier try. */
+class Unknown extends Error {}
+/** An earlier try did arrive, but the form has changed since then. */
+class ArrivedBefore extends Error {}
+
+/** One try, to compare it with the attempts of the report and with what the form says now. */
+interface Try {
+  note: string;
+  commit: string;
+  rest: string;
+  files: File[];
+}
+const isSame = (one: Try, other: Try) =>
+  one.note === other.note &&
+  one.commit === other.commit &&
+  one.rest === other.rest &&
+  one.files.length === other.files.length &&
+  one.files.every((file, index) => file === other.files[index]);
+
 function HandOverForm({ data }: { data: Report }) {
   const id = useId();
   const router = useRouter();
@@ -126,65 +150,101 @@ function HandOverForm({ data }: { data: Report }) {
   };
   const proofs = { before: proofOf("before"), after: proofOf("after") };
   const form = useRef<HTMLFormElement>(null);
+  /** Tries without an answer. Each may have arrived, or may still be on its way. */
+  const unanswered = useRef<Try[]>([]);
+  const [checking, setChecking] = useState(false);
 
-  const send = useMutation({
-    mutationFn: async () => {
-      if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
-        throw new Error("Add a place to try it, a pull request or a commit.");
+  const handOver = async (current: Try) => {
+    if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
+      throw new Error("Add a place to try it, a pull request or a commit.");
+    }
+    for (const side of ["before", "after"] as const) {
+      const { kind, files } = proofs[side];
+      if (kind !== "files") continue;
+      if (files.length === 0) {
+        throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
       }
-      for (const side of ["before", "after"] as const) {
-        const { kind, files } = proofs[side];
-        if (kind !== "files") continue;
-        if (files.length === 0) {
-          throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
-        }
-        // Both sides, before anything is sent.
-        // oxlint-disable-next-line no-await-in-loop
-        await checkFiles(files);
-      }
-      // A second try sends what the first one did, also when a new recording arrives.
-      setChanges(proofs);
-      const evidenceOf = async (side: Side): Promise<Evidence> => {
-        const { kind, files, captureId, reason } = proofs[side];
-        if (kind === "none") return { kind, reason };
-        if (kind === "capture") return { kind, capture_id: captureId };
-        return { kind, file_ids: await uploadFiles(reportId, files) };
-      };
-      const before = await evidenceOf("before");
-      const after = await evidenceOf("after");
+      // Both sides, before anything is sent.
+      // oxlint-disable-next-line no-await-in-loop
+      await checkFiles(files);
+    }
+    // A second try sends what the first one did, also when a new recording arrives.
+    setChanges(proofs);
+    const evidenceOf = async (side: Side): Promise<Evidence> => {
+      const { kind, files, captureId, reason } = proofs[side];
+      if (kind === "none") return { kind, reason };
+      if (kind === "capture") return { kind, capture_id: captureId };
+      return { kind, file_ids: await uploadFiles(reportId, files) };
+    };
+    const before = await evidenceOf("before");
+    const after = await evidenceOf("after");
+    try {
       await actOnReport(reportId, {
         action: "hand_over",
         handover: {
           note,
           ...(testUrl.trim() && { test_url: testUrl.trim() }),
           ...(pullRequest.trim() && { pull_request_url: pullRequest.trim() }),
-          ...(commit.trim() && { commit: commit.trim().toLowerCase() }),
+          ...(current.commit && { commit: current.commit }),
           before,
           after,
         },
-      }).catch(async (error: unknown) => {
-        // The answer can get lost after the server took the fix, and a second try is then refused.
-        // One that already runs may have read the report before the fix arrived.
-        await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
-        const now = await client
-          .fetchQuery({ ...reportQuery(reportId), staleTime: 0 })
-          .catch(() => undefined);
-        const latest = now?.untrusted.attempts.at(-1);
-        const isThisOne =
-          now?.report.status === "fix_ready" &&
-          latest !== undefined &&
-          latest.number > attemptsAtStart &&
-          latest.fixer.member === me.person.id &&
-          latest.handover.note === note.trim() &&
-          (latest.handover.commit ?? "") === commit.trim().toLowerCase();
-        if (!isThisOne) throw error;
       });
+    } catch (error) {
+      if (gotNoAnswer(error)) unanswered.current.push(current);
+      throw error;
+    }
+  };
+
+  /** The try without an answer that the server did take, if there is one. */
+  const findArrived = async () => {
+    // A question that already runs may have read the report before the fix arrived.
+    await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
+    const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
+    // QA may have answered meanwhile, so the status of the report says nothing.
+    const mine = now.untrusted.attempts.filter(
+      ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
+    );
+    return unanswered.current.findLast((one) =>
+      mine.some(
+        ({ handover }) => handover.note === one.note && (handover.commit ?? "") === one.commit,
+      ),
+    );
+  };
+
+  const send = useMutation({
+    mutationFn: async () => {
+      const { before, after } = proofs;
+      const current: Try = {
+        note: note.trim(),
+        commit: commit.trim().toLowerCase(),
+        rest: JSON.stringify([
+          testUrl.trim(),
+          pullRequest.trim(),
+          [before, after].map(({ kind, captureId, reason }) => [kind, captureId, reason]),
+        ]),
+        files: [...before.files, ...after.files],
+      };
+      try {
+        await handOver(current);
+      } catch (error) {
+        // Whatever stopped this try, one before it may have arrived. The server then refuses more.
+        if (unanswered.current.length === 0) throw error;
+        // With a bad connection this takes a while, so the page says what it waits for.
+        setChecking(true);
+        const arrived = await findArrived().catch(() => {
+          throw new Unknown(gotNoAnswer(error) ? "" : (error as Error).message);
+        });
+        if (!arrived) throw error;
+        if (!isSame(arrived, current)) throw new ArrivedBefore();
+      }
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["report", reportId] }),
-        client.invalidateQueries({ queryKey: ["reports", data.report.project_id] }),
-      ]),
+    onSettled: () => {
+      setChecking(false);
+      // Not awaited. With a bad connection, the person would wait even longer for the message.
+      void client.invalidateQueries({ queryKey: ["report", reportId] });
+      void client.invalidateQueries({ queryKey: ["reports", data.report.project_id] });
+    },
     onSuccess: async () => {
       toast.add({ title: doneText.hand_over });
       // The person went somewhere else while the files were on their way.
@@ -281,7 +341,32 @@ function HandOverForm({ data }: { data: Report }) {
         />
       ))}
 
-      {send.isError && (
+      {send.error instanceof Unknown && (
+        <Alert variant="destructive">
+          <AlertTitle>We don't know if your fix arrived</AlertTitle>
+          <AlertDescription>
+            {send.error.message && <p>{send.error.message}</p>}
+            <p>
+              The connection got lost before the server answered. Try again when it is back. If your
+              fix did arrive, it is not handed over twice.
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      {send.error instanceof ArrivedBefore && (
+        <Alert>
+          <AlertTitle>Your fix had already arrived</AlertTitle>
+          <AlertDescription>
+            <p>
+              QA got what you sent first. What you changed after that was not sent.{" "}
+              <Link to="/reports/$reportId" params={{ reportId }} className="underline">
+                See what arrived
+              </Link>
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      {send.isError && !(send.error instanceof Unknown || send.error instanceof ArrivedBefore) && (
         <Alert variant="destructive">
           <AlertTitle>It was not handed over</AlertTitle>
           <AlertDescription>
@@ -296,6 +381,9 @@ function HandOverForm({ data }: { data: Report }) {
           </AlertDescription>
         </Alert>
       )}
+      <output className="block empty:sr-only">
+        {checking && "The connection got lost. Checking whether your fix arrived…"}
+      </output>
       <Button type="submit" size="lg" disabled={send.isPending} focusableWhenDisabled>
         {send.isPending ? "Sending…" : actionText.hand_over}
       </Button>

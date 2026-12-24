@@ -347,21 +347,77 @@ test("a handover that nobody could check is sent again as it was", async ({ page
   await before.getByLabel("I can't show it").check();
   await before.getByLabel("Why not?").fill("Gone");
   // The server takes it, but neither its answer nor the question after it gets through.
+  const gone = Promise.withResolvers<void>();
+  let asked = 0;
+  const loseQuestions = async () => {
+    await page.route(`**/reports/${report.id}`, async (route) => {
+      asked += 1;
+      if (asked === 2) await gone.promise;
+      await route.abort();
+    });
+  };
   await page.route(
     "**/actions",
     async (route) => {
       await route.fetch();
-      await page.route(`**/reports/${report.id}`, (each) => each.abort(), { times: 3 });
+      await loseQuestions();
       await route.abort();
     },
     { times: 1 },
   );
   await send.click();
-  await expect(page.getByRole("alert")).toContainText("It was not handed over");
+  await expect(page.getByRole("status")).toContainText("Checking whether your fix arrived");
+  gone.resolve();
+  // The page pauses between its questions. Only then the time for the message begins.
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(page.getByRole("alert")).toContainText("We don't know if your fix arrived");
+  await expect(page.getByRole("alert")).not.toContainText("It was not handed over");
+  await expect(page.getByRole("status")).toBeEmpty();
+  // The connection is back.
+  await page.unroute(`**/reports/${report.id}`);
+  await comeBack(page);
   const after = page.getByRole("group", { name: "After the fix" });
   await expect(after.getByLabel("Recording", { exact: true })).toContainText("attempt 1");
   await send.click();
   await expect(page.locator("#report-status")).toBeFocused();
+});
+
+test("a changed form still says that the fix had arrived", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const address = `**/reports/${report.id}`;
+  await files.setInputFiles(picture);
+  await page.route(
+    "**/actions",
+    async (route) => {
+      await route.fetch();
+      await page.route(address, (each) => each.abort());
+      await route.abort();
+    },
+    { times: 1 },
+  );
+  const alert = page.getByRole("alert");
+  const waiting = { timeout: 15_000 };
+  await send.click();
+  await expect(alert).toContainText("We don't know if your fix arrived", waiting);
+  // Neither a new file nor an empty field gets as far as the handover itself.
+  await page.route("**/files", (route) => route.abort(), { times: 1 });
+  await files.setInputFiles({ ...picture, name: "second.png" });
+  await send.click();
+  await expect(page.getByRole("status")).toContainText("Checking");
+  await expect(alert).toContainText("We don't know if your fix arrived", waiting);
+  await page.getByLabel("Commit").fill("");
+  await send.click();
+  await expect(alert).toContainText("Add a place to try it", waiting);
+  await expect(alert).toContainText("We don't know if your fix arrived");
+  // The connection is back, and QA was faster.
+  await page.unroute(address);
+  await api.actOnReport(report.id, { action: "confirm", attempt: 1 }, { client: clientOf(page) });
+  await page.getByLabel("Commit").fill("abc1234");
+  await page.getByLabel("What did you change?").fill("Another text");
+  await send.click();
+  await expect(alert).toContainText("Your fix had already arrived");
+  await alert.getByRole("link", { name: "See what arrived" }).click();
+  await expect(page.locator("#report-status")).toBeVisible();
 });
 
 test("a person who leaves during an upload stays where they went", async ({ page }) => {
