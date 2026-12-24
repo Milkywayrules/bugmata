@@ -19,9 +19,9 @@
 | Title and a recording from our prototype | 1 | 20 of 20 | 192 s | 80,000 |
 | **Title and a recording from the real extension** | 2 | **19 of 20** | 158 s | 84,000 |
 
-The one miss has a clear cause: [the recording left out the two key presses that trigger the bug](#the-one-miss-of-the-real-extension), and nothing in it said so.
+The one miss has a clear cause: [the recording left out the two key presses that trigger the bug](#the-one-miss-of-the-real-extension), and nothing in it said so. Three other recordings [lost typing or deleting without a word](#three-recordings-lost-typing-or-deleting), but the AI got those right.
 
-With one attempt per bug, small differences can be chance. Four bugs separate the title from the real extension (exact McNemar test, p = 0.13), and one bug separates the extension from the prototype and the written report. The times are rough, because many attempts ran at once, and fewer did in round 2. Together with the [earlier small test](../stack-security-hosting/ai-reproduction-experiment.md), which gave 9 and 11 of 11, the results point the same way three times.
+With one attempt per bug, small differences can be chance. Four bugs separate the title from the real extension (exact McNemar test, p = 0.13), and one bug separates the extension from the prototype and the written report. The times are rough, because many attempts ran at once, and fewer did in round 2. Together with the [earlier small test](../stack-security-hosting/ai-reproduction-experiment.md), which gave 9 and 11 of 11, the results point the same way. The two rounds share the same bugs, so they are not independent proof.
 
 ## reasoning
 
@@ -33,12 +33,24 @@ The extension [leaves out keys that move through a hidden choice](../../decision
 
 The rule itself protects people, so we don't suggest dropping it. The problem is that the report was silent: its list of missing data names typed values and page text, but not left out keys. A line such as "keys were pressed here that we don't show", without their names or number, would tell the AI and the engineer that a step is missing. We have not tested whether that is enough.
 
+### Three recordings lost typing or deleting
+
+The extension should record typing as one step with the text hidden. In three recordings it missed something, and the report did not say so:
+
+| Bug | What the tester did | What the report shows |
+| --- | --- | --- |
+| Memo visibility went back to private (`m-tabs`) | Typed in the memo editor | No typing step |
+| Link memo search shows memos that don't match (`m-link`) | Typed in the memo editor, then in the search field | Only the typing in the search field |
+| Suggestions stay open in an empty filter (`v-auto`) | Typed a filter, selected all, and deleted it | Only the typing. The deleting triggers the bug |
+
+The AI still wrote a correct test for all three. That is luck we should not count on. All three happened in rich text editors. A likely cause, which we have not tested, is that these editors handle some keys themselves, so the browser never reports the change to the extension. The prototype had the same kind of gap before we fixed it.
+
 ### What the real extension could do without
 
-Compared with the prototype, the recordings in round 2 had no page text, no chosen dropdown options, and only one tab. The AI still got these right:
+Compared with the prototype, the recordings in round 2 had no page text, no chosen dropdown options, no arrow keys in lists, and only one tab. They also missed the typing named above. The AI still got these right:
 
 - **The recurring rent task**, with three hidden dropdown choices and a hidden number. The AI worked out the dates from the screenshot.
-- **The memo with two tabs.** The recording says that a second tab opened, but not what happened in it. The AI worked out the rest.
+- **The memo with two tabs.** The recording says that a second tab opened, but not what happened in it, and it misses the typing in the first tab. The AI worked out the rest.
 - **The new tag**, because Escape is in the recording.
 - **The CSV import.** The file is not in the report. The AI found the backslash by trying files, with help from the screenshot, and said that it was a guess.
 
@@ -104,7 +116,7 @@ flowchart LR
 - **Bugs:** 20 fixes made between 2026-11-18 and 2026-12-23 in Actual, FreshRSS, Kanboard, Memos and Vikunja. We picked recent fixes so that the model is unlikely to remember them, but we could not check that. The fix commits are in the [source ledger](source-ledger.yaml).
 - **Builds:** the broken build is the commit just before the fix, and the fixed build is the fix itself. So a test counts as correct when the fix changes its result, even if its steps differ from the tester's.
 - **Attempts:** 80 separate runs of Claude Sonnet, one per bug and kind of report, with the same instructions. Round 1 was 60 runs, and round 2 was 20 runs with recordings from the real extension. Each saw only the running broken app and its report. We checked the log of every action afterwards and found no attempt that looked at source code, the web or another attempt.
-- **Real extension (round 2):** the extension as it was on the main branch at commit `77be4a6`, connected to a real copy of our API. The same scripted sessions ran again, with Record and Stop pressed in the real popup and the report sent from the check screen. The AI got the report as our command line tool prints it, plus the screenshot taken at Stop. There was no video, no dropdown option was revealed, and nothing in the screenshots was hidden. The extension asks for the expected and actual result, but we removed both so that the AI had only a title and a recording, as in round 1. It did not get the test draft that our tool can make.
+- **Real extension (round 2):** the extension as it was on the main branch at commit `77be4a6`, connected to a real copy of our API. The same scripted sessions ran again, but with dropdown options chosen by keyboard, because the extension ignores choices made by a script. Record and Stop were pressed in the real popup, and the report was sent from the check screen. The AI got the report as our command line tool prints it, plus the screenshot taken at Stop. There was no video, no dropdown option was revealed, and nothing in the screenshots was hidden. The extension asks for the expected and actual result, but we removed both so that the AI had only a title and a recording, as in round 1. It did not get the test draft that our tool can make.
 - **Prototype (round 1):** made with a prototype recorder. It holds steps, element names, requests, console messages, page text changes and one final screenshot. It included the title, but not the expected and actual result. Typed values, query values and request bodies were masked in the steps and requests, but options chosen in a dropdown were not. Some typed values were still readable in the screenshot, the page text, an element name or a console message.
 - **Grading:** a fresh copy of the app before every run. A first wrong result ended the grading of that test. Bugs that depend on timing ran one at a time. The others ran three at a time, and every failure there was graded again from zero, alone.
 - **Safety:** all apps ran in containers without internet access. Nothing was posted to their projects, and no code of theirs is in this repository.
@@ -115,11 +127,11 @@ These points hold for both rounds, unless they name one:
 
 - **Round 2 used the same bugs.** That keeps the numbers comparable. But the rules for keys and chosen options were [written after round 1](../../decisions/2026-12-24-keys-and-chosen-options.md), with these bugs in mind. New bugs could show other gaps.
 - **Round 2 did not test every part of the extension.** Video, revealed options, blurred screenshots, Firefox and the test draft are untested here.
-- **The prototype recording was richer than a release 1 capture.** It held all page text, pressed keys, chosen dropdown options and the second tab. That is why we repeated the test with the real extension.
+- **The prototype recording was richer than a release 1 capture.** It held all page text, arrow keys in lists, chosen dropdown options and the second tab. That is why we repeated the test with the real extension.
 - **We did not show that strict masking costs nothing.** In both rounds the screenshot could still show typed values. A tester who blurs them removes that help. In at least six recordings of round 1 the AI could read a typed value somewhere, for example `-35` in the screenshot of the search bug. In others it had to do without.
 - **We wrote the titles too.** Some are vague and some nearly explain the bug. The result for titles depends on that mix.
 - **The written reports were ideal.** We wrote them knowing the bug. Reports from busy testers are often worse, so the real gap may be larger. We did not measure it.
-- **The prototype was improved on these same bugs.** Three gaps turned up while recording and were fixed before the attempts began: typing in rich text editors, Backspace and Delete, and events lost when the page changes. A new set of bugs could reveal more gaps.
+- **The prototype was improved on these same bugs.** Three gaps turned up while recording and were fixed before the attempts began: typing in rich text editors, Backspace and Delete, and events lost when the page changes. The real extension still has [gaps of the first two kinds](#three-recordings-lost-typing-or-deleting). A new set of bugs could reveal more.
 - **Easy bugs are over-represented.** We kept only bugs that show in the interface and happen every time under known conditions. We built and dropped four other candidates before any attempt, at least three of them because the symptom could not be reached or seen. Random or data-heavy bugs are still untested.
 - **One model, one attempt per case.** Another model or another run could move a result. Our [earlier plan](../stack-security-hosting/ai-reproduction-experiment.md#next-test) asked for three runs per case and a separate test of the screenshot. We chose 20 different bugs with one run each instead.
 - **Sessions were scripted.** Real testers wander, and long recordings with detours are untested.
@@ -131,6 +143,6 @@ These points hold for both rounds, unless they name one:
 1. Keep reproduction tests as the core of release 1, as the decision says. The real extension passes the rule.
 2. Do not say that recordings beat a good bug report. Say that QA gets a report an AI can work from by typing one line.
 3. Show the wrong-bug risk in the product: a test counts only after it fails before the fix and passes after it, and the confirm screen puts it beside the original capture so that QA can see whether it is the same bug.
-4. Say in the report when keys were left out, without their names or number. Leave page text out of the capture.
+4. Fix the recording of typing and deleting in rich text editors, and test it with the editors that our users' apps use. Say in the report when keys were left out on purpose, without their names or number. Leave page text out of the capture.
 5. Run tests one at a time, or allow a repeat, before calling one flaky. In round 1, one of the 48 tests graded in parallel failed there and then passed all 20 runs alone.
 6. Repeat with 10 to 20 bugs from a private app, with reports written by real testers. That would answer the two largest open points above.
