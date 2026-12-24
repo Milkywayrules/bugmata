@@ -70,6 +70,8 @@ class AreasTest(unittest.TestCase):
         out = self.run_script("find", "4 a week").stdout
         self.assertNotIn("docs/d.md", out)
         self.assertIn("docs/e.md:1:", out)
+        self.write("docs/f.md", "release 10\n")
+        self.assertIn("Docs: nothing found", self.run_script("find", "release 1").stdout)
 
     def test_find_does_not_follow_links_out(self):
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as outside:

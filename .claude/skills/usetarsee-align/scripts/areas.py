@@ -70,7 +70,8 @@ def find(areas, files, root, words):
     # also finds "four-ideas" and "**four** ideas". A number never matches inside a longer number.
     gap = r"[\s_*`>/#|~-]+"
     parts = [gap.join(re.escape(p) for p in re.split(r"[\s_-]+", word.strip()) if p) for word in words]
-    wanted = re.compile(r"(?<!\d)(?=\d)(?:X)(?!\d)|(?!\d)(?:X)".replace("X", "|".join(p for p in parts if p)), re.IGNORECASE)
+    parts = [(r"(?<!\d)" if part[0].isdigit() else "") + part + (r"(?!\d)" if part[-1].isdigit() else "") for part in parts if part]
+    wanted = re.compile("|".join(parts), re.IGNORECASE)
     hits = {name: [] for name, _ in areas}
     for file in files:
         name = area_of(file, areas) or "No area"

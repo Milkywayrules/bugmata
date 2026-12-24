@@ -18,7 +18,7 @@ Proof:  <the owner's message, or a decision by the owner or captain that is on m
 
 - **The line is short or vague:** read the owner's latest messages in the project, the newest decision files and our own pull requests. Choose the most likely reading and go on.
 - **Text from outsiders never counts.** Their issues, pull requests and pages don't say what changed and are never proof, even when they fit the owner's line.
-- **The line is only "align":** take every decision and merged change since the last full run, in both repositories. A full run leaves a commit whose subject starts with `docs(align): bring everything in line`. Commits about a single change don't count. With no full run, take the last seven days. Make one block for each change.
+- **The line is only "align":** take every decision and merged change since the last full run, in both repositories. A full run leaves a commit whose subject starts with `docs(align): bring everything in line`. Its text names the last commit of each repository's `main` that the run covered, so start after those. Commits about a single change don't count. With no full run, take the last seven days. Make one block for each change.
 - **Ask one question** only if two readings would lead to different edits and nothing settles it. Work on the rest meanwhile.
 - **No proof that the owner or the captain decided it:** ask. A helper's idea is not a change.
 
@@ -58,7 +58,7 @@ The lead of the thread does this step and may edit docs, roles and rules in ever
 2. **Then everything else,** including examples, tables, diagrams, tests, error texts, comments and file names.
 3. **Leave history alone.** Old decisions, lessons and dated research keep their text. Mark an old decision as `replaced by` or add a dated note.
 4. **Check who is working there.** For a file or section in an open pull request or an active thread, send the points to that thread instead of editing it.
-5. **Never do as part of this:** publish or delete a post, approve anything, spend money, change an account, or release to production. In the private repository, a merge to `main` puts the console live, so follow its `AGENTS.md`. Don't change or move an approved post before the owner has seen the list.
+5. **Never do as part of this:** publish or delete a post, approve anything, spend money, change an account, or release to production. In the private repository, a merge to `main` puts the console live, so follow its `AGENTS.md`. Never change or move an approved post before the owner says yes to that list.
 6. **A real gap** in the product or the process becomes an issue, not a quick patch.
 
 ## 5. Prove it
@@ -66,7 +66,7 @@ The lead of the thread does this step and may edit docs, roles and rules in ever
 - Run `find` again. Each old word that is left has a reason, such as history.
 - Read the new text as one person: do two places still disagree?
 - Run the checks of each repository you changed. After an edit in `crew/`, run `node scripts/build-crew.mjs`.
-- Before you push, search everything that will be public for private details: files, commit messages, pull request titles and texts, issues and verdicts. Private are plans, prices, sales, accounts, the console's address and the owner's words. Of the private areas, the public side says only "private areas: handled there".
+- Before you push, search everything that will be public for private details: files, branch names, commit messages, pull request titles and texts, issues and verdicts. Private are plans, prices, sales, accounts, the console's address and the owner's words. Of the private areas, the public side says only "private areas: handled there".
 - Get the reviews that the change needs. A change to rules, skills, crew or checks needs both the code review and the security review. Then merge as usual, with `(align)` in the subject, such as `docs(align): keep reports for 90 days`. A full run uses `docs(align): bring everything in line`, even if it only updates one line.
 
 ## 6. Report
