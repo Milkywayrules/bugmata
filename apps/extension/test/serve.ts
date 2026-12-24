@@ -1,10 +1,10 @@
-// A real API on a new and empty database, with a simple page at /connect. The
-// person on that page is already signed in. Playwright starts this. It needs
+// A real API on a new and empty database, with the built web app for /connect. The
+// person who opens that page is already signed in. Playwright starts this. It needs
 // `bun scripts/dev-services.ts`. It also serves the page that the tests record.
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { answerConnection, type ClientSettings, getMe } from "@usetarsee/contract/client";
+import { type ClientSettings, getMe } from "@usetarsee/contract/client";
 import { devEnv, PORTS } from "../../../scripts/dev-env.ts";
 
 const DATABASE = "usetarsee_extension_test";
@@ -13,6 +13,10 @@ const origin = `http://localhost:${PORTS.extensionTest}`;
 const apiPort = PORTS.extensionTest + 1;
 const mail = await mkdtemp(`${tmpdir()}/usetarsee-extension-mail-`);
 const cwd = fileURLToPath(new URL("../../api", import.meta.url));
+const web = fileURLToPath(new URL("../../web/dist", import.meta.url));
+if (!(await Bun.file(`${web}/index.html`).exists())) {
+  throw new Error("Build the web app first: bun run build in apps/web");
+}
 const env = {
   ...process.env,
   ...devEnv(DATABASE, mail),
@@ -32,7 +36,7 @@ const api = Bun.spawn(["bun", "src/server.ts"], { cwd, env, ...output });
 const forward = (path: string, init?: RequestInit) =>
   fetch(`http://127.0.0.1:${apiPort}${path}`, { ...init, redirect: "manual" });
 
-let person: Promise<{ client: ClientSettings; projectId: string }> | undefined;
+let person: Promise<{ client: ClientSettings; cookies: Map<string, string> }> | undefined;
 async function signIn() {
   // A code works only in the browser that asked for it, so keep the cookies.
   const cookies = new Map<string, string>();
@@ -63,8 +67,9 @@ async function signIn() {
       return forward(new URL(url).pathname, { ...init, headers });
     },
   };
-  const me = await getMe({ client });
-  return { client, projectId: me.workspaces[0]!.projects[0]!.id };
+  // The first question makes the person's first project.
+  await getMe({ client });
+  return { client, cookies };
 }
 
 const page = Bun.serve({
@@ -72,7 +77,7 @@ const page = Bun.serve({
   // Two names for one address, so that the tests have two sites.
   hostname: "127.0.0.1",
   async fetch(request) {
-    const { pathname, search, searchParams } = new URL(request.url);
+    const { pathname, search } = new URL(request.url);
     if (pathname.startsWith("/api/")) {
       const body = request.body ? await request.text() : undefined;
       return forward(pathname + search, { method: request.method, headers: request.headers, body });
@@ -89,24 +94,16 @@ const page = Bun.serve({
         headers: { "content-type": "text/html" },
       });
     }
-    if (pathname === "/connect" && request.method === "GET") {
-      return new Response(
-        `<!doctype html><title>Connect</title><form method="post">
-          <button name="answer" value="allow">Allow</button>
-          <button name="answer" value="deny">Refuse</button></form>`,
-        { headers: { "content-type": "text/html" } },
-      );
+    if (pathname === "/connect") {
+      const { cookies } = await (person ??= signIn());
+      const headers = new Headers({ "content-type": "text/html" });
+      for (const [key, value] of cookies) {
+        headers.append("set-cookie", `${key}=${value}; Path=/; HttpOnly; SameSite=Lax`);
+      }
+      return new Response(Bun.file(`${web}/index.html`), { headers });
     }
-    if (pathname === "/connect" && request.method === "POST") {
-      const { client, projectId } = await (person ??= signIn());
-      const { answer } = Object.fromEntries(await request.formData());
-      const asked = Object.fromEntries(searchParams);
-      const { redirect_to } = await answerConnection(
-        { ...asked, answer, project_id: projectId } as never,
-        { client },
-      );
-      return Response.redirect(redirect_to, 303);
-    }
+    const file = Bun.file(web + pathname);
+    if (!pathname.includes("..") && (await file.exists())) return new Response(file);
     return new Response("Not found", { status: 404 });
   },
 });

@@ -9,7 +9,7 @@
     "routes": "tsr generate",
     "build": "vite build",
     "start": "bun server.ts",
-    "test": "bun test server",
+    "test": "bun test src server",
     "typecheck": "tsr generate && tsc -p .",
     "test:browser": "playwright test --trace off"
   },

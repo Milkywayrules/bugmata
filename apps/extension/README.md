@@ -8,6 +8,7 @@ flowchart LR
   O -->|address of the server| B[Browser asks for permission<br/>for this one address]
   B --> S[Sign-in window, page /connect]
   S -->|code| T[Project token for 90 days<br/>may only create reports]
+  T --> N[Same tab: pin the button,<br/>then record a bug]
 ```
 
 ## How a recording goes
@@ -33,7 +34,7 @@ flowchart LR
 
 Our scripts run only in allowed sites and only during a recording. On any other site the recording pauses, and a video turns black and silent.
 
-**What it does not see:** requests from workers, `sendBeacon`, `WebSocket` and the loading of images, scripts and pages. Frames from sites that QA did not allow. Whatever happened before QA pressed Record. The report lists worker requests and frames as missing.
+**What it does not see:** requests from workers, `sendBeacon`, `WebSocket` and the loading of images, scripts and pages. Frames from sites that QA did not allow. A page can also notice the recorder and switch off its view of requests and console messages. Whatever happened before QA pressed Record. The report lists worker requests and frames as missing.
 
 **Sending again is safe.** The report is fixed before its first byte leaves, and the server knows it by its id. So a second try never makes a second report.
 
@@ -48,6 +49,8 @@ The shortcuts are Alt+Shift+U for the popup, Alt+Shift+K to record or stop, and 
 | make the zip files for the stores | `STORE_FIREFOX_ID=... bun run zip`. Never zip `.output/` by hand, because it has the ids for development |
 | test in Chromium and Firefox | `bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
 
+Set `VITE_PRACTICE_URL` in a build to link to a practice shop, from [apps/practice](../practice/README.md), in the settings.
+
 To load a build by hand, open `chrome://extensions`, turn on developer mode and load `.output/chrome-mv3`. In Firefox, open `about:debugging` and load `.output/firefox-mv3/manifest.json`.
 
 ## Rules
@@ -61,10 +64,11 @@ The icons come from [brand/](../../brand/README.md), which has [its own license]
 
 ## Tests
 
-The tests use a real API and a simple page in place of `/connect`. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605. [chrome.ts](test/chrome.ts) and [firefox.ts](test/firefox.ts) press the buttons in the real popup, which neither tool can do by itself.
+The tests use a real API and the built web app, so run `bun run build` in the root first. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605. [chrome.ts](test/chrome.ts) and [firefox.ts](test/firefox.ts) press the buttons in the real popup, which neither tool can do by itself.
 
 A browser driver changes a `<select>` with events that a page could also make, and the recorder ignores those. Use the keyboard in a test.
 
 ## Not here yet
 
-The page `/connect` in the web app is still missing, so connecting works only in the tests.
+- **License notices.** `mediabunny` is under MPL-2.0 and `dom-accessibility-api` under MIT. Both texts have to be in the package before the first release in a store.
+- **Browser and system details in Firefox.** Mozilla may count them as `technicalAndInteraction`, which people can refuse. Check that before the first release in its store.

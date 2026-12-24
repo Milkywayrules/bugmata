@@ -7,6 +7,8 @@ test("connects this browser to a project, and disconnects it", async ({ context,
   const heading = settings.getByRole("heading", { name: "This browser is connected" });
   await expect(heading).toBeFocused();
   await expect(settings.getByText(server)).toBeVisible();
+  // A browser that was just made has the button in the puzzle menu.
+  await expect(settings.getByText("press the pin next to usetarsee")).toBeVisible();
   await expectAccessible(settings);
 
   const popup = await context.newPage();
@@ -22,8 +24,24 @@ test("connects this browser to a project, and disconnects it", async ({ context,
   await expect(popup.getByRole("button", { name: "Connect" })).toBeVisible();
 });
 
+test("sees that the button is on the toolbar", async ({ settings }) => {
+  // A test cannot use the menus of the browser, so this answers in their place.
+  await settings.addInitScript(() => {
+    const { chrome } = globalThis as unknown as { chrome: { action: object } };
+    Object.assign(chrome.action, {
+      getUserSettings: () => Promise.resolve({ isOnToolbar: true }),
+    });
+  });
+  await settings.reload();
+  await connect(settings, "Allow");
+  await expect(settings.getByText("usetarsee is on your toolbar.")).toBeVisible();
+  await expect(settings.getByText("puzzle menu")).toBeHidden();
+  await expect(settings.locator("body")).toHaveCSS("font-family", /Atkinson/);
+  await expectAccessible(settings);
+});
+
 test("explains a refusal and a wrong address", async ({ settings }) => {
-  await connect(settings, "Refuse");
+  await connect(settings, "Don't allow");
   await expect(settings.getByText("You chose not to connect.")).toBeVisible();
   await settings.getByLabel("Address").fill("http://bugs.example.com");
   await settings.getByRole("button", { name: "Connect" }).click();

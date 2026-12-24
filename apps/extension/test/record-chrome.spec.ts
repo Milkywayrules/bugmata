@@ -198,7 +198,7 @@ test("pauses on a site that QA did not allow", async ({ shop }) => {
   await shop.getByRole("link", { name: "Help on another site" }).click();
   await expect.poll(() => badge(shop)).toBe("II");
   await shop.getByRole("button", { name: "Open Priya Raman" }).click();
-  expect(await (await openPopup(shop)).text()).toContain("Nothing is recorded here");
+  await expect.poll((await openPopup(shop)).text).toContain("Nothing is recorded here");
   // A frame of an allowed site is part of this page now, and this page is not allowed.
   await shop.goto(`http://${server.replace("localhost", "127.0.0.1")}/shop?frame`);
   await shop.frameLocator("[title=Shop]").getByRole("button", { name: "Open Priya" }).click();

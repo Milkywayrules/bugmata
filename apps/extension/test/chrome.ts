@@ -52,11 +52,11 @@ export const test = base.extend<{ context: BrowserContext; settings: Page; shop:
 });
 
 /** Types the address and gives an answer in the window that opens. */
-export async function connect(page: Page, answer: "Allow" | "Refuse") {
+export async function connect(page: Page, answer: "Allow" | "Don't allow") {
   await page.getByLabel("Address").fill(`http://${server}`);
   const opened = page.context().waitForEvent("page");
   await page.getByRole("button", { name: "Connect" }).click();
-  await (await opened).getByRole("button", { name: answer }).click();
+  await (await opened).getByRole("button", { name: answer, exact: true }).click();
 }
 
 export async function expectAccessible(page: Page) {
