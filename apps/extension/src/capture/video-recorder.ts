@@ -194,19 +194,24 @@ export function recordVideo(
       recorder.addEventListener("stop", () => resolve(), { once: true });
     });
     const mine: Part = { recorder, from: clock(), clean: isThere(), stopped };
+    let isBroken = false;
     recorder.addEventListener("dataavailable", ({ data }) => {
       if (!data.size) return;
       const to = clock();
       // A little later, because a picture can be faster than the news about its site.
-      const later = timer.wait(PIECE_MS).then(isThere);
-      inOrder(async () => {
-        const there = await later;
+      const judged = timer.wait(PIECE_MS).then(async () => {
+        const there = await isThere();
         // QA closed the tab after this. There is nothing left to look at. In a window or on
         // the screen, the next tab is already in view.
         const isLast =
           info.surface === "tab" && closedAt !== undefined && to <= closedAt + PIECE_MS;
         // The tab may have been elsewhere and come back, which only the events tell.
-        if ((there || isLast) && (await mine.clean)) return save({ from: mine.from, to, data });
+        return (there || isLast) && (await mine.clean);
+      });
+      inOrder(async () => {
+        // Nothing may follow a missing piece, whatever the look at it said.
+        if ((await judged) && !isBroken) return save({ from: mine.from, to, data });
+        isBroken = true;
         leave(mine);
         return undefined;
       });

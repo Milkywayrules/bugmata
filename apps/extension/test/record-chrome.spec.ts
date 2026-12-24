@@ -90,6 +90,25 @@ const paintBlue = (page: Page) =>
   page.evaluate(() => {
     document.documentElement.style.background = "#00f";
     document.body.style.cssText = "background: #00f; visibility: hidden";
+    // Something has to move, or the browser gives only one picture of it.
+    setInterval(() => {
+      const { style } = document.documentElement;
+      style.background = style.background === "rgb(0, 0, 255)" ? "#00e" : "#00f";
+    }, 50);
+    return Date.now();
+  });
+
+/** Until when the video is stored, on the clock of this machine. */
+const storedUntil = (video: Page) =>
+  video.evaluate(async () => {
+    const open = indexedDB.open("usetarsee-captures");
+    await new Promise((resolve) => open.addEventListener("success", resolve));
+    const read = open.result.transaction(["live", "video"]);
+    const live = read.objectStore("live").get("current");
+    const last = read.objectStore("video").openCursor(null, "prev");
+    await new Promise((resolve) => read.addEventListener("complete", resolve));
+    open.result.close();
+    return live.result.videoInfo.startedAt + (last.result?.value.to ?? 0);
   });
 
 test("a video keeps what QA did just before closing the tab", async ({ context, shop }) => {
@@ -133,8 +152,9 @@ test("a video never shows a site that QA did not allow", async ({ context, shop 
   const here = `http://${server}`;
   await shop.waitForTimeout(1000);
   // What happens just before QA leaves is often the bug.
-  await paintBlue(shop);
-  await shop.waitForTimeout(700);
+  const blue = await paintBlue(shop);
+  // Fast on an idle machine. A busy one only has to get there.
+  await expect.poll(() => storedUntil(video)).toBeGreaterThan(blue + 500);
   await shop.goto(elsewhere);
   await shop.waitForTimeout(1000);
   // Slow to paint, so the other site stays in view for a while.
