@@ -304,7 +304,15 @@
             "description": "Id of a person in the workspace"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Chosen by this person, so it proves nothing"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address they sign in with. Only owners and admins get it, and others get null"
           },
           "role": {
             "$ref": "#/components/schemas/WorkspaceRole"
@@ -317,6 +325,7 @@
         "required": [
           "id",
           "name",
+          "email",
           "role",
           "is_qa"
         ]

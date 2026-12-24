@@ -287,6 +287,24 @@ describe("roles", () => {
     expect(await errorOf(api.listMembers(id, { client: plain.client }))).toBe("not_found");
   });
 
+  test("only owners and admins see the addresses of members", async () => {
+    const { owner, admin, plain, id } = await team();
+    const everyone = [owner, admin, plain].map((person) => person.me.person.email);
+    const seenBy = async (person: Person) =>
+      (await api.listMembers(id, { client: person.client })).members.map(({ email }) => email);
+    expect(await seenBy(owner)).toEqual(everyone);
+    expect(await seenBy(admin)).toEqual(everyone);
+    expect(await seenBy(plain)).toEqual([null, null, null]);
+    const changed = await api.updateMember(
+      id,
+      admin.me.person.id,
+      { role: "member" },
+      { client: owner.client },
+    );
+    expect(changed.email).toBe(admin.me.person.email);
+    expect(await seenBy(admin)).toEqual([null, null, null]);
+  });
+
   test("a workspace keeps an owner, even when two leave at once", async () => {
     const { owner, admin, id } = await team();
     const leave = (person: Person) =>
