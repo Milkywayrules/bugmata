@@ -451,10 +451,18 @@ export function watchTab(onEnd: () => void): void {
     // The page has not seen this event yet, so the field holds just what the person typed.
     typed.set(element, fieldValue(element), isSecretField(element), { person: true });
     const inputType = event instanceof InputEvent ? event.inputType : "";
+    // An editor that keeps its text elsewhere puts the selected part in a `<textarea>` for a
+    // cut or a menu. An empty one then says nothing about the text, but after these keys it does.
+    const isWhole =
+      !(element instanceof HTMLTextAreaElement) ||
+      inputType.startsWith("history") ||
+      edited?.key === "Backspace" ||
+      edited?.key === "Delete";
     // A page can also delete the text after another key.
     const isDeleted =
       byPerson?.element === element &&
       byPerson.maySay &&
+      isWhole &&
       (byPerson.deletes || inputType.startsWith("history")) &&
       !inputType.startsWith("insert");
     onTyping(element, Date.now(), isDeleted && isEmpty(element));
@@ -462,7 +470,7 @@ export function watchTab(onEnd: () => void): void {
     if (!typing?.step.left_empty) return;
     // Some pages put a text such as "0" back at once.
     setTimeout(() => {
-      if (last !== typing || isEmpty(element)) return;
+      if (ended || last !== typing || isEmpty(element)) return;
       delete typing.step.left_empty;
       update({});
     }, EDITOR_DRAWS);

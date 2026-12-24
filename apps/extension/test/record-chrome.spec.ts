@@ -857,10 +857,25 @@ test("says that a person left a field empty, and not that the page did", async (
       event.preventDefault();
       keys.value = "";
     });
+    // For a cut, it puts the selected part there and the browser cuts that.
+    const cut = document.createElement("textarea");
+    cut.setAttribute("aria-label", "Cut");
+    cut.addEventListener("cut", () => {
+      cut.value = "a word";
+      cut.select();
+    });
+    const command = document.createElement("input");
+    command.setAttribute("aria-label", "Command");
+    command.addEventListener("keydown", (event) => {
+      if (event.key !== "h") return;
+      event.preventDefault();
+      command.select();
+      document.execCommand("delete");
+    });
     const zero = document.createElement("input");
     zero.setAttribute("aria-label", "Zero");
     zero.addEventListener("input", () => (zero.value ||= "0"));
-    document.body.append(keys, zero);
+    document.body.append(keys, cut, command, zero);
   });
   await record(shop);
   const use = async (label: string, ...keys: string[]) => {
@@ -882,6 +897,8 @@ test("says that a person left a field empty, and not that the page did", async (
   await use("Closing", "Backspace");
   await use("Spaces", ...clear, "Space");
   await use("Keys", "a", "b", "Backspace");
+  await use("Cut", "a", "ControlOrMeta+a", "ControlOrMeta+x");
+  await use("Command", "a", "h");
   await use("Zero", "5", "Backspace");
   await use("Stuck", "a", "Backspace");
   for (const label of ["Password", "Code", "Card number", "Suggested", "Picker", "Combo"])
@@ -892,7 +909,7 @@ test("says that a person left a field empty, and not that the page did", async (
   await submit(check);
   const { steps } = await arrived(check);
   const typed = steps.filter(({ action }) => action === "type");
-  expect(new Set(typed.map(({ name }) => name)).size).toBe(16);
+  expect(new Set(typed.map(({ name }) => name)).size).toBe(18);
   expect(typed.filter((step) => step.left_empty).map(({ name }) => name)).toEqual([
     "Email",
     "Digits",
