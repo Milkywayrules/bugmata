@@ -66,7 +66,7 @@ const VALUE_ANYWHERE =
 const SHORT_ADDRESS =
   // A quote belongs to the path in `/it's` and in `/items(name='x')`, and not in `'/a','b'`.
   // oxlint-disable-next-line no-control-regex -- our own mark, see cleanText
-  /(?<=^|[\s"'`(=])(\/(?:[^\s"'`<>?\u0000]|(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])|(?<=[(=])'|'(?=\)|,\w{1,40}=')){0,2000}\?[^\s"'`<>)]+)([^\s"<>`]{0,5000})/gu;
+  /(?<=^|[\s"'`(=])(\/(?:[^\s"'`<>?\u0000]|(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])|(?<=[(=])'|(?<![(=])'(?=\)|,\w{1,40}=')){0,2000}\?[^\s"'`<>)]+)([^\s"<>`]{0,5000})/gu;
 const LONG_WORD = /[\w+/=-]{20,}/g;
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -328,13 +328,14 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
   const without = text
     .replaceAll("\u0000", "\ufffd")
     .replace(ADDRESS_AND_REST, keepBoth)
-    .replace(SHORT_ADDRESS, keepBoth)
-    .replace(VALUE_ANYWHERE, hideValue);
+    .replace(SHORT_ADDRESS, keepBoth);
   // An address can hold the mark of an earlier one.
   const restore = (part: string): string =>
     // oxlint-disable-next-line no-control-regex -- our own mark, which no text from outside can hold
     part.replace(/\u0000(\d+)\u0000/g, (_, at: string) => restore(addresses[Number(at)] ?? ""));
   const words = cleanWords(without);
+  // After the secrets, so that it does not cut one of them in half.
+  words.text = words.text.replace(VALUE_ANYWHERE, hideValue);
   const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };
   return {
     text: restore(hidden.text).replaceAll("\u0000", ""),

@@ -180,7 +180,7 @@ function placeOf(
 export function describeElement(element: Element): Found {
   const role = roleOf(element);
   // What someone chose stays private, and its place in the list says the same.
-  if (role === "option") return { role };
+  if (element.closest("[role=option]") || role === "option") return role ? { role } : {};
   const name = nameOf(element);
   return {
     ...(role && { role }),

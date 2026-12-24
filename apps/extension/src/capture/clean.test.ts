@@ -78,6 +78,8 @@ test.each([
   ["/I(A='1',B='2')?q=Jane", "/I(A='1',B='2')?q=[masked]"],
   ["[/login?next=a&phone=0812]", "[/login?next=[masked]&phone=[masked]]"],
   ["url:./a'?name=O'Brien end", "url:./a'?name=[masked] end"],
+  ["postgres://me:Pa&ss=9kd@db.example/x", "postgres://[masked]@db.example/x"],
+  ["users?id=5,token: hunter2", "users?id=[masked]: [masked]"],
   ["/it'é/a?phone=0812", "/it'é/a?phone=[masked]"],
   ["/men's-shoes?phone=0812", "/men's-shoes?phone=[masked]"],
   ['["x-apikey","shop-live-1"]', '["x-apikey","[masked]"]'],
@@ -194,4 +196,12 @@ test("hides the values of fields, whatever a page puts there", () => {
     "Note [masked]",
   );
   expect(hideAll("half \ud800 here", ["\ud800", "x".repeat(3_000_000)]).count).toBe(0);
+});
+
+test("stays fast on a text that a page made to be slow", () => {
+  const start = performance.now();
+  for (const part of ["(')", ",b='", "=')", "(/", "=/", "?a=", "'/a", "&a", "https://x?')"]) {
+    cleanText(`/a='${part.repeat(1000)}`);
+  }
+  expect(performance.now() - start).toBeLessThan(1000);
 });
