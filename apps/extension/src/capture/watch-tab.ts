@@ -170,18 +170,17 @@ export function watchTab(onEnd: () => void): void {
 
   // ---- Steps ---------------------------------------------------------------
 
-  let last:
-    | {
-        element: Element | undefined;
-        key: string;
-        step: StepDraft;
-        hidden: Hidden;
-        chosen: string | undefined;
-      }
-    | undefined;
+  interface LastStep {
+    element: Element | undefined;
+    key: string;
+    step: StepDraft;
+    hidden: Hidden;
+    chosen: string | undefined;
+  }
+  let last: LastStep | undefined;
 
-  /** The control with a hidden choice whose keys already have their one step. */
-  let quiet: Element | undefined;
+  /** The one step for keys on a control with a hidden choice, until something else happens. */
+  let quiet: LastStep | undefined;
 
   const calendars = new WeakSet<Element>();
   function calendarAt(element: Element): Element | undefined {
@@ -222,7 +221,7 @@ export function watchTab(onEnd: () => void): void {
     const isCaused =
       fields.action === "scroll" ||
       fields.action === "navigate" ||
-      (fields.action === "type" && element === quiet);
+      (fields.action === "type" && element === quiet?.element);
     if (!isCaused) quiet = undefined;
     last = { element, key: newKey(), step: data, hidden, chosen };
     put(last.key, { kind: "step", data, hidden, chosen }, true);
@@ -240,9 +239,10 @@ export function watchTab(onEnd: () => void): void {
    * because together they would give the choice away.
    */
   function onQuietKey(control: Element): void {
-    if (quiet === control) return;
+    // Some pages draw a new control for each key, so another element is no other control.
+    if (quiet) return;
     step(control, { action: "key", t_ms: Date.now() });
-    quiet = control;
+    quiet = last;
   }
 
   let byHand = 0;
@@ -314,12 +314,18 @@ export function watchTab(onEnd: () => void): void {
       last.chosen === chosen
     )
       return;
-    // The choice says more than the keys that led to it.
-    if (last?.element === dropdown && last.step.action === "key" && !last.step.key) {
+    // The choice says more than the keys that led to it, so it takes the place of their step.
+    if (quiet) {
+      const hidden = { ...none(), inputs: 1 };
+      const data: StepDraft = {
+        ...named(dropdown, hidden),
+        action: "select",
+        t_ms: now,
+        value: MASKED,
+      };
+      last = { element: dropdown, key: quiet.key, step: data, hidden, chosen };
       quiet = undefined;
-      last.hidden.inputs += 1;
-      last.chosen = chosen;
-      return update({ action: "select", value: MASKED, until_ms: now }, true);
+      return put(last.key, { kind: "step", data, hidden, chosen }, true);
     }
     step(
       dropdown,

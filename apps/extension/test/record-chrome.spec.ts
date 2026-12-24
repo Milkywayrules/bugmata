@@ -854,6 +854,65 @@ test("says once that keys were used where they could give a choice away", async 
   expect(inField.some(({ keystrokes }) => keystrokes !== undefined)).toBe(false);
 });
 
+test("does not count the keys when the page draws a new control for each", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await shop.evaluate(() => {
+    // Days that are buttons, in a month that is drawn again with every key.
+    const month = document.createElement("div");
+    month.id = "month";
+    document.body.prepend(month);
+    let at = 14;
+    const draw = () => {
+      const days = Array.from({ length: 31 }, (_, day) => `<button>${day + 1}</button>`);
+      month.innerHTML = `<div role="grid">${days.join("")}</div>`;
+      month.querySelectorAll("button")[at]!.focus();
+    };
+    month.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight") return;
+      at += 1;
+      draw();
+    });
+    // A list inside a component, which its options cannot reach.
+    const list = document.createElement("div");
+    list.id = "component";
+    list.innerHTML = ["Flu", "Gout", "Mumps", "Rabies"]
+      .map((name) => `<div role="option" tabindex="0">${name}</div>`)
+      .join("");
+    list.attachShadow({ mode: "open" }).innerHTML = '<div role="listbox"><slot></slot></div>';
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown")
+        ((event.target as Element).nextElementSibling as HTMLElement).focus();
+    });
+    document.body.prepend(list);
+    draw();
+  });
+  await record(shop);
+  const press = async (key: string, times: number) => {
+    for (let at = 0; at < times; at++) {
+      await shop.keyboard.press(key);
+      // As slow as a person, so that the choice comes long after the first key.
+      await shop.waitForTimeout(150);
+    }
+  };
+  await shop.locator("#month button").nth(14).focus();
+  await press("ArrowRight", 3);
+  await press("Enter", 1);
+  await shop.locator("#component [role=option]").first().focus();
+  await press("ArrowDown", 3);
+  await press("Tab", 1);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(steps.map(({ action, key }) => [action, key].filter(Boolean).join(" "))).toEqual([
+    "select",
+    "key",
+    "key Tab",
+  ]);
+  expect(all).not.toMatch(/Gout|Mumps|Rabies/);
+});
+
 const many = (count: number, make: (at: number) => string) =>
   Array.from({ length: count }, (_, at) => make(at + 1)).join("");
 
