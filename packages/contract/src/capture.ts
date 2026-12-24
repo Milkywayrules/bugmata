@@ -111,7 +111,8 @@ const HAS_CHOICE: ReadonlySet<string | undefined> = new Set([
 function hideChoice(step: Step): Step {
   const { key, keystrokes: _count, ...rest } = step;
   if (step.action === "select") return rest;
-  if (step.action === "type" && HAS_CHOICE.has(step.role)) {
+  // The extension also leaves out the number of presses where even that is a secret.
+  if (step.action === "type" && (HAS_CHOICE.has(step.role) || !step.keystrokes)) {
     const { left_empty: _empty, ...typed } = step;
     return typed;
   }

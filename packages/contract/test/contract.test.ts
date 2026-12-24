@@ -238,7 +238,7 @@ describe("capture", () => {
   });
 
   test("only a type step says that a field was left empty, and never for a hidden choice", () => {
-    const base = { t_ms: 1, action: "type", role: "textbox", left_empty: true };
+    const base = { t_ms: 1, action: "type", role: "textbox", keystrokes: 3, left_empty: true };
     expect(acceptsStep(base)).toBe(true);
     expect(acceptsStep({ ...base, left_empty: false })).toBe(false);
     expect(acceptsStep({ ...base, action: "key" })).toBe(false);
@@ -248,6 +248,10 @@ describe("capture", () => {
     }));
     const parsed = captureSchema.parse({ ...sampleCapture, steps }).steps ?? [];
     expect(parsed.map((step) => step.left_empty)).toEqual([true, undefined, undefined, undefined]);
+    // A password field has no number of presses.
+    const secret = { ...base, keystrokes: undefined };
+    const [password] = captureSchema.parse({ ...sampleCapture, steps: [secret] }).steps ?? [];
+    expect(password).not.toHaveProperty("left_empty");
   });
 
   test("a chosen option takes the place of the masked value, and only in a select step", () => {

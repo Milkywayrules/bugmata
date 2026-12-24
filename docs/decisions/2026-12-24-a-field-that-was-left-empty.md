@@ -9,7 +9,7 @@ It adds to [keys and chosen options](2026-12-24-keys-and-chosen-options.md), whe
 
 ## Limits
 
-- **Never for a password, one-time code or card field,** and never for a control with a hidden choice.
+- **Never for a password, one-time code or card field,** and never for a control with a hidden choice, or a text field with suggestions or a calendar. The server also drops the mark when a step has no number of key presses, because the extension leaves that out for the same fields.
 - **A missing mark says nothing.** The field can still have text, or be one of those.
 - **Only what the person did counts.** When the page empties a field, such as after sending a message, there is no mark.
 
@@ -17,7 +17,7 @@ It adds to [keys and chosen options](2026-12-24-keys-and-chosen-options.md), whe
 
 When we recorded the 20 bugs of our test again, one report still missed its cause. Someone had typed a filter and deleted all of it, and the empty field was the bug. The report only said that they had typed.
 
-An empty field gives away no text. The number of key presses is in the report already.
+An empty field gives away no text. The number of key presses is in the report already. With the mark, it can hint at how long the deleted text was, just as it hints today at the length of a text that stays. We accept that.
 
 ## What we rejected
 
