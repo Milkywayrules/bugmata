@@ -1,4 +1,4 @@
-import { queryClient } from "./queries.ts";
+import { meQuery, queryClient } from "./queries.ts";
 
 // Other tabs must not keep showing the person before.
 const tabs = new BroadcastChannel("usetarsee-session");
@@ -50,6 +50,8 @@ export async function signIn(email: string, code: string): Promise<void> {
 export async function signOut(): Promise<void> {
   await call("sign-out", {});
   personChanged();
+  // Known without asking, so a bad connection can't keep the old page on the screen.
+  queryClient.setQueryData(meQuery.queryKey, null);
 }
 
 /** The name that teammates and invited people see. */

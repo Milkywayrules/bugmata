@@ -4,7 +4,7 @@ import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
-import { clientOf, expectAccessible, signIn, test } from "./person.ts";
+import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 const random = () => randomBytes(32).toString("base64url");
 
@@ -166,6 +166,8 @@ test("a person with several projects picks one, and can change the account", asy
   await allow(page).click();
   expect((await sent).postDataJSON()).toMatchObject({ project_id: second.id });
   await expect.poll(() => program.answers.length).toBe(1);
+  // The program has its answer before the browser has opened the program's page.
+  await expect(page.getByText("You can close this tab.")).toBeVisible();
 
   await page.goto(program.path);
   await page.getByRole("button", { name: "Use another account" }).click();
@@ -184,16 +186,93 @@ test("a person in two workspaces has to pick the project", async ({ page }) => {
   other.id = "wsp_other";
   other.name = "Somebody else";
   other.projects[0]!.id = "prj_other";
-  await page.route("**/api/v1/me", (route) =>
-    route.fulfill({ json: { ...me, workspaces: [other, ...me.workspaces] } }),
-  );
+  other.projects[0]!.name = "Shop";
+  let workspaces = [other, ...me.workspaces];
+  await page.route("**/api/v1/me", (route) => route.fulfill({ json: { ...me, workspaces } }));
   const program = await startProgram();
   await page.goto(program.path);
   await allow(page).click();
   await expect(page.getByLabel("Project")).toBeFocused();
-  await page.getByLabel("Project").selectOption(me.workspaces[0]!.projects[0]!.id);
+  // The one that they pick is not theirs any more, so the page asks who they are again.
+  await page.getByLabel("Project").selectOption("prj_other");
+  workspaces = me.workspaces;
+  await allow(page).click();
+  await expect(page.getByRole("alert")).toContainText("no such project");
+  await expect(page.getByRole("main")).not.toContainText("Shop");
   await allow(page).click();
   await expect.poll(() => program.answers.length).toBe(1);
   expect(program.answers[0]!.get("code")).toBeTruthy();
+  program.stop();
+});
+
+test("nobody answers for the person who was here before", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(page.getByText("Signed in as")).toBeVisible();
+  // Another tab would tell this one. Here the message gets lost.
+  await page.context().clearCookies();
+  const email = `${crypto.randomUUID()}@example.test`;
+  const there = await page.context().newPage();
+  await keepWatching(there);
+  await there.addInitScript(() => {
+    BroadcastChannel.prototype.postMessage = () => {};
+  });
+  await there.goto("/");
+  await signIn(there, email);
+  await page.evaluate(() => {
+    const later = Date.now() + 120_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  program.stop();
+});
+
+test("a session that ended leads to sign-in and back", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(allow(page)).toBeVisible();
+  await page.context().clearCookies();
+  await page.evaluate(() => {
+    const later = Date.now() + 120_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page).toHaveURL(/\/sign-in/);
+  await signIn(page, undefined, allow(page));
+  await allow(page).click();
+  await expect.poll(() => program.answers.length).toBe(1);
+  expect(program.answers[0]!.get("code")).toBeTruthy();
+  program.stop();
+});
+
+test("a refusal shows at once, also when nothing else answers", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(allow(page)).toBeVisible();
+  await page.route("**/api/v1/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : undefined,
+  );
+  await allow(page).click();
+  await expect(page.getByRole("alert")).toContainText("That did not work");
+  await expect(allow(page)).toBeEnabled();
+  program.stop();
+});
+
+test("the page goes away when the person changes the account", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await page.route(/\/assets\/sign-in/, () => {});
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByRole("heading", { name: "You are signed out" })).toBeFocused();
+  await expect(page.getByRole("main")).not.toContainText("@example.test");
   program.stop();
 });

@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/connections")({
 const MAY: Record<TokenScope, string> = {
   "reports:read": "reads reports",
   "reports:create": "sends reports",
-  "reports:work": "takes reports and hands over fixes",
+  "reports:work": "takes and assigns reports, and hands over fixes",
 };
 const describe = (scopes: readonly TokenScope[]) => {
   const all = scopes.map((scope) => MAY[scope]).join(", ");

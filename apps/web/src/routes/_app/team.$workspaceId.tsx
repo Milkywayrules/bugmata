@@ -117,9 +117,8 @@ function Members() {
   // Only owners and admins get addresses. After a change of role, the old list stays
   // on the page until the new one is here, so that nobody loses what they typed.
   const maySeeAddresses = workspace.role !== "member";
-  const members = answer.members.map((member) =>
-    maySeeAddresses ? member : { ...member, email: null },
-  );
+  const shown = (member: Member) => (maySeeAddresses ? member : { ...member, email: null });
+  const members = answer.members.map(shown);
   const isOld = maySeeAddresses && answer.members.some(({ email }) => email === null);
   useEffect(() => {
     if (isOld) void client.invalidateQueries({ queryKey: membersQuery(workspace.id).queryKey });
@@ -198,7 +197,7 @@ function Members() {
         <Dialog open={open?.what === "change"} onOpenChange={dismiss}>
           {open?.what === "change" && (
             <ChangeRole
-              member={open.member}
+              member={shown(open.member)}
               close={close}
               focusAfter={focusAfter}
               name={open.name}
@@ -207,7 +206,12 @@ function Members() {
         </Dialog>
         <AlertDialog open={open?.what === "remove"} onOpenChange={dismiss}>
           {open?.what === "remove" && (
-            <Remove member={open.member} close={close} focusAfter={focusAfter} name={open.name} />
+            <Remove
+              member={shown(open.member)}
+              close={close}
+              focusAfter={focusAfter}
+              name={open.name}
+            />
           )}
         </AlertDialog>
       </section>

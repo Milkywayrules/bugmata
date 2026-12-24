@@ -26,7 +26,9 @@ test("a person makes a token, sees what it may do, and ends it", async ({ page }
   const list = page.getByRole("list", { name: "Connections" });
   await expect(list).toContainText("CI <b>shop</b>");
   await expect(list).toContainText("My first project in My workspace");
-  await expect(list).toContainText("Reads reports, takes reports and hands over fixes");
+  await expect(list).toContainText(
+    "Reads reports, takes and assigns reports, and hands over fixes",
+  );
   await expect(list).toContainText("Last used");
 
   const end = page.getByRole("button", { name: "End the connection: CI <b>shop</b>" });

@@ -346,6 +346,33 @@ test("coming back to the tab also shows a new role", async ({ page, browser }) =
   await expect(guest.getByLabel("Email")).toBeVisible();
 });
 
+test("a new owner sees addresses, also when the list just came", async ({ page, browser }) => {
+  await page.goto("/");
+  await signIn(page);
+  const guest = await another(browser, newEmail());
+  const { workspace, member } = await join(page, guest, "Budi");
+  await api.renameWorkspace(workspace, { name: "Shop" }, { client: clientOf(page) });
+  const laterBy = (seconds: number) =>
+    guest.evaluate((more) => {
+      const now = Date.now() + more * 1000;
+      Date.now = () => now;
+    }, seconds);
+  // The page knows who is here for 60 seconds, and got the list of people 40 seconds later.
+  await guest.goto("/settings");
+  const menu = guest.getByRole("button", { name: "Budi" });
+  await expect(menu).toBeVisible();
+  await laterBy(40);
+  await menu.click();
+  await guest.getByRole("menuitem", { name: "Team of Shop" }).click();
+  const people = guest.getByRole("list", { name: "People" });
+  await expect(people).toContainText("You");
+  await expect(people).not.toContainText("@");
+  await api.updateMember(workspace, member, { role: "owner" }, { client: clientOf(page) });
+  await laterBy(30);
+  await guest.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
+  await expect(people).toContainText("Signs in as");
+});
+
 test("an invitation that is already gone says so and keeps the focus", async ({
   page,
   browser,
@@ -464,13 +491,19 @@ test("a new role keeps the page and what was typed", async ({ page, browser }) =
   await api.updateMember(workspace, id, { role: "owner" }, { client });
   await comeBack();
   await expect(people).toContainText("Signs in as");
-  await expect(people.getByRole("button", { name: /^Change role/ })).toHaveCount(2);
   await expect(field).toHaveValue("typed@example.test");
   await expect(field).toBeFocused();
+  await expect(people.getByRole("button", { name: /^Change role/ })).toHaveCount(2);
+  await people
+    .getByRole("button", { name: /^Change role/ })
+    .first()
+    .click();
+  const dialog = guest.getByRole("dialog");
+  await expect(dialog).toContainText("Signs in as");
 
   // The addresses go away with the right to see them, also when nothing loads.
   offline = true;
   await api.updateMember(workspace, id, { role: "member" }, { client });
   await comeBack();
-  await expect(people).not.toContainText("@");
+  await expect(guest.getByText("Signs in as")).toHaveCount(0);
 });
