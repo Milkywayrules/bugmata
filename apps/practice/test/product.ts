@@ -56,7 +56,7 @@ export async function startProduct(): Promise<Product> {
   });
   let problems = "";
   running.stderr.on("data", (text) => (problems += text));
-  const exited = new Promise<void>((resolve) => running.once("exit", () => resolve()));
+  const exited = new Promise<void>((resolve) => running.once("close", () => resolve()));
 
   const stop = async () => {
     running.stdin.end();

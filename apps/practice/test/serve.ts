@@ -19,7 +19,7 @@ const env = {
 
 const headers = securityHeaders(new URL(env.S3_ENDPOINT).origin);
 // First, because nothing else may start when the port is taken.
-const server = Bun.serve({
+Bun.serve({
   hostname: "127.0.0.1",
   port,
   async fetch(request) {
@@ -44,8 +44,19 @@ const server = Bun.serve({
   },
 });
 
+let running: Bun.Subprocess | undefined;
 // The test holds our input open, so this also ends when the test is killed.
-const ended = Bun.stdin.text();
+void Bun.stdin.text().then(() => {
+  running?.kill("SIGKILL");
+  process.exit();
+});
+
+const healthy = () =>
+  fetch(`http://127.0.0.1:${port + 1}/api/health`).then(
+    (answer) => answer.ok,
+    () => false,
+  );
+if (await healthy()) throw new Error(`Port ${port + 1} is in use`);
 
 const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
 await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
@@ -56,17 +67,8 @@ await admin.close();
 const output = { stdout: "ignore", stderr: "inherit" } as const;
 const migration = Bun.spawnSync(["bun", "src/db/migrate.ts"], { cwd: api, env, ...output });
 if (!migration.success) process.exit(1);
-const running = Bun.spawn(["bun", "src/server.ts"], { cwd: api, env, ...output });
+running = Bun.spawn(["bun", "src/server.ts"], { cwd: api, env, ...output });
+void running.exited.then(() => process.exit(1));
 
-void ended.then(() => running.kill("SIGTERM"));
-
-const healthy = () =>
-  fetch(`http://127.0.0.1:${port + 1}/api/health`).then(
-    (answer) => answer.ok,
-    () => false,
-  );
-while (running.exitCode === null && !(await healthy())) await Bun.sleep(100);
-if (running.exitCode === null) console.log("ready");
-
-await running.exited;
-await server.stop(true);
+while (!(await healthy())) await Bun.sleep(100);
+console.log("ready");
