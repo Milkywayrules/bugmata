@@ -8,13 +8,17 @@ import { sampleCapture } from "@usetarsee/contract/samples";
 export const MAIL_FOLDER = `${tmpdir()}/usetarsee-web-test-mail`;
 
 /**
- * Use this one instead of Playwright's own. Playwright watches requests only while
- * a page has a route. Chrome can lose a request that starts at the moment the last
- * route goes away, and the page then waits for ever. This route always stays.
+ * Playwright watches requests only while a page has a route. Chrome can lose a
+ * request that starts at the moment the last route goes away, and the page then
+ * waits for ever. This route stays, as long as nobody calls `unrouteAll`.
  */
+export const keepWatching = (page: Page) =>
+  page.route("**/keeps-watching", (route) => route.abort());
+
+/** Use this one instead of Playwright's own, and `keepWatching` for a page that a test opens. */
 export const test = base.extend({
   page: async ({ page }, use) => {
-    await page.route("**/keeps-watching", (route) => route.abort());
+    await keepWatching(page);
     await use(page);
   },
 });

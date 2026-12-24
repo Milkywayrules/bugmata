@@ -47,8 +47,8 @@ export const Route = createFileRoute("/_app/team/$workspaceId")({
     if (!workspace) throw notFound();
     return { workspace };
   },
-  loader: ({ context, params }) =>
-    context.queryClient.ensureQueryData(membersQuery(params.workspaceId)),
+  loader: ({ context }) =>
+    context.queryClient.ensureQueryData(membersQuery(context.workspace.id, context.workspace.role)),
   head: ({ match }) => ({
     meta: [{ title: `Team of ${match.context.workspace.name} · usetarsee` }],
   }),
@@ -112,7 +112,7 @@ function useRefresh() {
 
 function Members() {
   const { workspace, me } = Route.useRouteContext();
-  const { members } = useSuspenseQuery(membersQuery(workspace.id)).data;
+  const { members } = useSuspenseQuery(membersQuery(workspace.id, workspace.role)).data;
   const heading = useRef<HTMLHeadingElement>(null);
   const [open, setOpen] = useState<{
     what: "change" | "remove";
@@ -122,9 +122,13 @@ function Members() {
     opener: HTMLElement;
   }>();
   const nameOf = namesIn(members, me.person.id);
-  /** The server decides. This only hides what it would refuse. */
-  const mayManage = ({ role }: Member) =>
-    workspace.role === "owner" || (workspace.role === "admin" && role === "member");
+  /**
+   * The server decides. This only hides what it would refuse, and what nobody
+   * should do to a mere name.
+   */
+  const mayManage = ({ id, role, email }: Member) =>
+    (id === me.person.id || email !== null) &&
+    (workspace.role === "owner" || (workspace.role === "admin" && role === "member"));
   const ask = (what: "change" | "remove", member: Member, opener: HTMLElement) =>
     setOpen({ what, member, name: nameOf(member.id, what === "change"), opener });
   const keepFocus = useKeepFocus(heading);
@@ -152,7 +156,9 @@ function Members() {
                     <bdi>{name}</bdi>
                   </p>
                   {/* Anyone can choose any name, so the address shows who it is. */}
-                  {member.email && <p className="text-sm wrap-anywhere">{member.email}</p>}
+                  {member.email && (
+                    <p className="text-sm wrap-anywhere">Signs in as {member.email}</p>
+                  )}
                   <p className="text-muted-foreground text-sm">{describeRole(member)}</p>
                 </div>
                 {mayManage(member) && (
@@ -242,7 +248,7 @@ function ChangeRole({ member, name, close, focusAfter }: AboutMember) {
           <DialogTitle className="wrap-anywhere">
             Change role: <bdi>{name}</bdi>
           </DialogTitle>
-          {member.email && <p className="wrap-anywhere">{member.email}</p>}
+          {member.email && <p className="wrap-anywhere">Signs in as {member.email}</p>}
         </DialogHeader>
         <RoleFields
           roles={workspace.role === "owner" ? Object.values(WorkspaceRole) : ["member"]}
@@ -295,7 +301,7 @@ function Remove({ member, name, close, focusAfter }: AboutMember) {
         <AlertDialogTitle className="wrap-anywhere">
           {isMe ? "Leave" : "Remove"} <bdi>{isMe ? workspace.name : name}</bdi>?
         </AlertDialogTitle>
-        {!isMe && member.email && <p className="wrap-anywhere">{member.email}</p>}
+        {!isMe && member.email && <p className="wrap-anywhere">Signs in as {member.email}</p>}
         <AlertDialogDescription>
           {isMe
             ? "You lose access to its projects and reports, and your extension and command line tool stop working there. Someone has to invite you to come back."

@@ -49,7 +49,7 @@ export function History({ report }: { report: Report }) {
   );
   const history = useQuery(historyQuery(report.report.id));
   const members = useQuery({
-    ...membersQuery(workspace?.id ?? ""),
+    ...membersQuery(workspace?.id ?? "", workspace?.role),
     enabled: workspace !== undefined,
   });
   // The report does not name everyone who ever touched it.

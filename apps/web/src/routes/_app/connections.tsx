@@ -1,5 +1,5 @@
 import { type AccessToken, createToken, revokeToken, TokenScope } from "@usetarsee/contract/client";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import {
@@ -28,7 +28,11 @@ export const Route = createFileRoute("/_app/connections")({
   beforeLoad: ({ context }) => ({
     projects: context.me.workspaces.flatMap((workspace) => workspace.projects),
   }),
-  loader: ({ context }) => context.queryClient.fetchQuery(connectionsQuery(context.projects)),
+  // It never fails, because the page itself says what did not load.
+  loader: ({ context }) =>
+    Promise.all(
+      context.projects.map(({ id }) => context.queryClient.prefetchQuery(connectionsQuery(id))),
+    ),
   head: () => ({ meta: [{ title: "Connections · usetarsee" }] }),
   component: Connections,
 });
@@ -44,22 +48,36 @@ const describe = (scopes: readonly TokenScope[]) => {
 };
 
 type Connection = AccessToken & { project: { id: string; name: string; workspace_id: string } };
+/** A token that was just made. Only this page holds its secret, and only while it is open. */
+type NewToken = AccessToken & { secret: string };
+
+const ENDING = ["end-connection"];
 
 function Connections() {
   const { me, projects } = Route.useRouteContext();
-  const connections = useSuspenseQuery(connectionsQuery(projects)).data;
+  // One question for each project. So a new project, or one that fails, takes nothing off the page.
+  const answers = useQueries({ queries: projects.map(({ id }) => connectionsQuery(id)) });
+  const connections: Connection[] = projects.flatMap((project, index) =>
+    (answers[index]?.data?.tokens ?? []).map((token) => ({ ...token, project })),
+  );
+  const missing = projects.filter((_, index) => answers[index]?.data === undefined);
+  const isLoading = answers.some(({ isPending, isFetching }) => isPending && isFetching);
   const heading = useRef<HTMLHeadingElement>(null);
   const keepFocus = useKeepFocus(heading);
   const [ending, setEnding] = useState<{ connection: Connection; opener: HTMLElement }>();
+  const [made, setMade] = useState<NewToken[]>([]);
+  const forget = (id: string) => setMade((now) => now.filter((token) => token.id !== id));
   const client = useQueryClient();
   const refresh = () => client.invalidateQueries({ queryKey: ["connections"] });
   const end = useMutation({
+    mutationKey: ENDING,
     mutationFn: ({ project, id }: Connection) => revokeToken(project.id, id),
-    onSettled: async (_, error) => {
+    onSettled: async (_, error, { id, name }) => {
+      if (!error) forget(id);
       await refresh();
       if (error) return;
       setEnding(undefined);
-      toast.add({ title: "Connection ended" });
+      toast.add({ title: `Connection ended: ${name}` });
     },
   });
   const workspaceOf = (id: string) => me.workspaces.find((workspace) => workspace.id === id)?.name;
@@ -72,7 +90,20 @@ function Connections() {
         <p>
           These programs work in your name. End the ones that you don't know or don't use any more.
         </p>
-        {connections.length === 0 ? (
+        {missing.length > 0 && !isLoading && (
+          <Alert variant="destructive">
+            <AlertTitle>This list is not complete</AlertTitle>
+            <AlertDescription className="space-y-3">
+              <p className="wrap-anywhere">
+                We could not load the connections of {missing.map(({ name }) => name).join(", ")}.
+              </p>
+              <Button variant="outline" size="sm" onClick={() => void refresh()}>
+                Try again
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+        {connections.length === 0 && missing.length === 0 && (
           <Empty className="border">
             <EmptyHeader>
               <EmptyTitle>Nothing is connected</EmptyTitle>
@@ -81,7 +112,8 @@ function Connections() {
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
-        ) : (
+        )}
+        {connections.length > 0 && (
           <ul aria-label="Connections" className="divide-y rounded-lg border">
             {connections.map((connection) => (
               <li
@@ -98,6 +130,7 @@ function Connections() {
                   </p>
                   <p className="text-muted-foreground text-sm">{describe(connection.scopes)}</p>
                   <p className="text-muted-foreground text-sm">
+                    Connected {formatWhen(connection.created_at)}.{" "}
                     {connection.last_used_at
                       ? `Last used ${formatWhen(connection.last_used_at)}`
                       : "Never used"}
@@ -121,10 +154,26 @@ function Connections() {
           </ul>
         )}
       </div>
-      {projects.length > 0 && <NewToken onMade={refresh} />}
+      {projects.length > 0 && (
+        <MakeToken
+          onMade={(token) => {
+            setMade((now) => [token, ...now]);
+            void refresh();
+          }}
+        />
+      )}
+      {/* Says that there is one, without reading the secret aloud. */}
+      <p aria-live="polite" className="sr-only">
+        {made[0] && `The token “${made[0].name}” is ready. Copy it below.`}
+      </p>
+      {made.map((token) => (
+        <Secret key={token.id} token={token} onDone={() => forget(token.id)} />
+      ))}
       <AlertDialog
         open={ending !== undefined}
-        onOpenChange={(isOpen) => !isOpen && !end.isPending && setEnding(undefined)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && client.isMutating({ mutationKey: ENDING }) === 0) setEnding(undefined);
+        }}
       >
         {ending && (
           <AlertDialogContent
@@ -163,7 +212,7 @@ function Connections() {
 }
 
 /** For places without a browser. The names of the variables are in packages/cli. */
-function NewToken({ onMade }: { onMade: () => Promise<void> }) {
+function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
   const { me } = Route.useRouteContext();
   const [name, setName] = useState("");
   const [projectId, setProjectId] = useState("");
@@ -177,13 +226,14 @@ function NewToken({ onMade }: { onMade: () => Promise<void> }) {
         scopes: [TokenScope["reports:read"], TokenScope["reports:work"]],
         expires_in_days: Number(days),
       }),
-    onSuccess: () => setName(""),
-    onSettled: onMade,
+    onSuccess: ({ token, secret }) => {
+      setName("");
+      onMade({ ...token, secret });
+      // The page keeps the only copy.
+      make.reset();
+    },
+    gcTime: 0,
   });
-  const lines = [
-    ["USETARSEE_SERVER", location.origin],
-    ["USETARSEE_TOKEN", make.data?.secret],
-  ] as const;
   return (
     <section aria-labelledby="new-token" className="space-y-3">
       <h2 id="new-token" className="text-xl font-bold">
@@ -230,7 +280,7 @@ function NewToken({ onMade }: { onMade: () => Promise<void> }) {
               />
               <FieldDescription id="token-help">
                 Whoever has the token can read the reports of this project with their recordings,
-                take them and hand over fixes, in your name.
+                take them and hand over fixes, in your name. It can never confirm a fix.
               </FieldDescription>
             </Field>
             {make.isError && (
@@ -245,24 +295,30 @@ function NewToken({ onMade }: { onMade: () => Promise<void> }) {
           </form>
         </CardContent>
       </Card>
-      <div aria-live="polite">
-        {make.data && (
-          <Alert>
-            <AlertTitle>Copy the token now. You can't see it again.</AlertTitle>
-            <AlertDescription className="space-y-3">
-              <p>Keep both as secrets of your CI or cloud session, never in a file of your code.</p>
-              {lines.map(([variable, value]) => (
-                <div key={variable} className="space-y-2">
-                  <p className="font-mono wrap-anywhere">
-                    {variable}={value}
-                  </p>
-                  <CopyButton text={value ?? ""}>Copy {variable}</CopyButton>
-                </div>
-              ))}
-            </AlertDescription>
-          </Alert>
-        )}
-      </div>
+    </section>
+  );
+}
+
+function Secret({ token, onDone }: { token: NewToken; onDone: () => void }) {
+  const lines = [
+    ["USETARSEE_SERVER", location.origin],
+    ["USETARSEE_TOKEN", token.secret],
+  ] as const;
+  return (
+    <section aria-label={`Token: ${token.name}`} className="space-y-3 rounded-lg border p-4">
+      <h2 className="font-bold wrap-anywhere">
+        Copy the token “<bdi>{token.name}</bdi>” now. You can't see it again.
+      </h2>
+      <p>Keep both as secrets of your CI or cloud session, never in a file of your code.</p>
+      {lines.map(([variable, value]) => (
+        <div key={variable} className="space-y-2">
+          <p className="font-mono wrap-anywhere">
+            {variable}={value}
+          </p>
+          <CopyButton text={value}>Copy {variable}</CopyButton>
+        </div>
+      ))}
+      <Button onClick={onDone}>Done, I saved it</Button>
     </section>
   );
 }

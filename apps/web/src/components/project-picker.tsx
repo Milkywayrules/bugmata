@@ -1,5 +1,5 @@
 import type { Workspace } from "@usetarsee/contract/client";
-import { Field, FieldLabel } from "@usetarsee/ui/field";
+import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
 import {
   NativeSelect,
   NativeSelectOptGroup,
@@ -31,6 +31,7 @@ export function ProjectPicker({
       </p>
     );
   }
+  const chosen = [first, ...others].find((project) => project.id === value);
   return (
     <Field>
       <FieldLabel htmlFor={id}>Project</FieldLabel>
@@ -39,6 +40,7 @@ export function ProjectPicker({
         id={id}
         className="w-full"
         required
+        aria-describedby={chosen && `${id}-workspace`}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
@@ -53,6 +55,12 @@ export function ProjectPicker({
           </NativeSelectOptGroup>
         ))}
       </NativeSelect>
+      {/* A closed list shows no groups, and two workspaces may have a project of the same name. */}
+      {chosen && (
+        <FieldDescription id={`${id}-workspace`} className="wrap-anywhere">
+          In the workspace <bdi>{chosen.workspace}</bdi>
+        </FieldDescription>
+      )}
     </Field>
   );
 }

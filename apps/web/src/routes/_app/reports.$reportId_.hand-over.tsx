@@ -229,10 +229,12 @@ function HandOverForm({ data }: { data: Report }) {
     // A question that already runs may have read the report before the fix arrived.
     await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
     const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
-    // An older fix may be there, but QA has turned it down and this one is asked for.
-    if (now.report.possible_actions.includes("hand_over")) return "nothing";
+    // A fix that QA turned down is not the one that waits for them now.
     const mine = now.untrusted.attempts.filter(
-      ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
+      ({ number, fixer, verdict }) =>
+        number > attemptsAtStart &&
+        fixer.member === me.person.id &&
+        (!verdict || verdict.result === "fixed"),
     );
     if (mine.length === 0) return "nothing";
     const sent = unanswered.current.find((one) => isSameForm(one, current))?.sent;

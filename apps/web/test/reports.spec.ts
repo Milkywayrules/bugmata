@@ -495,10 +495,13 @@ test("a fix that QA turned down does not count as this one", async ({ page }) =>
     { action: "still_broken", attempt: 1, note: "Still there" },
     { client },
   );
-  await api.actOnReport(report.id, { action: "accept" }, { client });
   await page.unroute(`**/reports/${report.id}`);
   arrives = false;
   await send.click();
+  await expect(alert).toContainText("It has not arrived so far");
+  await api.actOnReport(report.id, { action: "accept" }, { client });
+  await send.click();
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeHidden();
   await expect(alert).toContainText("It has not arrived so far");
 });
 

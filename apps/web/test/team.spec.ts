@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
-import { clientOf, expectAccessible, signIn, test } from "./person.ts";
+import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 const newEmail = () => `${crypto.randomUUID()}@example.test`;
 
@@ -14,6 +14,7 @@ async function openTeam(page: Page, name?: string) {
 /** Someone else, in a browser of their own. */
 async function another(browser: Browser, email: string, path = "/") {
   const page = await (await browser.newContext()).newPage();
+  await keepWatching(page);
   await page.goto(path);
   await signIn(page, email);
   return page;
@@ -75,7 +76,7 @@ test("someone is invited, joins with a name, gets another role and is removed", 
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Change role: Budi" })).toBeFocused();
   await expect(page.getByRole("list", { name: "People" })).toContainText(
-    `Budi${email}Admin, checks fixes`,
+    `BudiSigns in as ${email}Admin, checks fixes`,
   );
 
   // An admin invites members only, and cannot touch the owner.
@@ -130,9 +131,22 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   await invite.click();
   await expect(page.getByLabel("Email")).toHaveValue("");
   await expect(page.getByText("No email went out")).toBeVisible();
+  // Taking it back did not work, and neither did loading the list. So the note still counts.
+  let asked = 0;
+  await page.route(/invitations/, async (route) => {
+    if (route.request().method() === "GET") asked += 1;
+    await route.abort();
+  });
+  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
+  // The page gives up on the list after three tries.
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(page.getByText("could not be reached").first()).toBeVisible();
+  await expect(page.getByText("No email went out")).toBeVisible();
+  await page.unroute(/invitations/);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
   await expect(page.getByText("No email went out")).toBeHidden();
-  await page.unrouteAll();
+  await page.unroute("**/invitations");
   await page.getByLabel("Email").fill(email);
   await invite.click();
   await expect(page.getByText("No email went out")).toBeHidden();
@@ -311,7 +325,7 @@ test("a lost connection keeps the page and what was typed", async ({ page }) => 
   await expect(page.getByRole("alert").first()).toContainText("could not be reached");
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await expect(workspace).toHaveValue("Shop");
-  await page.unrouteAll();
+  await page.unroute("**/api/**");
   await invite.click();
   await expect(page.getByText("Invitation sent")).toBeVisible();
 });
@@ -388,7 +402,7 @@ test("joining and leaving count when the next question gets no answer", async ({
   await expect(guest.getByText("You are in the team now")).toBeVisible();
   await expect(guest.getByText("This page could not load")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
-  await guest.unrouteAll();
+  await guest.unroute("**/api/v1/me");
   await guest.getByRole("button", { name: "Try again" }).click();
   await expect(guest.getByRole("heading", { name: "Team of Shop" })).toBeVisible();
 

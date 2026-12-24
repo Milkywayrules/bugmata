@@ -11,10 +11,10 @@ import {
   listNetwork,
   listReports,
   listSteps,
-  type Project,
   listTokens,
   type Report,
   type ReportStatus,
+  type WorkspaceRole,
 } from "@usetarsee/contract/client";
 import {
   infiniteQueryOptions,
@@ -121,9 +121,10 @@ export const captureQuery = (reportId: string, captureId: string) =>
     queryFn: ({ signal }) => getReport(reportId, { capture_id: captureId }, { signal }),
   });
 
-export const membersQuery = (workspaceId: string) =>
+/** Owners and admins also get addresses, so a new role asks again. */
+export const membersQuery = (workspaceId: string, role: WorkspaceRole | undefined) =>
   queryOptions({
-    queryKey: ["members", workspaceId],
+    queryKey: ["members", workspaceId, role],
     queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
     staleTime: 60_000,
   });
@@ -142,19 +143,11 @@ export const receivedQuery = queryOptions({
   staleTime: 60_000,
 });
 
-/** The programs that this person let into these projects. */
-export const connectionsQuery = (projects: readonly Project[]) =>
+/** The programs that this person let into a project. */
+export const connectionsQuery = (projectId: string) =>
   queryOptions({
-    queryKey: ["connections", ...projects.map(({ id }) => id)],
-    queryFn: async ({ signal }) => {
-      const lists = await Promise.all(
-        projects.map(async (project) => {
-          const { tokens } = await listTokens(project.id, { signal });
-          return tokens.map((token) => ({ ...token, project }));
-        }),
-      );
-      return lists.flat();
-    },
+    queryKey: ["connections", projectId],
+    queryFn: ({ signal }) => listTokens(projectId, { signal }),
   });
 
 export const historyQuery = (reportId: string) =>
