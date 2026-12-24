@@ -69,7 +69,7 @@ test("a connection stays in the list when ending it did not work", async ({ page
   await page.getByRole("button", { name: "Make token" }).click();
   await expect(page.getByLabel("Project", { exact: true })).toBeFocused();
   await page.getByLabel("Project", { exact: true }).selectOption("Second");
-  await page.getByRole("button", { name: "Make token" }).click();
+  await page.getByRole("button", { name: "Make token" }).dblclick();
   await expect(list).toContainText("Second in My workspace");
   const { tokens } = await api.listTokens(second.id, { client });
   expect(tokens.map(({ name }) => name)).toEqual(["CI"]);
@@ -145,6 +145,6 @@ test("two projects with one name show their workspace", async ({ page, browser }
   await api.acceptInvitation(invitations[0]!.id, { client });
   await page.goto("/connections");
   const project = page.getByLabel("Project", { exact: true });
-  await project.selectOption(theirs!.projects[0]!.id);
+  await project.selectOption("My first project (Shop)");
   await expect(project).toHaveAccessibleDescription("In the workspace Shop");
 });

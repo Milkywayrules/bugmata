@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Button } from "@usetarsee/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@usetarsee/ui/field";
@@ -6,6 +5,7 @@ import { Input } from "@usetarsee/ui/input";
 import { toast } from "@usetarsee/ui/toast";
 import { useState } from "react";
 import { saveName } from "../../lib/auth.ts";
+import { useAction } from "../../lib/action.ts";
 
 export const Route = createFileRoute("/_app/settings")({
   head: () => ({ meta: [{ title: "Your name · usetarsee" }] }),
@@ -16,7 +16,7 @@ function Settings() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
   const [name, setName] = useState(me.person.name);
-  const save = useMutation({
+  const save = useAction({
     mutationFn: () => saveName(name),
     onSuccess: async () => {
       await router.invalidate();

@@ -1,4 +1,3 @@
-import { useMutation } from "@tanstack/react-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Button } from "@usetarsee/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
@@ -6,6 +5,7 @@ import { Input } from "@usetarsee/ui/input";
 import { type FormEvent, useState } from "react";
 import { sendCode, signIn } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
+import { useAction } from "../lib/action.ts";
 
 /** Only a path on this site, so that a link cannot send people somewhere else. */
 function safePath(next: unknown): string | undefined {
@@ -32,8 +32,8 @@ function SignIn() {
   const { next } = Route.useSearch();
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const send = useMutation({ mutationFn: () => sendCode(email) });
-  const enter = useMutation({
+  const send = useAction({ mutationFn: () => sendCode(email) });
+  const enter = useAction({
     mutationFn: () => signIn(email, code),
     onSuccess: () => router.navigate({ href: next ?? "/", replace: true }),
   });

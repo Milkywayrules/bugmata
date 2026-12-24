@@ -1,6 +1,6 @@
 import { connectionAnswerSchema } from "@usetarsee/contract";
-import { answerConnection } from "@usetarsee/contract/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { answerConnection, ApiError } from "@usetarsee/contract/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
@@ -10,6 +10,7 @@ import { ProjectPicker, stillChosen } from "../components/project-picker.tsx";
 import { signOut } from "../lib/auth.ts";
 import { useKeepFocus } from "../lib/keep-focus.ts";
 import { meQuery } from "../lib/queries.ts";
+import { useAction } from "../lib/action.ts";
 
 const PROGRAMS = {
   extension: {
@@ -23,6 +24,8 @@ const PROGRAMS = {
     warning: "Never send anyone the address of the page that opens next. It would let them in.",
   },
 };
+
+const ON_THIS_COMPUTER = /^http:\/\/(127\.0\.0\.1|\[::1\]):\d+\/callback$/;
 
 const NAMES = [
   "client",
@@ -74,7 +77,7 @@ function Connect() {
     me.workspaces.length > 1 && projects.length > 1 ? "" : (projects[0]?.id ?? ""),
   );
   const projectId = stillChosen(projects, picked);
-  const answer = useMutation({
+  const answer = useAction({
     mutationFn: async (choice: "allow" | "deny") => {
       const parsed = connectionAnswerSchema.parse({
         ...asked,
@@ -88,7 +91,7 @@ function Connect() {
     // Does not wait, so that the person hears about the refusal at once.
     onError: () => void client.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
-  const leave = useMutation({
+  const leave = useAction({
     mutationFn: signOut,
     onSuccess: () => {
       setHasLeft(true);
@@ -104,10 +107,10 @@ function Connect() {
       </Page>
     );
   }
-  if (hasLeft) {
+  if (hasLeft || leave.isPending) {
     return (
-      <Page key="left" title="You are signed out">
-        <p>The page to sign in opens now.</p>
+      <Page key="left" title={hasLeft ? "You are signed out" : "Signing out…"}>
+        <p>The page to sign in opens next.</p>
       </Page>
     );
   }
@@ -120,6 +123,21 @@ function Connect() {
     return (
       <Page title="This link is not complete">
         <p>Go back to the extension or the command line tool, and start again from there.</p>
+      </Page>
+    );
+  }
+  // The server has the last word, also about extensions. This only spares people a try.
+  const isUnknown =
+    (whole.data.client === "cli" && !ON_THIS_COMPUTER.test(whole.data.redirect_uri)) ||
+    (answer.error instanceof ApiError &&
+      answer.error.fields.some(({ path }) => path === "redirect_uri"));
+  if (isUnknown) {
+    return (
+      <Page key="unknown" title="We don't know this program">
+        <p>
+          Nothing was connected. Start again from the extension or the command line tool. If you see
+          this again, the program is not ours, or this server is not set up for it.
+        </p>
       </Page>
     );
   }

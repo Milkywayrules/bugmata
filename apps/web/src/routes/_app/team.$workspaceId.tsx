@@ -9,7 +9,7 @@ import {
   updateMember,
   WorkspaceRole,
 } from "@usetarsee/contract/client";
-import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import {
@@ -40,6 +40,7 @@ import { describeRole, RoleFields } from "../../components/roles.tsx";
 import { formatWhen } from "../../components/when.tsx";
 import { useKeepFocus } from "../../lib/keep-focus.ts";
 import { invitationsQuery, membersQuery, meQuery } from "../../lib/queries.ts";
+import { useAction } from "../../lib/action.ts";
 
 export const Route = createFileRoute("/_app/team/$workspaceId")({
   beforeLoad: ({ context, params }) => {
@@ -231,7 +232,7 @@ function ChangeRole({ member, name, close, focusAfter }: AboutMember) {
   const refresh = useRefresh();
   const [value, setValue] = useState({ role: member.role, is_qa: member.is_qa });
   const isMe = member.id === me.person.id;
-  const save = useMutation({
+  const save = useAction({
     mutationKey: IN_DIALOG,
     // Only what this person changed. The rest may be old by now, and sending it
     // would undo what another owner did meanwhile.
@@ -292,7 +293,7 @@ function Remove({ member, name, close, focusAfter }: AboutMember) {
   const router = useRouter();
   const client = useQueryClient();
   const isMe = member.id === me.person.id;
-  const remove = useMutation({
+  const remove = useAction({
     mutationKey: IN_DIALOG,
     mutationFn: () => removeMember(workspace.id, member.id),
     onSettled: async (_, error) => {
@@ -362,7 +363,7 @@ function Invite() {
   });
   const [workspaceName, setWorkspaceName] = useState("");
   const isUnnamed = workspace.name === FIRST_NAME;
-  const invite = useMutation({
+  const invite = useAction({
     mutationFn: async (to: string) => {
       if (isUnnamed) {
         const name = workspaceName.replace(/\s+/g, " ").trim();
@@ -384,7 +385,7 @@ function Invite() {
     onError: tellRefusal,
     onSettled: refresh,
   });
-  const revoke = useMutation({
+  const revoke = useAction({
     mutationFn: (id: string) => revokeInvitation(workspace.id, id),
     onSuccess: () => toast.add({ title: "Invitation taken back" }),
     onError: (error) =>
@@ -531,7 +532,7 @@ function Rename() {
   const refresh = useRefresh();
   const [typed, setTyped] = useState<string>();
   const name = typed ?? workspace.name;
-  const rename = useMutation({
+  const rename = useAction({
     mutationFn: () => renameWorkspace(workspace.id, { name }),
     onError: tellRefusal,
     onSettled: async (_, error) => {

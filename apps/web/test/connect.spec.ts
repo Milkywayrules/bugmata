@@ -137,13 +137,21 @@ test("a program that the server does not know gets no answer", async ({ page }) 
   ]) {
     const program = await startProgram({ redirect_uri });
     await page.goto(program.path);
-    for (const button of ["Allow", "Don't allow"]) {
-      await page.getByRole("button", { name: button, exact: true }).click();
-      await expect(page.getByRole("alert")).toContainText("does not know the program");
-      await expect(page).toHaveURL(/\/connect\?/);
-    }
+    await expect(page.getByRole("heading", { name: "We don't know this program" })).toBeFocused();
+    await expect(page.getByRole("button")).toHaveCount(0);
     program.stop();
   }
+  // Only the server knows our extensions.
+  const redirect_uri = "https://evil.example/callback";
+  const program = await startProgram({ client: "extension", redirect_uri });
+  for (const button of ["Allow", "Don't allow"]) {
+    await page.goto(program.path);
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await expect(page.getByRole("heading", { name: "We don't know this program" })).toBeFocused();
+    await expect(page.getByRole("button")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/connect\?/);
+  }
+  program.stop();
   await page.goto("/connect?client=cli&state=short");
   await expect(page.getByRole("heading", { name: "This link is not complete" })).toBeVisible();
   await expect(allow(page)).toBeHidden();
@@ -271,8 +279,15 @@ test("the page goes away when the person changes the account", async ({ page }) 
   const program = await startProgram();
   await page.goto(program.path);
   await page.route(/\/assets\/sign-in/, () => {});
+  const answers: (() => void)[] = [];
+  await page.route("**/api/auth/sign-out", (route) => {
+    answers.push(() => void route.continue());
+  });
   await page.getByRole("button", { name: "Use another account" }).click();
-  await expect(page.getByRole("heading", { name: "You are signed out" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Signing out…" })).toBeFocused();
+  await expect(page.getByRole("button")).toHaveCount(0);
+  answers[0]!();
+  await expect(page.getByRole("heading", { name: "You are signed out" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("@example.test");
   program.stop();
 });

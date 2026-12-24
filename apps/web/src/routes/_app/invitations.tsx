@@ -3,7 +3,7 @@ import {
   declineInvitation,
   type ReceivedInvitation,
 } from "@usetarsee/contract/client";
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
@@ -18,6 +18,7 @@ import { formatWhen } from "../../components/when.tsx";
 import { saveName } from "../../lib/auth.ts";
 import { useKeepFocus } from "../../lib/keep-focus.ts";
 import { meQuery, receivedQuery } from "../../lib/queries.ts";
+import { useAction } from "../../lib/action.ts";
 
 /** The mail of an invitation leads here. Its address is in apps/api. */
 export const Route = createFileRoute("/_app/invitations")({
@@ -37,7 +38,7 @@ function Invitations() {
   const keepFocus = useKeepFocus(heading);
   const isNameless = !me.person.name;
 
-  const answer = useMutation({
+  const answer = useAction({
     mutationFn: async ({ id, accept }: { id: string; accept: boolean }) => {
       if (!accept) {
         await declineInvitation(id);

@@ -194,9 +194,20 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
     await page.getByRole("button", { name: /@example.test/ }).click();
     await page.getByRole("menuitem", { name: "Sign out" }).click();
   };
-  await page.route("**/api/auth/sign-out", (route) => route.fulfill({ status: 500 }));
+  await page.getByRole("button", { name: /@example.test/ }).click();
+  await page.getByRole("menuitem", { name: "Your name" }).click();
+  await page.getByLabel("Name").fill("Not saved yet");
+  const answers: (() => void)[] = [];
+  await page.route("**/api/auth/sign-out", (route) => {
+    answers.push(() => void route.fulfill({ status: 500 }));
+  });
   await leave();
+  await expect(page.getByText("Signing out…")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Projects" })).toBeHidden();
+  answers[0]!();
   await expect(page.getByRole("alert")).toContainText("You are still signed in");
+  await expect(page.getByRole("main")).toBeFocused();
+  await expect(page.getByLabel("Name")).toHaveValue("Not saved yet");
   await page.unroute("**/api/auth/sign-out");
   await leave();
   await expect(page).toHaveURL(/\/sign-in/);
