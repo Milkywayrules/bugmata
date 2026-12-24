@@ -61,8 +61,8 @@ export const sampleReport: Report = {
     ],
     qa: {
       title: "Clear order does nothing after I use a coupon",
-      expected: "The order is empty and the total is zero.",
-      actual: "The order stays, and no message says why.",
+      expected: "An empty order, and the total back at zero.",
+      actual: "Nothing. The order just stays there, and there's no message either.",
     },
     page: {
       ...sampleCapture.page,
@@ -94,9 +94,9 @@ export const sampleReportWithFix: Report = {
         handed_over_at: "2026-12-01T04:40:00.000Z",
         handover: {
           commit: "4f2c9ab",
-          note: "Clearing an order now also works when it has a coupon.",
-          before: { kind: "none", reason: "This is a sample, so there is no recording." },
-          after: { kind: "none", reason: "This is a sample, so there is no recording." },
+          note: "Clear order now works with a coupon too.",
+          before: { kind: "none", reason: "This is a sample, so there's no recording." },
+          after: { kind: "none", reason: "This is a sample, so there's no recording." },
           test: {
             path: "e2e/clear-order.spec.ts",
             checks: "Uses a coupon, presses Clear order and looks for an empty order.",

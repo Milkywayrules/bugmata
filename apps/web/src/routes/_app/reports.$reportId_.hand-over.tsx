@@ -70,7 +70,7 @@ function HandOverPage() {
           <HandOverForm key={reportId} data={data} />
         </>
       ) : (
-        <p>Only the person who is fixing this report can hand it over. Take it first.</p>
+        <p>Only whoever is fixing this report can hand it over. Take it first.</p>
       )}
     </div>
   );
@@ -78,7 +78,7 @@ function HandOverPage() {
 
 const FIELDS = {
   note: "What did you change?",
-  test_url: "Place to try it",
+  test_url: "Link to try it",
   pull_request_url: "Pull request",
   commit: "Commit",
   "test.path": "Where is the test?",
@@ -200,7 +200,7 @@ function HandOverForm({ data }: { data: Report }) {
 
   const handOver = async (current: Try) => {
     if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
-      throw new Error("Add a place to try it, a pull request or a commit.");
+      throw new Error("Add a link to try it, a pull request or a commit.");
     }
     for (const side of ["before", "after"] as const) {
       const { kind, files } = proofs[side];
@@ -328,14 +328,14 @@ function HandOverForm({ data }: { data: Report }) {
               aria-describedby={`${id}-note-help`}
             />
             <FieldDescription id={`${id}-note-help`}>
-              One line for QA, without words from the code.
+              One line for QA, in plain words.
             </FieldDescription>
           </Field>
           <FieldSet className="gap-5">
             <FieldLegend>Where is the fix?</FieldLegend>
             <FieldDescription>Fill in at least one.</FieldDescription>
             <Field>
-              <FieldLabel htmlFor={`${id}-test`}>Place to try it</FieldLabel>
+              <FieldLabel htmlFor={`${id}-test`}>Link to try it</FieldLabel>
               <Input
                 id={`${id}-test`}
                 type="url"
@@ -379,7 +379,7 @@ function HandOverForm({ data }: { data: Report }) {
           title={TITLES[side]}
           help={
             side === "before"
-              ? "Show the bug once more, on the version without your fix."
+              ? "Show the bug one more time, on the version without your fix."
               : "Show the same steps with your fix."
           }
           captures={capturesFor(side)}
@@ -462,18 +462,18 @@ function HandOverForm({ data }: { data: Report }) {
               <Reason error={send.error.cause} />
             )}
             <p>
-              The connection got lost before the server answered. Try again when it is back. If your
-              fix did arrive, it is not handed over twice.
+              The connection dropped before the server answered. Try again when it's back. If your
+              fix did arrive, it won't be handed over twice.
             </p>
           </AlertDescription>
         </Alert>
       )}
       {send.error instanceof OtherFixArrived && (
         <Alert>
-          <AlertTitle>A fix from you had already arrived</AlertTitle>
+          <AlertTitle>Another fix from you is already there</AlertTitle>
           <AlertDescription>
             <p>
-              It is not the same as what this form says now, and this form was not handed over.{" "}
+              It's not the same as what this form says now, and this form wasn't handed over.{" "}
               <Link to="/reports/$reportId" params={{ reportId }} className="underline">
                 See what arrived
               </Link>
@@ -484,7 +484,7 @@ function HandOverForm({ data }: { data: Report }) {
       {send.error && !(send.error instanceof Unknown || send.error instanceof OtherFixArrived) && (
         <Alert variant="destructive">
           <AlertTitle>
-            {gotNoAnswer(send.error) ? "It has not arrived so far" : "It was not handed over"}
+            {gotNoAnswer(send.error) ? "It hasn't arrived so far" : "It wasn't handed over"}
           </AlertTitle>
           <AlertDescription>
             <Reason error={send.error} />
@@ -492,7 +492,7 @@ function HandOverForm({ data }: { data: Report }) {
         </Alert>
       )}
       <output className="block empty:sr-only">
-        {checking && "The connection got lost. Checking whether your fix arrived…"}
+        {checking && "The connection dropped. Checking if your fix arrived…"}
       </output>
       <Button type="submit" size="lg" disabled={send.isPending} focusableWhenDisabled>
         {send.isPending ? "Sending…" : actionText.hand_over}
@@ -575,9 +575,9 @@ function ProofFields({
                 }
               />
               <FieldDescription id={`${id}-files-help`}>
-                PNG, JPEG, WebP, MP4 or WebM, up to {MAX_FILES}. We don't clean these files, so look
-                for passwords and private data first. A photo can also hold the place where it was
-                taken.
+                PNG, JPEG, WebP, MP4 or WebM, up to {MAX_FILES}. We don't clean these files, so
+                check them for passwords and private data first. A photo can also contain the place
+                where it was taken.
               </FieldDescription>
               {proof.files.length > 0 && (
                 <ul className="list-disc pl-5 wrap-anywhere">

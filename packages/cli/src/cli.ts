@@ -41,14 +41,14 @@ import { signIn } from "./sign-in.ts";
 import { readStored, removeStored, type Stored, writeStored } from "./stored.ts";
 
 const program = new Command("bugmata")
-  .description("Read bug reports and hand over fixes, for people and AI coding tools.")
+  .description("Read bug reports and hand over fixes. Made for people and AI coding tools.")
   .version(manifest.version)
   .option("--json", "print the answer of the server as JSON")
   .addHelpText(
     "after",
     `
-Sign in once with "bugmata sign-in --server <address>". Where no browser runs,
-such as in CI, set these instead:
+Sign in once with "bugmata sign-in --server <address>". No browser, such as
+in CI? Set these instead:
   BUGMATA_SERVER  address of your server
   BUGMATA_TOKEN   project token, made in the web app
 
@@ -104,7 +104,7 @@ program
     const before = readStored(process.env);
     const name = given.server ? "--server" : "BUGMATA_SERVER";
     const address = given.server ?? (process.env["BUGMATA_SERVER"]?.trim() || before?.server);
-    if (!address) throw new UsageError("Say where: bugmata sign-in --server <address>");
+    if (!address) throw new UsageError("Which server? Run: bugmata sign-in --server <address>");
     const server = checkServer(address, name);
     const { token, secret, project } = await signIn(server, {
       open: given.open,
@@ -149,11 +149,11 @@ program
 
 program
   .command("sign-out")
-  .description("make the token of this machine useless and forget it")
+  .description("end the token of this machine and forget it")
   .action(async () => {
     const stored = readStored(process.env);
     removeStored(process.env);
-    if (!stored) return print({ signed_out: true }, "You were not signed in here.");
+    if (!stored) return print({ signed_out: true }, "You weren't signed in here.");
     if (!(await endToken(stored))) {
       throw new Failed(
         `This machine forgot the token, but the server did not confirm it. It works until ${plain(stored.expires_at.slice(0, 10))} unless you revoke it in the web app.`,
@@ -380,7 +380,7 @@ async function act(id: string, action: Action, next?: string): Promise<void> {
 
 report
   .command("accept <id>")
-  .description("take a report, so that others know you work on it")
+  .description("take a report, so others know you're on it")
   .action((id: string) =>
     act(id, { action: "accept" }, `When you are done: bugmata report hand-over ${id} --help`),
   );
@@ -449,7 +449,7 @@ const collect = (value: string, earlier: string[] = []) => [...earlier, value];
 
 report
   .command("hand-over <id>")
-  .description("give a fix to QA, who checks it and has the last word")
+  .description("hand your fix to QA, who checks it and decides if the bug is fixed")
   .requiredOption("--note <text>", "one line on what changed")
   .option("--commit <sha>", "commit with the fix")
   .option("--pull-request <url>", "pull request with the fix")
@@ -468,7 +468,7 @@ report
     "after",
     `
 Name at least one of --commit, --pull-request and --test-url. Your team sees the
-files as they are, so make sure that they show nothing private.`,
+files as they are, so make sure they show nothing private.`,
   )
   .action(async (id: string, given) => {
     const sides: Record<"before" | "after", Side> = {

@@ -64,7 +64,7 @@ test("sign-in goes back to the page that was asked for, but never to another sit
 }) => {
   await page.goto("/reports/rep_unknown");
   await signIn(page);
-  await expect(page.getByRole("heading", { name: "There is nothing here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "There's nothing here" })).toBeVisible();
 
   for (const next of [
     "//evil.example",
@@ -97,7 +97,7 @@ test("QA rejects a fix, then confirms the next one", async ({ page }) => {
   const dialog = page.getByRole("dialog", { name: "Still broken: attempt 1" });
   await dialog.getByRole("button", { name: "Still broken" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("The report is open again. Nobody is assigned")).toBeVisible();
+  await expect(page.getByText("It's open again, with nobody assigned")).toBeVisible();
   await expect(page.locator("#report-status")).toBeFocused();
   await expect(page.getByText("Same total")).toBeVisible();
 
@@ -156,7 +156,7 @@ test("QA sees why a fixer wants to close, and closes with that reason", async ({
   await expect(dialog.getByLabel("Reason")).toHaveValue("wont_fix");
   await dialog.getByLabel("Why is there nothing to fix?").fill("Agreed");
   await dialog.getByRole("button", { name: "Close report" }).click();
-  await expect(page.getByRole("button", { name: "Open it again" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reopen it" })).toBeVisible();
 });
 
 test("a page that failed loads again, and an ended session asks for a code", async ({ page }) => {
@@ -228,7 +228,7 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
   await leave();
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeHidden();
   // Loading the whole page again would show nothing here, and later take away what was typed.
-  await expect(page.getByText("You are signed out.")).toBeVisible();
+  await expect(page.getByText("You're signed out.")).toBeVisible();
 });
 
 test("a new person plays with the sample, and nothing reaches the server", async ({ page }) => {
@@ -296,7 +296,7 @@ test("Help starts the tour from any page, and Back leaves it", async ({ page }) 
   await expect(tour).toBeHidden();
 
   await page.goto("/reports/rep_unknown");
-  await expect(page.getByRole("heading", { name: "There is nothing here" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "There's nothing here" })).toBeVisible();
   await start();
   await expect(page).toHaveURL(/\/sample$/);
   await expect(tour).toBeVisible();
@@ -321,7 +321,7 @@ test("a person is offered the tour once, on any device", async ({ page, browser 
   const { report } = await newReport(page);
   const address = `/reports/${report.id}`;
   await page.goto(address);
-  const offer = page.getByRole("region", { name: "New to reports?" });
+  const offer = page.getByRole("region", { name: "First time here?" });
   await offer.getByRole("button", { name: "Show me around" }).click();
   const tours = async () => (await api.getMe({ client: clientOf(page) })).tours;
   await expect(page.getByRole("button", { name: "Next" })).toBeFocused();
@@ -339,7 +339,7 @@ test("a person is offered the tour once, on any device", async ({ page, browser 
   await other.goto(address);
   await signIn(other, email);
   await expect(other.locator("#report-status")).toBeVisible();
-  await expect(other.getByRole("region", { name: "New to reports?" })).toBeHidden();
+  await expect(other.getByRole("region", { name: "First time here?" })).toBeHidden();
   await other.context().close();
 
   // Someone who knows an older version gets a hint on Help, and nothing opens.
@@ -366,7 +366,7 @@ test("leaving the page in the middle of the tour counts as an answer", async ({ 
   await expect(page.getByRole("dialog")).toBeHidden();
   await page.getByRole("link", { name: "Open the sample" }).click();
   await expect(page.locator("#report-status")).toBeVisible();
-  await expect(page.getByRole("region", { name: "New to reports?" })).toBeHidden();
+  await expect(page.getByRole("region", { name: "First time here?" })).toBeHidden();
   const { tours } = await api.getMe({ client: clientOf(page) });
   expect(tours).toMatchObject([{ id: "report", outcome: "skipped" }]);
 });
@@ -532,7 +532,7 @@ test("a refusal says why, and the focus stays on the page", async ({ page }) => 
   await expect(accept).toBeVisible();
   await fix("Someone was faster");
   await accept.press("Enter");
-  await expect(page.locator("[data-slot=toast]")).toContainText("That did not work");
+  await expect(page.locator("[data-slot=toast]")).toContainText("That didn't work");
   await expect(page.getByRole("alert")).toContainText("not possible now");
   await expect(accept).toBeHidden();
   await expect(status).toBeFocused();

@@ -95,13 +95,13 @@ export function CheckPage() {
   if (twice) {
     return (
       <Message title="This recording is open in another tab">
-        <p>Go on in that tab, or close it and load this one again.</p>
+        <p>Go on in that tab, or close it and reload this one.</p>
       </Message>
     );
   }
   if (deleted || draft === null) {
     return (
-      <Message title={deleted ? "The recording is deleted" : "This recording is not here"}>
+      <Message title={deleted ? "Recording deleted" : "This recording isn't here anymore"}>
         <p>
           {deleted
             ? "Nothing was sent. You can close this tab."
@@ -140,7 +140,7 @@ const Done = ({ sent }: { sent: Sent }) => (
     <p className="flex items-start gap-2">
       <CircleCheck aria-hidden className="text-success mt-1 size-4 shrink-0" />
       <span className="wrap-anywhere">
-        It is number {sent.number} in {sent.project}. Your team can start on it now.
+        It's #{sent.number} in {sent.project}, and your team can start on it now.
       </span>
     </p>
     <a className={buttonVariants({ className: "self-start" })} href={sent.url}>
@@ -356,8 +356,8 @@ function Check({
             <AlertDialogTitle>Delete this recording?</AlertDialogTitle>
             <AlertDialogDescription>
               {draft.sent
-                ? "It is deleted on this device. Part of it may be on the server already."
-                : "Nothing was sent yet, so it is gone for good."}
+                ? "It will be deleted on this device. Part of it may already be on the server."
+                : "Nothing was sent yet, so it'll be gone for good."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -430,7 +430,7 @@ function Evidence({
         <Section title={shots.length === 1 ? "Screenshot" : "Screenshots"}>
           {shots.length === 0 && (
             <p className="text-sm">
-              There is no screenshot, because another tab was in front when you stopped.
+              No screenshot here. Another tab was in front when you stopped.
             </p>
           )}
           <Pictures draft={draft} shots={shots} setShots={setShots} change={change} />
@@ -458,8 +458,8 @@ function Evidence({
       )}
       {entries && (
         <Section
-          title="Everything that was recorded"
-          help="Remove what your team doesn't need to see. The report says how many things you removed, but not what they were."
+          title="Everything we recorded"
+          help="Remove anything your team doesn't need to see. The report says how many things you removed, but not what they were."
         >
           <RecordedList
             entries={entries}
@@ -599,13 +599,13 @@ function VideoPart({
   return (
     <Section
       title="Video"
-      help="Watch it before you submit. Nothing is hidden in it, so it shows what was on the screen."
+      help="Watch it before you submit. We don't hide anything in a video, so it shows whatever was on the screen."
     >
       {video.surface === "screen" && !out.video && (
         <Alert>
           <AlertTitle>This looks like your whole screen</AlertTitle>
           <AlertDescription>
-            It can show your other apps and messages. Remove the video if you are not sure.
+            It can show your other apps and messages. If you're not sure, remove the video.
           </AlertDescription>
         </Alert>
       )}

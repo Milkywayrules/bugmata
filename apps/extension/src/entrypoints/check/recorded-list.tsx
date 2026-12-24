@@ -96,7 +96,7 @@ export function RecordedList({
         <p className="text-muted-foreground text-sm">Nothing here.</p>
       ) : (
         <ol
-          aria-label="Everything that was recorded"
+          aria-label="Everything we recorded"
           className="border-border flex max-h-[32rem] flex-col overflow-y-auto rounded-lg border"
         >
           {entries.map(

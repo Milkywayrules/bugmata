@@ -37,7 +37,7 @@ test("someone is invited, joins with a name, gets another role and is removed", 
   await page.getByRole("checkbox", { name: "Checks fixes (QA)" }).check();
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByText("Invitation sent")).toBeVisible();
-  const waiting = page.getByRole("list", { name: "Not answered yet" });
+  const waiting = page.getByRole("list", { name: "Waiting for an answer" });
   await expect(waiting).toContainText(`${email}Member, checks fixes.`);
 
   const guest = await another(browser, email, "/invitations");
@@ -86,7 +86,7 @@ test("someone is invited, joins with a name, gets another role and is removed", 
   await expect(seen.getByRole("button")).toHaveText(["Leave"]);
 
   await page.getByRole("button", { name: "Remove: Budi" }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("They lose access");
+  await expect(page.getByRole("alertdialog")).toContainText("They'll lose access");
   await expect(page.getByRole("alertdialog")).toContainText(email);
   await expectAccessible(page);
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
@@ -119,7 +119,7 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   await invite.click();
   await expect(page.getByRole("heading", { name: "Team of Shop" })).toBeVisible();
   await expect(page.getByLabel("Name of this workspace")).toBeHidden();
-  await expect(page.getByText("No email went out")).toBeVisible();
+  await expect(page.getByText("The email didn't go out")).toBeVisible();
   await expect(page.getByText(`Ask ${email} to sign in`)).toBeVisible();
 
   const guest = await another(browser, email, "/invitations");
@@ -130,29 +130,29 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   await page.getByLabel("Email").fill(email);
   await invite.click();
   await expect(page.getByLabel("Email")).toHaveValue("");
-  await expect(page.getByText("No email went out")).toBeVisible();
+  await expect(page.getByText("The email didn't go out")).toBeVisible();
   // Taking it back did not work, and neither did loading the list. So the note still counts.
   let asked = 0;
   await page.route(/invitations/, async (route) => {
     if (route.request().method() === "GET") asked += 1;
     await route.abort();
   });
-  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
+  await page.getByRole("button", { name: `Cancel invitation for ${email}` }).click();
   // The page gives up on the list after three tries.
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
   await expect(page.getByText("could not be reached").first()).toBeVisible();
-  await expect(page.getByText("No email went out")).toBeVisible();
+  await expect(page.getByText("The email didn't go out")).toBeVisible();
   await page.unroute(/invitations/);
   await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
-  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
-  await expect(page.getByText("No email went out")).toBeHidden();
+  await page.getByRole("button", { name: `Cancel invitation for ${email}` }).click();
+  await expect(page.getByText("The email didn't go out")).toBeHidden();
   await page.unroute("**/invitations");
   await page.getByLabel("Email").fill(email);
   await invite.click();
-  await expect(page.getByText("No email went out")).toBeHidden();
-  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
+  await expect(page.getByText("The email didn't go out")).toBeHidden();
+  await page.getByRole("button", { name: `Cancel invitation for ${email}` }).click();
   await expect(page.getByRole("heading", { name: "Invite someone" })).toBeFocused();
-  await expect(page.getByText("Not answered yet")).toBeHidden();
+  await expect(page.getByText("Waiting for an answer")).toBeHidden();
 
   // The mail can be older than that.
   await guest.reload();
@@ -300,9 +300,9 @@ test("a page follows when somebody loses their role or their place", async ({ pa
   await guest.getByRole("button", { name: "Leave" }).click();
   await api.removeMember(workspace, member, { client });
   await guest.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
-  await expect(guest.getByText("There is nothing here")).toBeVisible();
+  await expect(guest.getByText("There's nothing here")).toBeVisible();
   await expect(guest.getByRole("navigation", { name: "Projects" })).not.toContainText("Shop");
-  await expect(guest.getByRole("heading", { name: "There is nothing here" })).toBeFocused();
+  await expect(guest.getByRole("heading", { name: "There's nothing here" })).toBeFocused();
 });
 
 test("a lost connection keeps the page and what was typed", async ({ page }) => {
@@ -315,7 +315,7 @@ test("a lost connection keeps the page and what was typed", async ({ page }) => 
   await page.getByLabel("Email").fill(email);
   await workspace.fill(" My  workspace ");
   await invite.click();
-  await expect(page.getByRole("alert")).toContainText("a name of its own");
+  await expect(page.getByRole("alert")).toContainText("its own name first");
   await workspace.fill("Shop");
   await page.route("**/api/**", (route) => route.abort());
   await invite.click();
@@ -388,7 +388,7 @@ test("an invitation that is already gone says so and keeps the focus", async ({
   const guest = await another(browser, email, "/invitations");
   await guest.getByLabel("Your name").fill("Budi");
   await openTeam(page);
-  const takeBack = page.getByRole("button", { name: `Take back the invitation for ${email}` });
+  const takeBack = page.getByRole("button", { name: `Cancel invitation for ${email}` });
   await expect(takeBack).toBeVisible();
   await api.revokeInvitation(workspace, first.id, { client });
   await guest.getByRole("button", { name: "Accept" }).click();
@@ -398,7 +398,7 @@ test("an invitation that is already gone says so and keeps the focus", async ({
   await expect(guest.getByRole("banner").getByRole("button", { name: "Budi" })).toBeVisible();
 
   await takeBack.click();
-  await expect(page.getByText("That did not work").first()).toBeVisible();
+  await expect(page.getByText("That didn't work").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Invite someone" })).toBeFocused();
 });
 
@@ -426,8 +426,8 @@ test("joining and leaving count when the next question gets no answer", async ({
   });
   await guest.getByRole("button", { name: "Accept" }).click();
   await accepted;
-  await expect(guest.getByText("You are in the team now")).toBeVisible();
-  await expect(guest.getByText("This page could not load")).toBeVisible();
+  await expect(guest.getByText("You're on the team now")).toBeVisible();
+  await expect(guest.getByText("This page didn't load")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
   await guest.unroute("**/api/v1/me");
   await guest.getByRole("button", { name: "Try again" }).click();
@@ -437,7 +437,7 @@ test("joining and leaving count when the next question gets no answer", async ({
   await breakMe();
   await guest.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
   await expect(guest.getByText("You left the workspace")).toBeVisible();
-  await expect(guest.getByText("This page could not load")).toBeVisible();
+  await expect(guest.getByText("This page didn't load")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
   await expect(guest.getByRole("alertdialog")).toBeHidden();
 });

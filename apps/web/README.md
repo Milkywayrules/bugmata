@@ -1,6 +1,6 @@
 # Web app
 
-Where people read reports, fix them and have the last word. React, TanStack Router and Query, and the components from `packages/ui`. AGPL-3.0.
+Where people read reports, fix bugs and decide if a fix really works. React, TanStack Router and Query, and the components from `packages/ui`. AGPL-3.0.
 
 | Path | What it holds |
 | --- | --- |

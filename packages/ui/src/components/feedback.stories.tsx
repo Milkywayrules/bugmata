@@ -41,7 +41,7 @@ export const Nothing: Story = {
           <FileSearch />
         </EmptyMedia>
         <EmptyTitle>No reports yet</EmptyTitle>
-        <EmptyDescription>Reports that you send from the extension show up here.</EmptyDescription>
+        <EmptyDescription>Reports you send from the extension show up here.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button>Get the extension</Button>
@@ -55,11 +55,11 @@ export const Problems: Story = {
     <div className="grid w-96 gap-3">
       <Alert>
         <WifiOff />
-        <AlertTitle>You are offline</AlertTitle>
+        <AlertTitle>You're offline</AlertTitle>
         <AlertDescription>The capture is saved on this device.</AlertDescription>
       </Alert>
       <Alert variant="destructive">
-        <AlertTitle>The report was not sent</AlertTitle>
+        <AlertTitle>The report wasn't sent</AlertTitle>
         <AlertDescription>Nothing is lost. Try again in a moment.</AlertDescription>
       </Alert>
     </div>

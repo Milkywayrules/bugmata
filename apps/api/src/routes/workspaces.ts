@@ -239,8 +239,8 @@ export function workspaceRoutes(
       // No names in here: anyone can choose theirs, and this goes to strangers.
       (await sendMail({
         to: email,
-        subject: "You are invited to a workspace on bugmata",
-        text: `${inviter} invites you to work together on bugmata, where teams report bugs and confirm fixes.\n\nSign in with this email address (${email}) to accept or decline:\n${config.PUBLIC_URL}/invitations\n\nThe invitation works for ${INVITATION_DAYS} days. If you do not know the sender, you can ignore this email.\n`,
+        subject: "You're invited to a workspace on bugmata",
+        text: `${inviter} invited you to a workspace on bugmata, where teams report bugs and check the fixes.\n\nSign in with this email address (${email}) to accept or decline:\n${config.PUBLIC_URL}/invitations\n\nThe invitation works for ${INVITATION_DAYS} days. If you don't know the sender, you can ignore this email.\n`,
       }).then(
         () => true,
         (error: Error) => {

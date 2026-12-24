@@ -25,7 +25,7 @@ type State = "ready" | "busy" | "recording" | "video_over";
 
 const overText = {
   ended: "The video has ended. Everything else is still being recorded.",
-  full: "The video has reached its largest size. Everything else is still being recorded.",
+  full: "The video hit its size limit. Everything else is still being recorded.",
   failed: "The video stopped because of a problem. Everything else is still being recorded.",
 };
 
@@ -132,7 +132,7 @@ export function VideoPage() {
           <output className="block">{overText[over]}</output>
         ) : (
           <p>
-            Keep this tab open. Go to the page with the bug and make it happen again. When you are
+            Keep this tab open. Go to the page with the bug and make it happen again. When you're
             done, press Stop here or in the bugmata menu.
           </p>
         )}
@@ -160,7 +160,7 @@ export function VideoPage() {
         {!FIREFOX && (
           <Toggle
             id="sound"
-            label="Add the sound of the page"
+            label="Add the page's sound"
             checked={pageSound}
             onChange={setPageSound}
           />
@@ -220,7 +220,7 @@ function TabHelp({ tab }: { tab: Browser.tabs.Tab | undefined }) {
   return (
     <div className="space-y-3">
       <p>
-        Your browser asks what to share. Pick the tab <TabName tab={tab} />.
+        Your browser will ask what to share. Pick the tab <TabName tab={tab} />.
       </p>
       <p>
         A window or the whole screen works too, but then the video can show your other tabs, apps
@@ -243,8 +243,8 @@ function WindowHelp({ tab }: { tab: Browser.tabs.Tab | undefined }) {
   return (
     <div className="space-y-4">
       <p>
-        Firefox records a whole window, with every tab in it. So give <TabName tab={tab} /> a window
-        of its own first.
+        Firefox records a whole window, with every tab in it. So give <TabName tab={tab} /> its own
+        window first.
       </p>
       {moved ? (
         <output className="block">The page has its own window now.</output>

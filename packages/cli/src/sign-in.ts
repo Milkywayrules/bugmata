@@ -98,14 +98,14 @@ export async function signIn(
       await answer(
         response,
         200,
-        "You are signed in to the bugmata command line. You can close this window.",
+        "You're signed in to the bugmata command line. You can close this window.",
       );
       resolve(connection);
     } catch (error) {
       await answer(
         response,
         400,
-        "The sign-in did not work. The command line says why. You can close this window.",
+        "The sign-in didn't work. Your terminal says why. You can close this window.",
       );
       reject(error);
     }

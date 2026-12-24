@@ -50,7 +50,9 @@ test("QA sees every name except the ones that are already masked", () => {
 test("a hidden name does not look like an element without one", () => {
   const step = { t_ms: 0, action: "click" as const, role: "button" };
   expect(describeStep(step)).toBe("Clicked a button without a name");
-  expect(describeStep({ ...step, name_removed: true })).toBe("Clicked a button whose name QA hid");
+  expect(describeStep({ ...step, name_removed: true })).toBe(
+    "Clicked a button (name hidden by QA)",
+  );
 });
 
 test("says that a field was left empty", () => {

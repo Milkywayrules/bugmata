@@ -137,7 +137,7 @@ function Ready({
         </Button>
         {site && !allowed && (
           <p className="text-muted-foreground text-sm">
-            Your browser asks first if bugmata may read{" "}
+            Your browser will ask if bugmata may read{" "}
             <span className="break-all">{siteName(site)}</span>.
           </p>
         )}
@@ -230,8 +230,8 @@ function Running({
         </Button>
         <p className="text-muted-foreground text-sm" aria-live="polite">
           {here
-            ? `${live.screenshots} taken. One more is added when you stop.`
-            : "You are recording another tab. Go there for a screenshot."}
+            ? `${live.screenshots} taken. We add one more when you stop.`
+            : "You're recording another tab. Go there to take a screenshot."}
         </p>
       </div>
       <Button
@@ -263,7 +263,7 @@ function Drafts({ drafts }: { drafts: Draft[] }) {
               target="_blank"
               rel="noreferrer"
             >
-              {draft.words.title || draft.capture.page.title || "Without a title"}
+              {draft.words.title || draft.capture.page.title || "No title"}
             </a>
           </li>
         ))}

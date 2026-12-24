@@ -181,7 +181,7 @@ function MomentDetails({ moment, lists }: { moment: Moment; lists: Lists }) {
     const entry = lists.logs?.[Number(id)];
     if (entry) {
       facts = [["Kind", entry.kind === "exception" ? "Uncaught error" : entry.kind]];
-      if (entry.truncated) facts.push(["Length", "This text was longer and is cut"]);
+      if (entry.truncated) facts.push(["Length", "Cut here. The original was longer"]);
       blocks = [["Stack", entry.stack ?? ""]];
     }
   }
@@ -264,7 +264,7 @@ export function Events({ recording }: { recording: Recording }) {
       {shown.length === 0 ? (
         <CardContent className="pb-6">
           {!recorded
-            ? `${captureText.notRecorded}. QA sent only a screenshot.`
+            ? `${captureText.notRecorded}. QA only sent a screenshot.`
             : moments.length === 0
               ? "Nothing happened in this recording."
               : "This recording has none of these."}
@@ -295,7 +295,7 @@ export function Unfinished({ recording }: { recording: Recording }) {
     <output>
       {loading
         ? `Loading the rest. This is ${moments.length} of ${total}.`
-        : `The rest did not load. This is ${moments.length} of ${total}, and some in between are missing.`}
+        : `The rest didn't load. This is ${moments.length} of ${total}, and some in between are missing.`}
     </output>
   );
 }

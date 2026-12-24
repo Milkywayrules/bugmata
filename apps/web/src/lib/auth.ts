@@ -31,7 +31,7 @@ async function call(path: string, body: object): Promise<void> {
   }
   if (response.status >= 500) throw new Error("Something went wrong on our side. Try again.");
   if (path === "update-user") throw new Error("This name does not work. Try another one.");
-  if (path === "sign-out") throw new Error("Signing out did not work. Try again.");
+  if (path === "sign-out") throw new Error("Signing out didn't work. Try again.");
   throw new Error(
     path === "sign-in/email-otp"
       ? "This code is wrong or too old. Check it, or ask for a new one in this browser."

@@ -7,7 +7,7 @@ import { useId } from "react";
 export const roleText: Record<WorkspaceRole, { name: string; may: string }> = {
   owner: {
     name: "Owner",
-    may: "Can do everything, also change or remove other owners and admins.",
+    may: "Can do everything, including changing or removing other owners and admins.",
   },
   admin: { name: "Admin", may: "Invites and removes members, and renames the workspace." },
   member: { name: "Member", may: "Reports bugs and fixes them." },
@@ -58,7 +58,7 @@ export function RoleFields<Role extends WorkspaceRole | InvitedRole>({
         <FieldContent>
           <FieldLabel htmlFor={`${id}-qa`}>Checks fixes (QA)</FieldLabel>
           <FieldDescription id={`${id}-qa-help`}>
-            Decides if a bug is really fixed, and if a report closes.
+            Decides if a bug is really fixed, and if a report gets closed.
           </FieldDescription>
         </FieldContent>
       </Field>

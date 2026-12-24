@@ -27,12 +27,12 @@ function Sample() {
       data={data}
       above={
         <p className="text-muted-foreground text-sm">
-          This is a sample with invented data. Try the buttons, nothing is saved.
+          This is a sample with made-up data. Press anything you like, nothing is saved.
         </p>
       }
       fixActions={
         <>
-          <p>In the sample, the fix is ready right after you take it.</p>
+          <p>Take it, and the fix is ready right away. Only in the sample, sadly.</p>
           <Button onClick={() => change(sampleReportWithFix)}>{actionText.accept}</Button>
         </>
       }

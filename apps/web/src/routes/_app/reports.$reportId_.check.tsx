@@ -29,7 +29,7 @@ import {
 import { When } from "../../components/when.tsx";
 import { captureQuery, openReport, reportQuery } from "../../lib/queries.ts";
 
-/** Where QA compares and has the last word. The address names the attempt, so it cannot change under them. */
+/** Where QA compares and decides. The address names the attempt, so it cannot change under them. */
 export const Route = createFileRoute("/_app/reports/$reportId_/check")({
   validateSearch: ({ attempt }: Record<string, unknown>): { attempt?: number } =>
     Number.isInteger(attempt) ? { attempt: attempt as number } : {},
@@ -161,7 +161,7 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
       {lengths.length > 1 && (
         <section aria-labelledby="all-videos" className="flex flex-wrap items-center gap-x-6">
           <h2 id="all-videos" className="font-bold">
-            Move the recordings together
+            Move all the recordings at once
           </h2>
           <Timeline
             className="min-w-0 flex-[1_1_20rem]"
@@ -175,15 +175,17 @@ function Check({ data, attempt }: { data: Report; attempt: Attempt }) {
 
       <Card className={mayAnswer ? "ring-primary ring-2" : undefined}>
         <CardHeader>
-          <CardTitle level={2}>{mayAnswer ? "You have the last word" : "The answer"}</CardTitle>
+          <CardTitle level={2}>{mayAnswer ? "Your call" : "QA's answer"}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-base">
           {attempt.verdict && <Verdict verdict={attempt.verdict} nameOf={nameOf} />}
-          {isWaiting && !mayAnswer && <p>Someone with the QA role answers this in the web app.</p>}
+          {isWaiting && !mayAnswer && (
+            <p>Someone with the QA role has to answer this in the web app.</p>
+          )}
           {mayAnswer && report.reporter !== me.person.id && (
             <p>
-              {nameOf(report.reporter, true)} reported this bug and should answer first. Answer for
-              them if they are away.
+              {nameOf(report.reporter, true)} reported this bug, so let them answer first. If
+              they're away, go ahead.
             </p>
           )}
           {/* Stays after a refusal, because its message says what happened. */}
@@ -313,7 +315,7 @@ function EvidenceView({
     if (!capture.isError) return <Notice>Loading…</Notice>;
     return (
       <Notice>
-        <p role="alert">This recording could not load. {capture.error.message}</p>
+        <p role="alert">This recording didn't load. {capture.error.message}</p>
         <Button
           variant="outline"
           size="sm"
@@ -392,7 +394,7 @@ function Recorded({
             {wrong.length > 0
               ? wrong.join(" and ")
               : gaps.length > 0
-                ? "Nothing failed in what is here, but parts are missing."
+                ? "Nothing failed in what we have, but parts are missing."
                 : "No failed requests or uncaught errors."}
           </p>
           <details>

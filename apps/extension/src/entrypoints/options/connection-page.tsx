@@ -101,7 +101,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
     <form onSubmit={submit} noValidate>
       <FieldGroup>
         <Field data-invalid={problem ? true : undefined}>
-          <FieldLabel htmlFor="server">Address of your bugmata</FieldLabel>
+          <FieldLabel htmlFor="server">Your bugmata address</FieldLabel>
           <Input
             id="server"
             value={address}
@@ -113,7 +113,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
             aria-describedby={problem ? "server-problem server-help" : "server-help"}
           />
           <FieldDescription id="server-help">
-            The address where you read reports. You sign in there and choose a project.
+            It's the address where you read reports. You'll sign in there and choose a project.
           </FieldDescription>
           {problem && <FieldError id="server-problem">{problem}</FieldError>}
         </Field>

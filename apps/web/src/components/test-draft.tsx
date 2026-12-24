@@ -25,14 +25,14 @@ export function TestDraftButton({ report }: { report: Report }) {
     setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
     toast.add({
       title: "Test draft saved",
-      description: `Fill in ${draft.to_fill_in} ${draft.to_fill_in === 1 ? "place" : "places"} before you run it. Search it for fillIn.`,
+      description: `Fill in ${draft.to_fill_in} ${draft.to_fill_in === 1 ? "place" : "places"} before you run it. Search for fillIn.`,
     });
   };
   return (
     <Button
       variant="outline"
       onClick={() =>
-        void save().catch(() => toast.add({ title: "The draft could not be made. Try again." }))
+        void save().catch(() => toast.add({ title: "We couldn't make the draft. Try again." }))
       }
     >
       <FileCode aria-hidden />

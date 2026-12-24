@@ -103,14 +103,14 @@ function Connect() {
   if (changed) {
     return (
       <Page key="changed" title="One moment…">
-        <p>This page loads again, because you are not signed in as before.</p>
+        <p>This page is reloading, because your sign-in has changed.</p>
       </Page>
     );
   }
   if (hasLeft || leave.isPending) {
     return (
-      <Page key="left" title={hasLeft ? "You are signed out" : "Signing out…"}>
-        {hasLeft && <p>The page to sign in opens next.</p>}
+      <Page key="left" title={hasLeft ? "You're signed out" : "Signing out…"}>
+        {hasLeft && <p>Taking you to the sign-in page.</p>}
       </Page>
     );
   }
@@ -121,8 +121,8 @@ function Connect() {
   });
   if (!whole.success || whole.data.answer !== "allow") {
     return (
-      <Page title="This link is not complete">
-        <p>Go back to the extension or the command line tool, and start again from there.</p>
+      <Page title="This link is incomplete">
+        <p>Go back to the extension or the command line tool and start again.</p>
       </Page>
     );
   }
@@ -181,11 +181,11 @@ function Connect() {
           <p>{program.warning}</p>
         </>
       ) : (
-        <p>You are not in any project yet. Ask someone in your team to invite you.</p>
+        <p>You're not in any project yet. Ask someone on your team to invite you.</p>
       )}
       {answer.isError && (
         <Alert variant="destructive">
-          <AlertTitle>That did not work</AlertTitle>
+          <AlertTitle>That didn't work</AlertTitle>
           <AlertDescription>{answer.error.message}</AlertDescription>
         </Alert>
       )}

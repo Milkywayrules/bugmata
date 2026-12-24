@@ -24,8 +24,8 @@ export function HandToAi({ reportId }: { reportId: string }) {
         <DialogHeader>
           <DialogTitle>{fixText.aiTitle}</DialogTitle>
           <DialogDescription>
-            It needs the bugmata command line tool. Your AI reads the report, takes it and hands its
-            fix back here for QA to check.
+            You need the bugmata command line tool for this. Your AI reads the report, takes it and
+            hands the fix back here for QA to check.
           </DialogDescription>
         </DialogHeader>
         <div className="bg-ai-subtle text-ai-subtle-foreground flex flex-wrap items-center gap-3 rounded-lg p-3">

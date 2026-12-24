@@ -24,7 +24,7 @@ export function CopyButton({ text, children }: { text: string; children: ReactNo
     >
       {result === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
       <span aria-live="polite">
-        {result === "copied" ? "Copied" : result === "failed" ? "Copying did not work" : children}
+        {result === "copied" ? "Copied" : result === "failed" ? "Copying didn't work" : children}
       </span>
     </Button>
   );

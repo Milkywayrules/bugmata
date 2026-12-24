@@ -55,7 +55,7 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await page.goto(`/reports/${report.id}`);
   await page.getByRole("button", { name: "Fix it myself" }).click();
   await expect(
-    page.locator("#main").getByRole("heading", { name: "You are fixing this report" }),
+    page.locator("#main").getByRole("heading", { name: "You're fixing this one" }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Hand over for checking" }).click();
   await expectAccessible(page);
@@ -68,7 +68,7 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await after.getByLabel("Files").setInputFiles(picture);
   const send = page.getByRole("button", { name: "Hand over for checking" });
   await send.click();
-  await expect(page.getByRole("alert")).toContainText("Add a place to try it");
+  await expect(page.getByRole("alert")).toContainText("Add a link to try it");
   await page.getByLabel("Commit").fill("ABC1234");
   await page.getByLabel("I have a test like that").check();
   await expectAccessible(page);
@@ -82,27 +82,27 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await page.getByLabel("Runs before the fix").fill("3");
   await send.click();
 
-  await expect(page.getByText("Handed over. QA compares before and after next")).toBeVisible();
+  await expect(page.getByText("Handed over. QA takes it from here")).toBeVisible();
   await expect(page.locator("#report-status")).toBeFocused();
   await page.getByRole("link", { name: "Compare before and after" }).click();
   await expect(page).toHaveURL(/\/check\?attempt=1$/);
   await expect(page.getByText("“The old version is gone”")).toBeVisible();
   await expect(page.getByRole("img", { name: "After the fix: Screenshot" })).toBeVisible();
-  await expect(page.getByText("We have not checked or cleaned them")).toBeVisible();
+  await expect(page.getByText("We haven't checked or cleaned them")).toBeVisible();
   await expect(page.getByText("1 failed request and 1 uncaught error")).toBeVisible();
   await expect(page.getByText("abc1234")).toBeVisible();
   await expect(page.getByText("“Clears the order and looks for a total of 0”")).toBeVisible();
   await expect(page.getByText("It failed 3 of 3 times before the fix")).toContainText(
     "passed 5 of 5 times after it",
   );
-  await expect(page.getByText("The fixer ran this test, and we did not")).toBeVisible();
+  await expect(page.getByText("The fixer ran this test, we didn't")).toBeVisible();
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await expectAccessible(page);
 
   await page.getByRole("button", { name: "It's fixed" }).click();
   await expect(page.locator("#report-status")).toBeFocused();
-  await expect(page.getByText("You said it is fixed")).toBeVisible();
+  await expect(page.getByText("You said it's fixed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Still broken" })).toBeHidden();
 });
 
@@ -198,7 +198,7 @@ test("one slider moves both videos, and a new recording goes with the answer", a
   await expect(dialog.getByRole("checkbox", { name: /Add the new recording/ })).toBeChecked();
   await dialog.getByLabel("What did you see?").fill("The same");
   await dialog.getByRole("button", { name: "Still broken" }).click();
-  await expect(page.getByText("You said it is still broken")).toBeVisible();
+  await expect(page.getByText("You said it's still broken")).toBeVisible();
   const [attempt] = (await api.getReport(report.id, undefined, { client })).untrusted.attempts;
   expect(attempt!.handover.before).toEqual({ kind: "capture", capture_id: before });
   expect(attempt!.handover.after).toEqual({ kind: "capture", capture_id: after });
@@ -242,7 +242,7 @@ test("the video goes on where it was after a look at a picture", async ({ page }
 
   // The link still works, so a new one would not help.
   await player.dispatchEvent("error");
-  await expect(page.getByText("This file could not load.")).toBeVisible();
+  await expect(page.getByText("This file didn't load.")).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).press("Enter");
   await expect(player).toBeVisible();
   await expect(page.locator("[data-keeps-focus]")).toBeFocused();
@@ -430,12 +430,12 @@ test("a handover that nobody could check is sent again as it was", async ({ page
     { times: 1 },
   );
   await send.click();
-  await expect(page.getByRole("status")).toContainText("Checking whether your fix arrived");
+  await expect(page.getByRole("status")).toContainText("Checking if your fix arrived");
   gone.resolve();
   // The page pauses between its questions. Only then the time for the message begins.
   await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
   await expect(page.getByRole("alert")).toContainText("We don't know if your fix arrived");
-  await expect(page.getByRole("alert")).not.toContainText("It was not handed over");
+  await expect(page.getByRole("alert")).not.toContainText("It wasn't handed over");
   await expect(page.getByRole("status")).toBeEmpty();
   // The connection is back.
   await page.unroute(`**/reports/${report.id}`);
@@ -471,7 +471,7 @@ test("a changed form still says that the fix had arrived", async ({ page }) => {
   await expect(alert).toContainText("We don't know if your fix arrived", waiting);
   await page.getByLabel("Commit").fill("");
   await send.click();
-  await expect(alert).toContainText("Add a place to try it", waiting);
+  await expect(alert).toContainText("Add a link to try it", waiting);
   await expect(alert).toContainText("We don't know if your fix arrived");
   // The connection is back, and QA was faster.
   await page.unroute(address);
@@ -479,7 +479,7 @@ test("a changed form still says that the fix had arrived", async ({ page }) => {
   await page.getByLabel("Commit").fill("abc1234");
   await page.getByLabel("What did you change?").fill("Another text");
   await send.click();
-  await expect(alert).toContainText("A fix from you had already arrived");
+  await expect(alert).toContainText("Another fix from you is already there");
   await alert.getByRole("link", { name: "See what arrived" }).click();
   await expect(page.locator("#report-status")).toBeVisible();
 });
@@ -499,7 +499,7 @@ test("the page never mixes up two tries without an answer", async ({ page }) => 
   // The first try never reaches the server, but the second one does.
   await pullRequest.fill("https://shop.example/pull/1");
   await send.click();
-  await expect(alert).toContainText("It has not arrived so far");
+  await expect(alert).toContainText("It hasn't arrived so far");
   arrives = true;
   await page.route(address, (route) => route.abort());
   await pullRequest.fill("https://SHOP.example/pull/2");
@@ -508,7 +508,7 @@ test("the page never mixes up two tries without an answer", async ({ page }) => 
   await page.unroute(address);
   await pullRequest.fill("https://shop.example/pull/1");
   await send.click();
-  await expect(alert).toContainText("A fix from you had already arrived");
+  await expect(alert).toContainText("Another fix from you is already there");
   await pullRequest.fill("https://SHOP.example/pull/2");
   await send.click();
   await expect(page.locator("#report-status")).toBeFocused();
@@ -538,7 +538,7 @@ test("a changed test counts as another try, but a space around it does not", asy
   await page.unroute(address);
   await page.getByLabel("Runs after the fix").fill("5");
   await send.click();
-  await expect(alert).toContainText("A fix from you had already arrived");
+  await expect(alert).toContainText("Another fix from you is already there");
   await page.getByLabel("Runs after the fix").fill("3");
   await page.getByLabel("Where is the test?").fill("e2e/orders.spec.ts ");
   // Now the server answers, and refuses a second handover.
@@ -568,11 +568,11 @@ test("a fix that QA turned down does not count as this one", async ({ page }) =>
   await page.unroute(`**/reports/${report.id}`);
   arrives = false;
   await send.click();
-  await expect(alert).toContainText("It has not arrived so far");
+  await expect(alert).toContainText("It hasn't arrived so far");
   await api.actOnReport(report.id, { action: "accept" }, { client });
   await send.click();
   await expect(page.getByRole("button", { name: "Sending…" })).toBeHidden();
-  await expect(alert).toContainText("It has not arrived so far");
+  await expect(alert).toContainText("It hasn't arrived so far");
 });
 
 test("a person who leaves during an upload stays where they went", async ({ page }) => {
@@ -587,7 +587,7 @@ test("a person who leaves during an upload stays where they went", async ({ page
   await page.getByRole("link", { name: "My first project" }).click();
   await expect(page).toHaveURL(/\/projects\//);
   slow.resolve();
-  await expect(page.getByText("Handed over. QA compares before and after next")).toBeVisible();
+  await expect(page.getByText("Handed over. QA takes it from here")).toBeVisible();
   await expect(page).toHaveURL(/\/projects\//);
 });
 
@@ -721,10 +721,10 @@ test("the check page says what was taken out of a recording", async ({ page }) =
   await expect(page.getByText("No failed requests or uncaught errors.")).toBeHidden();
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Cannot check" }).click();
+  await page.getByRole("button", { name: "Can't check it" }).click();
   await page.getByLabel("Why can't you check it?").fill("The requests are gone");
-  await page.getByRole("dialog").getByRole("button", { name: "Cannot check" }).click();
-  await expect(page.getByText("You could not check it: The requests are gone")).toBeVisible();
+  await page.getByRole("dialog").getByRole("button", { name: "Can't check it" }).click();
+  await expect(page.getByText("You couldn't check it: The requests are gone")).toBeVisible();
 });
 
 test("text around a report id in a link opens nothing", async ({ page }) => {
@@ -733,7 +733,7 @@ test("text around a report id in a link opens nothing", async ({ page }) => {
   const { report } = await newReport(page);
   for (const rest of ["", "/check", "/hand-over"]) {
     await page.goto(`/reports/${report.id}%23%3B%20echo%20hi${rest}`);
-    await expect(page.getByRole("heading", { name: "There is nothing here" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "There's nothing here" })).toBeVisible();
   }
   await page.goto(`/reports/${report.id}`);
   await page.getByRole("button", { name: "Hand to AI" }).click();
@@ -777,7 +777,7 @@ test("only QA is asked for an answer", async ({ page }) => {
     await route.fulfill({ response: answer, json: body });
   });
   await page.goto(`/reports/${report.id}/check`);
-  await expect(page.getByText("Someone with the QA role answers this")).toBeVisible();
+  await expect(page.getByText("Someone with the QA role has to answer this")).toBeVisible();
   await expect(page.getByRole("button", { name: "It's fixed" })).toBeHidden();
 });
 
@@ -793,7 +793,7 @@ test("a person assigns a teammate, gives a report back, and the history says so"
   await assign.getByLabel("Who should fix this?").selectOption("You");
   await expectAccessible(page);
   await assign.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("Assigned to you. Anyone can still take it.")).toBeVisible();
+  await expect(page.getByText("Assigned to you, but anyone can still take it.")).toBeVisible();
 
   await page.getByRole("button", { name: "Hand to AI" }).click();
   const ai = page.getByRole("dialog", { name: "Run this where your AI works" });
@@ -804,10 +804,10 @@ test("a person assigns a teammate, gives a report back, and the history says so"
   await page.getByRole("button", { name: "Give it back" }).click();
   const back = page.getByRole("dialog", { name: "Give it back" });
   await back.getByLabel("Should QA close it?").selectOption("Yes: Duplicate");
-  await back.getByLabel("Why do you give it back?").fill("Same as the other one");
+  await back.getByLabel("Why are you giving it back?").fill("Same as the other one");
   await back.getByRole("button", { name: "Give it back" }).click();
   await expect(page.getByText("You asked to close this report. Duplicate")).toBeVisible();
-  const history = page.getByText("You gave it back and proposed to close it as Duplicate");
+  const history = page.getByText("You gave it back and asked to close it as Duplicate");
   await expect(history).toBeVisible();
 });
 
@@ -826,7 +826,7 @@ test("the list shows one status at a time", async ({ page }) => {
   await expect(list).toContainText("Has a fix");
   await expectAccessible(page);
   await filter.getByRole("link", { name: "Closed" }).click();
-  await expect(page.getByText("No report matches")).toBeVisible();
+  await expect(page.getByText("Nothing matches")).toBeVisible();
   await expect(filter.getByRole("link", { name: "Closed" })).toHaveAttribute(
     "aria-current",
     "page",
@@ -859,6 +859,6 @@ test("a double click takes a report once", async ({ page }) => {
   await page.goto(`/reports/${report.id}`);
   await page.getByRole("button", { name: "Fix it myself" }).dblclick();
   await expect(page.getByRole("link", { name: "Hand over for checking" })).toBeVisible();
-  await expect(page.getByText("That did not work")).toHaveCount(0);
+  await expect(page.getByText("That didn't work")).toHaveCount(0);
   expect(asked).toHaveLength(1);
 });

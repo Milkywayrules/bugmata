@@ -19,7 +19,7 @@ export function clock(ms: number): string {
 }
 
 const quoted = ({ name, role, name_removed }: Step) => {
-  if (name_removed) return `${role ? `a ${role}` : "something"} whose name QA hid`;
+  if (name_removed) return `${role ? `a ${role}` : "something"} (name hidden by QA)`;
   if (!name) return role ? `a ${role} without a name` : "something without a name";
   return `"${name}"`;
 };

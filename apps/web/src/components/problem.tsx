@@ -14,7 +14,7 @@ export function Problem({ error }: ErrorComponentProps) {
   return (
     <Alert variant="destructive" className="mx-auto my-10 max-w-lg">
       <TriangleAlert aria-hidden />
-      <AlertTitle>This page could not load</AlertTitle>
+      <AlertTitle>This page didn't load</AlertTitle>
       <AlertDescription>
         <p>{error instanceof Error ? error.message : "Something went wrong."}</p>
         <Button

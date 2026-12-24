@@ -81,7 +81,7 @@ function Shell() {
     if (leave.isError) document.querySelector<HTMLElement>("#main")?.focus({ preventScroll: true });
   }, [leave.isError]);
   // The page may hold a secret, and the next one can take long on a bad connection.
-  if (hasLeft) return <output className="block p-4">You are signed out.</output>;
+  if (hasLeft) return <output className="block p-4">You're signed out.</output>;
   return (
     <>
       {leave.isPending && <output className="block p-4">Signing out…</output>}

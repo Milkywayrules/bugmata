@@ -15,29 +15,29 @@ function sentence(entry: HistoryEntry, nameOf: NameOf): string {
     case "captured":
       return "added a recording";
     case "assign":
-      return entry.member ? `assigned ${nameOf(entry.member)}` : "took the assignee off";
+      return entry.member ? `assigned ${nameOf(entry.member)}` : "unassigned it";
     case "allow_attempt":
       return "allowed another attempt";
     case "accept":
-      return "started to fix it";
+      return "started fixing it";
     case "hand_back":
       return entry.close_reason
-        ? `gave it back and proposed to close it as ${closeReasonText[entry.close_reason]}`
+        ? `gave it back and asked to close it as ${closeReasonText[entry.close_reason]}`
         : "gave it back";
     case "hand_over":
       return `handed over ${attempt}`;
     case "confirm":
       return `confirmed ${attempt}`;
     case "still_broken":
-      return `said that the bug is still there after ${attempt}`;
+      return `said it's still broken after ${attempt}`;
     case "cannot_check":
-      return `could not check ${attempt}`;
+      return `couldn't check ${attempt}`;
     case "close":
       return `closed it${entry.close_reason ? ` as ${closeReasonText[entry.close_reason]}` : ""}`;
     case "decline_close":
       return "kept it open";
     case "reopen":
-      return "opened it again";
+      return "reopened it";
   }
 }
 
@@ -63,7 +63,7 @@ export function History({ report }: { report: Report }) {
         <CardTitle level={2}>History</CardTitle>
       </CardHeader>
       <CardContent>
-        {history.isError && <p role="alert">The history did not load. {history.error.message}</p>}
+        {history.isError && <p role="alert">The history didn't load. {history.error.message}</p>}
         <ol className="space-y-3">
           {history.data?.entries.map((entry) => (
             <li key={entry.id} className="wrap-anywhere">

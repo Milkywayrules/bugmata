@@ -313,8 +313,8 @@ function Remove({ member, name, close, focusAfter }: AboutMember) {
         {!isMe && member.email && <p className="wrap-anywhere">Signs in as {member.email}</p>}
         <AlertDialogDescription>
           {isMe
-            ? "You lose access to its projects and reports, and your extension and command line tool stop working there. Someone has to invite you to come back."
-            : "They lose access to all projects here, and their extension and command line tool stop working. Their reports stay. You can invite them again."}
+            ? "You'll lose access to its projects and reports, and your extension and command line tool stop working there. To come back, you need a new invitation."
+            : "They'll lose access to all projects here, and their extension and command line tool stop working. Their reports stay, and you can invite them again."}
         </AlertDialogDescription>
       </AlertDialogHeader>
       <Failed error={remove.error} />
@@ -341,7 +341,7 @@ const isRefusal = (error: Error | null) =>
   error instanceof ApiError && error.code === "not_allowed";
 const tellRefusal = (error: Error) => {
   if (!isRefusal(error)) return;
-  toast.add({ title: "That did not work", description: error.message, priority: "high" });
+  toast.add({ title: "That didn't work", description: error.message, priority: "high" });
 };
 
 function Invite() {
@@ -362,7 +362,7 @@ function Invite() {
       if (isUnnamed) {
         const name = workspaceName.replace(/\s+/g, " ").trim();
         if (!name || name === FIRST_NAME) {
-          throw new Error("Give the workspace a name of its own, such as the name of your team.");
+          throw new Error("Give the workspace its own name first, such as your team's name.");
         }
         await renameWorkspace(workspace.id, { name });
       }
@@ -381,9 +381,9 @@ function Invite() {
   });
   const revoke = useAction({
     mutationFn: (id: string) => revokeInvitation(workspace.id, id),
-    onSuccess: () => toast.add({ title: "Invitation taken back" }),
+    onSuccess: () => toast.add({ title: "Invitation canceled" }),
     onError: (error) =>
-      toast.add({ title: "That did not work", description: error.message, priority: "high" }),
+      toast.add({ title: "That didn't work", description: error.message, priority: "high" }),
     onSettled: refresh,
   });
   const page = new URL("/invitations", location.origin).href;
@@ -425,8 +425,8 @@ function Invite() {
                     aria-describedby="invite-workspace-help"
                   />
                   <FieldDescription id="invite-workspace-help">
-                    Such as your team or company. Theirs is called “{FIRST_NAME}” too, so they could
-                    not tell the two apart.
+                    Your team or company, for example. Theirs is called “{FIRST_NAME}” too, so they
+                    couldn't tell the two apart.
                   </FieldDescription>
                 </Field>
               )}
@@ -453,7 +453,7 @@ function Invite() {
                 onChange={setValue}
               />
               <div className="text-sm">
-                <p>They will see every project of this workspace and all of its reports:</p>
+                <p>They'll see every project in this workspace, with all its reports:</p>
                 <ul className="list-disc pl-5 wrap-anywhere">
                   {workspace.projects.map(({ id, name }) => (
                     <li key={id}>{name}</li>
@@ -470,7 +470,7 @@ function Invite() {
         <div aria-live="polite">
           {unsent && (
             <Alert>
-              <AlertTitle>No email went out</AlertTitle>
+              <AlertTitle>The email didn't go out</AlertTitle>
               <AlertDescription>
                 <p className="wrap-anywhere">
                   The invitation works anyway. Ask {unsent.email} to sign in with that address here:{" "}
@@ -485,7 +485,7 @@ function Invite() {
         {invitations.length > 0 && (
           <>
             <h3 id="waiting" className="pt-2 font-bold">
-              Not answered yet
+              Waiting for an answer
             </h3>
             <ul aria-labelledby="waiting" className="divide-y rounded-lg border">
               {invitations.map((invitation) => (
@@ -505,10 +505,10 @@ function Invite() {
                       size="sm"
                       disabled={revoke.isPending}
                       focusableWhenDisabled
-                      aria-label={`Take back the invitation for ${invitation.email}`}
+                      aria-label={`Cancel invitation for ${invitation.email}`}
                       onClick={() => revoke.mutate(invitation.id)}
                     >
-                      Take back
+                      Cancel invitation
                     </Button>
                   )}
                 </li>
@@ -575,7 +575,7 @@ function Failed({ error }: { error: Error | null }): ReactNode {
   return (
     error && (
       <Alert variant="destructive">
-        <AlertTitle>That did not work</AlertTitle>
+        <AlertTitle>That didn't work</AlertTitle>
         <AlertDescription>{error.message}</AlertDescription>
       </Alert>
     )
