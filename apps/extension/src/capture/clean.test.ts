@@ -212,6 +212,8 @@ test.each([true, false])("does not hide each part of a text (typed by a person: 
   };
   type({}, "support@shop.example");
   type({}, "2026-12-24");
+  type({}, "invoice (late)");
+  expect(cleanText("Send invoice", typed).text).toBe("Send invoice");
   expect(cleanText("Contact support", typed).text).toBe("Contact support");
   expect(cleanText("2026-11 failed", typed).text).toBe("2026-11 failed");
   expect(cleanText("on 2026-12-24", typed).text).toBe("on [masked]");

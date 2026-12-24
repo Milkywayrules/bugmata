@@ -196,7 +196,7 @@ export class TypedValues {
         gone <= 1 &&
         (by.person ||
           // The browser told us what the person typed, so this is the page's own change.
-          (!before.byPerson && (added === by.key || /^[\p{L}\p{M}\p{N}\s]?$/u.test(added))));
+          (!before.byPerson && (added.trim() === by.key || /^[\p{L}\p{M}\p{N}\s]?$/u.test(added))));
       if (!isTyping) this.keep(before.value, before.secret);
       // A comma can end a tag, and the page sends the tag without it.
       if (!isTyping && !by.person)

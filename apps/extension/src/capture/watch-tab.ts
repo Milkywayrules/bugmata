@@ -20,6 +20,7 @@ import {
   movesCursor,
   optionText,
   placeTells,
+  reportsChoice,
   rememberPasswords,
   usedElement,
 } from "./element.ts";
@@ -179,6 +180,9 @@ export function watchTab(onEnd: () => void): void {
       }
     | undefined;
 
+  /** The control with a hidden choice whose keys already have their one step. */
+  let quiet: Element | undefined;
+
   const calendars = new WeakSet<Element>();
   function calendarAt(element: Element): Element | undefined {
     const calendar = calendarOf(element, isUsable(element));
@@ -214,6 +218,12 @@ export function watchTab(onEnd: () => void): void {
     chosen?: string,
   ): void {
     const data = { ...named(element, hidden), ...fields };
+    // A page can scroll, move or change a text with each key, and that must not count them.
+    const isCaused =
+      fields.action === "scroll" ||
+      fields.action === "navigate" ||
+      (fields.action === "type" && element === quiet);
+    if (!isCaused) quiet = undefined;
     last = { element, key: newKey(), step: data, hidden, chosen };
     put(last.key, { kind: "step", data, hidden, chosen }, true);
   }
@@ -223,6 +233,16 @@ export function watchTab(onEnd: () => void): void {
     Object.assign(last.step, fields);
     const { key, step: data, hidden, chosen } = last;
     put(key, { kind: "step", data, hidden, chosen }, now);
+  }
+
+  /**
+   * Says that keys were used on a control with a hidden choice, but not which or how many,
+   * because together they would give the choice away.
+   */
+  function onQuietKey(control: Element): void {
+    if (quiet === control) return;
+    step(control, { action: "key", t_ms: Date.now() });
+    quiet = control;
   }
 
   let byHand = 0;
@@ -294,6 +314,13 @@ export function watchTab(onEnd: () => void): void {
       last.chosen === chosen
     )
       return;
+    // The choice says more than the keys that led to it.
+    if (last?.element === dropdown && last.step.action === "key" && !last.step.key) {
+      quiet = undefined;
+      last.hidden.inputs += 1;
+      last.chosen = chosen;
+      return update({ action: "select", value: MASKED, until_ms: now }, true);
+    }
     step(
       dropdown,
       { action: "select", t_ms: now, value: MASKED },
@@ -477,6 +504,7 @@ export function watchTab(onEnd: () => void): void {
       if (event.key === "Enter" || event.key === " ")
         return onChoice(fieldBehind(calendar) ?? calendar);
       if (key && leavesValue(key)) step(calendar, { action: "key", t_ms: Date.now(), key });
+      else onQuietKey(fieldBehind(calendar) ?? calendar);
       return;
     }
     const option = activeOption(element);
@@ -494,12 +522,11 @@ export function watchTab(onEnd: () => void): void {
       // Enter with another key held down can send a form, so it counts without its name.
       if (leavesValue(key) || event.key === "Enter") return step(element, fields);
       if (isTyped && key && movesCursor(element, key)) return step(element, fields);
-      // The number of presses gives the choice away. The browser's own controls also
-      // report the choice, and for the others one step says that keys were used.
-      if (isTyped || element instanceof HTMLInputElement) return;
-      if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
-      if (last?.element === element && last.step.action === "key") return;
-      return step(element, { action: "key", t_ms: Date.now() });
+      // The rest is a part of typing.
+      if (isTyped && (!key || isTextKey(event))) return;
+      // The browser reports a choice in its own controls, so there the report has a step.
+      if (reportsChoice(element)) return;
+      return onQuietKey(element.matches("[role=option]") ? dropdownOf(element) : element);
     }
     const known = element === document.body || element === document.documentElement;
     step(known ? undefined : element, fields);
