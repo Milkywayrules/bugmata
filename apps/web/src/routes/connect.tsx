@@ -110,7 +110,7 @@ function Connect() {
   if (hasLeft || leave.isPending) {
     return (
       <Page key="left" title={hasLeft ? "You are signed out" : "Signing out…"}>
-        <p>The page to sign in opens next.</p>
+        {hasLeft && <p>The page to sign in opens next.</p>}
       </Page>
     );
   }
@@ -218,7 +218,7 @@ function Connect() {
           variant="link"
           className="px-0"
           size="sm"
-          disabled={leave.isPending}
+          disabled={leave.isPending || answer.isPending}
           focusableWhenDisabled
           onClick={() => leave.mutate()}
         >

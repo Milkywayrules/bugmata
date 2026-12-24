@@ -15,6 +15,7 @@ import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery, receivedQuery } from "../lib/queries.ts";
 import { closeTour, openTour, useTourMemory } from "../lib/tour.ts";
+import { toast } from "@usetarsee/ui/toast";
 import { useAction } from "../lib/action.ts";
 
 /** Everything below this needs a person who is signed in. */
@@ -35,6 +36,8 @@ function Shell() {
   const [hasLeft, setHasLeft] = useState(false);
   const leave = useAction({
     mutationFn: signOut,
+    // They lie over the page, and may name a person.
+    onMutate: () => toast.close(),
     onSuccess: () => {
       setHasLeft(true);
       return router.navigate({ to: "/sign-in" });
@@ -73,9 +76,9 @@ function Shell() {
       for (const unsubscribe of stop) unsubscribe();
     };
   }, [router]);
-  // The button that had the focus was hidden meanwhile.
+  // The button that had the focus was hidden meanwhile. The message is above, so nothing scrolls.
   useEffect(() => {
-    if (leave.isError) document.querySelector<HTMLElement>("#main")?.focus();
+    if (leave.isError) document.querySelector<HTMLElement>("#main")?.focus({ preventScroll: true });
   }, [leave.isError]);
   // The page may hold a secret, and the next one can take long on a bad connection.
   if (hasLeft) return <output className="block p-4">You are signed out.</output>;
@@ -168,7 +171,7 @@ function Shell() {
         </header>
         {leave.isError && (
           <Alert variant="destructive" className="mx-auto my-4 max-w-lg">
-            <AlertTitle>You are still signed in</AlertTitle>
+            <AlertTitle>You may still be signed in</AlertTitle>
             <AlertDescription>{leave.error.message}</AlertDescription>
           </Alert>
         )}

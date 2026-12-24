@@ -109,6 +109,9 @@ function SignIn() {
           {asksCode && (
             <Button
               variant="ghost"
+              // The code that is on its way can still sign this person in.
+              disabled={enter.isPending}
+              focusableWhenDisabled
               onClick={() => {
                 send.reset();
                 enter.reset();
