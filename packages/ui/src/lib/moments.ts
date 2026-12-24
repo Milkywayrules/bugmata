@@ -33,7 +33,7 @@ export function describeStep(step: Step): string {
     case "click":
       return `Clicked ${target}`;
     case "type":
-      return `Typed in ${target}`;
+      return `Typed in ${target}${step.left_empty ? " and left it empty" : ""}`;
     case "select":
       return `Chose ${step.chosen === undefined ? "an option" : `"${step.chosen}"`} in ${target}`;
     case "check":

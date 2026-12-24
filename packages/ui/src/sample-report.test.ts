@@ -53,6 +53,11 @@ test("a hidden name does not look like an element without one", () => {
   expect(describeStep({ ...step, name_removed: true })).toBe("Clicked a button whose name QA hid");
 });
 
+test("says that a field was left empty", () => {
+  const step = { t_ms: 0, action: "type" as const, name: "Filter" };
+  expect(describeStep({ ...step, left_empty: true })).toBe('Typed in "Filter" and left it empty');
+});
+
 test("names a pressed key and a revealed option", () => {
   const key = { t_ms: 0, action: "key" as const };
   expect(describeStep({ ...key, key: "Escape" })).toBe("Pressed Escape");

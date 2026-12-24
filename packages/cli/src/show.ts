@@ -64,6 +64,7 @@ export const stepLine = (step: Step) =>
     step.key,
     step.chosen !== undefined && `chose ${JSON.stringify(step.chosen)}`,
     step.value,
+    step.left_empty && "(field left empty)",
     step.url,
   ]);
 
