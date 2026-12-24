@@ -885,6 +885,12 @@ test("does not count the keys when the page draws a new control for each", async
         ((event.target as Element).nextElementSibling as HTMLElement).focus();
     });
     document.body.prepend(list);
+    const plans = document.createElement("div");
+    plans.innerHTML = ["Basic", "Team"]
+      .map((name) => `<div role="radio" tabindex="0">${name}</div>`)
+      .join("");
+    plans.addEventListener("keydown", () => (plans.lastElementChild as HTMLElement).focus());
+    document.body.prepend(plans);
     draw();
   });
   await record(shop);
@@ -901,15 +907,21 @@ test("does not count the keys when the page draws a new control for each", async
   await shop.locator("#component [role=option]").first().focus();
   await press("ArrowDown", 3);
   await press("Tab", 1);
+  // A choice with the mouse says nothing about the keys that another control got.
+  await shop.locator("#component [role=option]").first().focus();
+  await press("ArrowDown", 1);
+  await shop.locator("#month button").nth(3).click();
+  // The names of radio buttons are in a report, so each one has its step.
+  await shop.getByRole("radio", { name: "Basic" }).focus();
+  await press("ArrowDown", 1);
+  await press("Space", 1);
   const check = await stop(shop);
   await fillIn(check);
   await submit(check);
   const { steps, all } = await arrived(check);
-  expect(steps.map(({ action, key }) => [action, key].filter(Boolean).join(" "))).toEqual([
-    "select",
-    "key",
-    "key Tab",
-  ]);
+  expect(
+    steps.map(({ action, name, key }) => [action, name, key].filter(Boolean).join(" ")),
+  ).toEqual(["select", "key", "key Tab", "key", "select", "key Basic", "key Team"]);
   expect(all).not.toMatch(/Gout|Mumps|Rabies/);
 });
 

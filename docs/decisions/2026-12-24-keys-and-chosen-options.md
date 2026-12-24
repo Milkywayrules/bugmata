@@ -10,7 +10,7 @@ This changes one part of [what a capture contains](2026-12-23-what-a-capture-con
 | A key that types nothing, such as Tab, Escape, Enter or an arrow | Its name, from a [fixed list](../../packages/contract/src/capture.ts) |
 | Letters, digits, signs, the space bar, Backspace and Delete in a text field | One typing step until another step comes, never a step for each key |
 | Any key in a password, one-time code or card field | No key step and no number of presses. A password field stays one while the page shows its text |
-| Keys in a control with a hidden choice | One key step without a name for all keys that move or search the choice, and no number of presses. Together they would give the choice away. The step of the choice takes its place |
+| Keys in a control with a hidden choice | One key step without a name for all keys that move or search the choice, and no number of presses. Together they would give the choice away. The step of a choice on the same control takes its place |
 | The option chosen in a dropdown | Hidden. QA can reveal it for one step on the check screen, before anything is sent |
 | A box or radio button | Its name, as before. QA sees each name on the check screen and can hide it |
 

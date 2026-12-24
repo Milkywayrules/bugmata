@@ -180,7 +180,7 @@ export function watchTab(onEnd: () => void): void {
   let last: LastStep | undefined;
 
   /** The one step for keys on a control with a hidden choice, until something else happens. */
-  let quiet: LastStep | undefined;
+  let quiet: (LastStep & { isBeforePress?: boolean }) | undefined;
 
   const calendars = new WeakSet<Element>();
   function calendarAt(element: Element): Element | undefined {
@@ -240,7 +240,8 @@ export function watchTab(onEnd: () => void): void {
    */
   function onQuietKey(control: Element): void {
     // Some pages draw a new control for each key, so another element is no other control.
-    if (quiet) return;
+    // A radio button has a name in the report, so each one counts.
+    if (quiet && (quiet.element === control || !control.matches("[role=radio]"))) return;
     step(control, { action: "key", t_ms: Date.now() });
     quiet = last;
   }
@@ -315,7 +316,8 @@ export function watchTab(onEnd: () => void): void {
     )
       return;
     // The choice says more than the keys that led to it, so it takes the place of their step.
-    if (quiet) {
+    // With the mouse, it can also be a choice somewhere else.
+    if (quiet && (!quiet.isBeforePress || quiet.element === dropdown)) {
       const hidden = { ...none(), inputs: 1 };
       const data: StepDraft = {
         ...named(dropdown, hidden),
@@ -559,6 +561,7 @@ export function watchTab(onEnd: () => void): void {
   function onPress(event: PointerEvent): void {
     byHand = event.timeStamp;
     chosenAt = undefined;
+    if (quiet) quiet.isBeforePress = true;
     const element = usedElement(event);
     pressed =
       element && event.isPrimary && event.button === 0
