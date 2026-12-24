@@ -58,10 +58,14 @@ function Connect() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
   const id = useId();
+  const picker = useRef<HTMLSelectElement>(null);
   const projects = me.workspaces.flatMap((workspace) =>
     workspace.projects.map((project) => ({ ...project, workspace: workspace.name })),
   );
-  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const [projectId, setProjectId] = useState(
+    // Whoever invited this person may have an older workspace, so the first one is no good guess.
+    me.workspaces.length > 1 && projects.length > 1 ? "" : (projects[0]?.id ?? ""),
+  );
   const answer = useMutation({
     mutationFn: async (choice: "allow" | "deny") => {
       const parsed = connectionAnswerSchema.parse({
@@ -108,17 +112,22 @@ function Connect() {
             <CardContent className="space-y-4">
               {projects.length === 1 ? (
                 <p className="wrap-anywhere">
-                  Project: <strong>{only.name}</strong>
+                  Project: <strong>{only.name}</strong> in <bdi>{only.workspace}</bdi>
                 </p>
               ) : (
                 <Field>
                   <FieldLabel htmlFor={id}>Project</FieldLabel>
                   <NativeSelect
+                    ref={picker}
+                    required
                     id={id}
                     className="w-full"
                     value={projectId}
                     onChange={(event) => setProjectId(event.target.value)}
                   >
+                    {!projectId && (
+                      <NativeSelectOption value="">Choose a project</NativeSelectOption>
+                    )}
                     {projects.map((project) => (
                       <NativeSelectOption key={project.id} value={project.id}>
                         {me.workspaces.length > 1
@@ -162,7 +171,9 @@ function Connect() {
             size="lg"
             disabled={answer.isPending}
             focusableWhenDisabled
-            onClick={() => answer.mutate("allow")}
+            onClick={() => {
+              if (picker.current?.reportValidity() ?? true) answer.mutate("allow");
+            }}
           >
             Allow
           </Button>

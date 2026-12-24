@@ -4,7 +4,9 @@ import {
   getHistory,
   getMe,
   getReport,
+  listInvitations,
   listMembers,
+  listReceivedInvitations,
   listLogs,
   listNetwork,
   listReports,
@@ -122,6 +124,20 @@ export const membersQuery = (workspaceId: string) =>
     queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
     staleTime: 60_000,
   });
+
+/** For owners and admins. The server refuses everyone else. */
+export const invitationsQuery = (workspaceId: string) =>
+  queryOptions({
+    queryKey: ["invitations", workspaceId],
+    queryFn: ({ signal }) => listInvitations(workspaceId, { signal }),
+  });
+
+/** What others sent to the address of this person. */
+export const receivedQuery = queryOptions({
+  queryKey: ["received"],
+  queryFn: ({ signal }) => listReceivedInvitations({ signal }),
+  staleTime: 60_000,
+});
 
 export const historyQuery = (reportId: string) =>
   queryOptions({
