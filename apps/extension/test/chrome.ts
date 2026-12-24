@@ -17,6 +17,12 @@ export const test = base.extend<{ context: BrowserContext; settings: Page; shop:
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
       reducedMotion: "reduce",
+      // People have a browser that slows the pages in the back, and so do we here.
+      ignoreDefaultArgs: [
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+      ],
       args: [
         `--disable-extensions-except=${folder}`,
         `--load-extension=${folder}`,
