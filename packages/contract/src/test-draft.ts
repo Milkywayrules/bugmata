@@ -99,8 +99,14 @@ function linesFor(step: Step): string[] {
       const delay = step.keystrokes ? Math.min(Math.round(took / step.keystrokes), 500) : 0;
       // Not how many keys, because this can be a password and the file ends up in a repository.
       const value = fillIn(`test data for the ${describe(step)}`);
+      const typing = `await ${target}.pressSequentially(${value}${delay > 0 ? `, { delay: ${delay} }` : ""});`;
+      if (!step.left_empty) return [typing];
       return [
-        `await ${target}.pressSequentially(${value}${delay > 0 ? `, { delay: ${delay} }` : ""});`,
+        // One change that empties a field typed nothing into it.
+        ...(step.keystrokes === 1 ? [] : [typing]),
+        "// QA left this field empty. The report does not say how they deleted the text.",
+        `await ${target}.press("ControlOrMeta+A");`,
+        `await ${target}.press("Backspace");`,
       ];
     }
     case "select": {

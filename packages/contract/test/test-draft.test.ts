@@ -151,6 +151,17 @@ describe("steps", () => {
     ).toContain("{ delay: 100 }");
   });
 
+  test("a field that QA left empty is emptied", () => {
+    const filter = { action: "type", role: "textbox", name: "Filter", left_empty: true } as const;
+    const typed = draft({ ...filter, keystrokes: 15 });
+    expect(typed).toContain(".pressSequentially(");
+    expect(typed.indexOf('.press("Backspace")')).toBeGreaterThan(typed.indexOf("pressSeq"));
+    const deleted = draft({ ...filter, keystrokes: 1 });
+    expect(deleted).not.toContain(".pressSequentially(");
+    expect(deleted).toContain('.press("Backspace")');
+    expect(draft({ ...filter, left_empty: undefined })).not.toContain("Backspace");
+  });
+
   test("a name with a gap is not used to find an element", () => {
     for (const name of ["Open [masked]", "A very long na…", "Turned \u202e around"]) {
       expect(draft({ role: "button", name })).toContain("page.locator(fillIn(");
