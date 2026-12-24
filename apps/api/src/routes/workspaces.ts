@@ -111,10 +111,10 @@ export function workspaceRoutes(
         .where(isMembership(workspaceId, memberId))
         .returning();
       const [person] = await tx
-        .select({ name: users.name })
+        .select({ name: users.name, email: users.email })
         .from(users)
         .where(eq(users.id, memberId));
-      return { id: memberId, name: person!.name, role: changed!.role, is_qa: changed!.isQa };
+      return { id: memberId, ...person!, role: changed!.role, is_qa: changed!.isQa };
     });
     return c.json(member, 200);
   });

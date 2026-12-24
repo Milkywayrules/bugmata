@@ -158,7 +158,13 @@ export interface Member {
      * @maxLength 64
      */
   id: string;
+  /** Chosen by this person, so it proves nothing */
   name: string;
+  /**
+     * The address they sign in with. Only owners and admins get it, and others get null
+     * @nullable
+     */
+  email: string | null;
   role: WorkspaceRole;
   /** May confirm or reject a fix */
   is_qa: boolean;

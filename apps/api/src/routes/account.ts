@@ -114,12 +114,13 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
 
   app.openapi(routes.listMembers, async (c) => {
     const { workspaceId } = c.req.valid("param");
-    const { run } = await enter(c, db, "person");
+    const { actor, run } = await enter(c, db, "person");
     const members = await run((tx) =>
       tx
         .select({
           id: users.id,
           name: users.name,
+          email: users.email,
           role: memberships.role,
           is_qa: memberships.isQa,
         })
@@ -128,8 +129,14 @@ export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void 
         .where(eq(memberships.workspaceId, workspaceId))
         .orderBy(asc(memberships.createdAt)),
     );
-    if (members.length === 0) throw notFound("workspace");
-    return c.json({ members }, 200);
+    const mine = members.find(({ id }) => id === actor.userId);
+    if (!mine) throw notFound("workspace");
+    // Anyone can choose any name, so whoever gives roles has to see the address.
+    const mayManage = mine.role !== "member";
+    return c.json(
+      { members: members.map((each) => ({ ...each, email: mayManage ? each.email : null })) },
+      200,
+    );
   });
 
   app.openapi(routes.createProject, async (c) => {
