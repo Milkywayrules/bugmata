@@ -175,7 +175,8 @@ const api: Record<string, Handler> = {
   "GET /api/customers": async ({ url, shop }) => {
     const query = (url.searchParams.get("q") ?? "").toLowerCase();
     // Short searches match more and take longer, as they do in a real database.
-    if (query) await wait(query.length <= 2 ? 900 : 50);
+    // One letter is quicker than two, so that the answer for two is always the last.
+    if (query) await wait([0, 600, 900][query.length] ?? 50);
     return {
       json: shop.customers.filter((customer) => customer.name.toLowerCase().includes(query)),
     };

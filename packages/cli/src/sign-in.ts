@@ -26,11 +26,14 @@ function openBrowser(address: string): void {
   child.unref();
 }
 
+/** `text` is ours alone, so it needs no escaping. */
 function answer(response: ServerResponse, status: number, text: string): Promise<void> {
   // The person closed the tab already. The sign-in still counts.
   if (response.closed || response.destroyed) return Promise.resolve();
+  const nonce = randomBytes(16).toString("base64");
   response.writeHead(status, {
-    "content-type": "text/plain; charset=utf-8",
+    "content-type": "text/html; charset=utf-8",
+    "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; frame-ancestors 'none'`,
     "cache-control": "no-store",
     "referrer-policy": "no-referrer",
     "x-content-type-options": "nosniff",
@@ -38,7 +41,17 @@ function answer(response: ServerResponse, status: number, text: string): Promise
   });
   return new Promise((done) => {
     response.on("close", done);
-    response.end(text);
+    // The code leaves the address bar, so that nobody copies or shares it.
+    response.end(`<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="light dark">
+<title>usetarsee command line</title>
+<script nonce="${nonce}">history.replaceState(null, "", "/");</script>
+<p>${text}</p>
+</html>
+`);
   });
 }
 
@@ -85,11 +98,15 @@ export async function signIn(
       await answer(
         response,
         200,
-        "You are signed in to the usetarsee command line. Close this tab.",
+        "You are signed in to the usetarsee command line. You can close this window.",
       );
       resolve(connection);
     } catch (error) {
-      await answer(response, 400, "The sign-in did not work. The command line says why.");
+      await answer(
+        response,
+        400,
+        "The sign-in did not work. The command line says why. You can close this window.",
+      );
       reject(error);
     }
   });

@@ -64,11 +64,21 @@ function route() {
   find("#saved-note").textContent = order.note;
 }
 
+let openRefunds = 0;
+let mostRefunds = 0;
 find("#refund").addEventListener("click", async () => {
   if (isFixed("double-refund")) find("#refund").disabled = true;
   const { id } = shownOrder();
-  const { refunds } = JSON.parse((await request("POST", "/api/orders/refund", { id })).text);
-  say(refunds === 1 ? "1 refund was sent." : `${refunds} refunds were sent.`);
+  openRefunds += 1;
+  try {
+    const { refunds } = JSON.parse((await request("POST", "/api/orders/refund", { id })).text);
+    // The answers to a double click can arrive in either order, so show the highest.
+    mostRefunds = Math.max(mostRefunds, refunds);
+    say(mostRefunds === 1 ? "1 refund was sent." : `${mostRefunds} refunds were sent.`);
+  } finally {
+    openRefunds -= 1;
+    if (openRefunds === 0) mostRefunds = 0;
+  }
 });
 if (isFixed("enter-loses-note")) {
   find("#note-form").addEventListener("submit", async (event) => {
