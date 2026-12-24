@@ -1,7 +1,7 @@
-import { MASKED } from "@usetarsee/contract";
-import { Button } from "@usetarsee/ui/button";
-import { cn } from "@usetarsee/ui/cn";
-import { clock, describeRequest, describeStep, requestFailed } from "@usetarsee/ui/moments";
+import { MASKED } from "@bugmata/contract";
+import { Button } from "@bugmata/ui/button";
+import { cn } from "@bugmata/ui/cn";
+import { clock, describeRequest, describeStep, requestFailed } from "@bugmata/ui/moments";
 import { CircleAlert, MousePointerClick, Network, Terminal } from "lucide-react";
 import { memo, useMemo, useState } from "react";
 import type { Entry } from "../../capture/messages.ts";

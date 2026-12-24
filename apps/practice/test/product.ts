@@ -1,5 +1,5 @@
 /**
- * Everything the loop test does with usetarsee itself goes through this file,
+ * Everything the loop test does with bugmata itself goes through this file,
  * so the test does not change when a screen or a command does.
  */
 import { execFile, spawn } from "node:child_process";
@@ -10,8 +10,8 @@ import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
-import type { Handover, LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract";
-import * as api from "@usetarsee/contract/client";
+import type { Handover, LogEntry, NetworkRequest, Report, Step } from "@bugmata/contract";
+import * as api from "@bugmata/contract/client";
 import { By, until, type WebDriver } from "selenium-webdriver";
 import { button } from "./browsers.ts";
 import type { FullReport } from "./report-check.ts";
@@ -47,7 +47,7 @@ export async function startProduct(): Promise<Product> {
   for (const path of ["apps/web/dist/index.html", "packages/cli/dist/cli.js"]) {
     if (!existsSync(join(root, path))) throw new Error(`${path} is missing. Run: bun run build`);
   }
-  const folder = await mkdtemp(join(tmpdir(), "usetarsee-loop-"));
+  const folder = await mkdtemp(join(tmpdir(), "bugmata-loop-"));
   const running = spawn("bun", [fileURLToPath(new URL("serve.ts", import.meta.url))], {
     env: { ...process.env, LOOP_PORT: String(PORT), LOOP_MAIL: folder },
     stdio: ["pipe", "pipe", "pipe"],
@@ -66,7 +66,7 @@ export async function startProduct(): Promise<Product> {
   const late = wait(30_000, undefined, { ref: false });
   if (!(await Promise.race([ready, exited, late]))) {
     await stop();
-    throw new Error(`usetarsee did not start. Run: bun scripts/dev-services.ts\n${problems}`);
+    throw new Error(`bugmata did not start. Run: bun scripts/dev-services.ts\n${problems}`);
   }
   return { signIn: (driver) => signIn(driver, folder), stop };
 }
@@ -105,7 +105,7 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
   const run = async (...args: string[]) => {
     const { stdout } = await promisify(execFile)(process.execPath, [cli, ...args], {
       // Only these, so that a sign-in on this machine is never used.
-      env: { HOME: folder, USETARSEE_SERVER: server, USETARSEE_TOKEN: agent },
+      env: { HOME: folder, BUGMATA_SERVER: server, BUGMATA_TOKEN: agent },
       maxBuffer: 50_000_000,
     });
     return stdout;

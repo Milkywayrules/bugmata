@@ -41,7 +41,7 @@ export default defineConfig({
   },
   vite: () => ({ plugins: [react(), tailwind()] }),
   manifest: ({ browser, command, mode }) => ({
-    name: "usetarsee",
+    name: "bugmata",
     permissions: PERMISSIONS,
     // Never asked for all at once.
     optional_host_permissions: SITES,

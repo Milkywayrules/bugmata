@@ -1,4 +1,4 @@
-@import "@usetarsee/ui/styles.css";
+@import "@bugmata/ui/styles.css";
 @source "./";
 
 /* Chrome gives the body of every extension page its own small font. */

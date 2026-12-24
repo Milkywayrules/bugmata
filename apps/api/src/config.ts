@@ -9,7 +9,7 @@ const DEVELOPMENT_SECRET = "development-only";
 /** Anyone can build or upload an extension with these ids. See docs/decisions/. */
 const DEVELOPMENT_EXTENSIONS = [
   "ldifklbilnhmibiajkilokacjcgfielk.chromiumapp.org",
-  "62d81f7ff5dd1d6e9170fa133461573aec26ae9b.extensions.allizom.org",
+  "bb76b47cecb8f3141b39679443075eb246b1c50f.extensions.allizom.org",
 ];
 
 /** Files and links to them travel over the internet, so a real server needs https. */
@@ -46,7 +46,7 @@ const apiSchema = z
     ...shared,
     PORT: z.coerce.number().int().default(4601),
     PUBLIC_URL: z.url().transform((url) => new URL(url).origin),
-    DATABASE_URL: databaseUrl("usetarsee_app"),
+    DATABASE_URL: databaseUrl("bugmata_app"),
     AUTH_SECRET: z.string().min(32),
     MAIL_FROM: z.string().min(3),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
@@ -104,16 +104,16 @@ const apiSchema = z
 export type ApiConfig = z.output<typeof apiSchema>;
 
 const workerSchema = z
-  .object({ ...shared, DATABASE_WORKER_URL: databaseUrl("usetarsee_worker") })
+  .object({ ...shared, DATABASE_WORKER_URL: databaseUrl("bugmata_worker") })
   .superRefine(checkStorage);
 export type WorkerConfig = z.output<typeof workerSchema>;
 
 const migrateSchema = z.object({
   DATABASE_ADMIN_URL: z.url(),
-  DATABASE_URL: databaseUrl("usetarsee_app"),
-  DATABASE_WORKER_URL: databaseUrl("usetarsee_worker"),
+  DATABASE_URL: databaseUrl("bugmata_app"),
+  DATABASE_WORKER_URL: databaseUrl("bugmata_worker"),
   /** Only a server that makes backups needs this role. */
-  DATABASE_BACKUP_URL: databaseUrl("usetarsee_backup").optional(),
+  DATABASE_BACKUP_URL: databaseUrl("bugmata_backup").optional(),
 });
 export type MigrateConfig = z.output<typeof migrateSchema>;
 
@@ -130,7 +130,7 @@ const opsSchema = z
     APP_ENV,
     HEARTBEAT_URL,
     PUBLIC_URL: https.transform((url) => new URL(url).origin),
-    DATABASE_BACKUP_URL: databaseUrl("usetarsee_backup"),
+    DATABASE_BACKUP_URL: databaseUrl("bugmata_backup"),
     /** Made with `backup-key`. Whoever holds it can read every backup. */
     BACKUP_KEY: z.string().regex(/^AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]+$/),
     BACKUP_S3_ENDPOINT: https,

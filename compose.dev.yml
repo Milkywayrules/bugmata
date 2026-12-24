@@ -1,12 +1,12 @@
 # Services for development and tests only. The passwords are public on purpose,
 # and every port listens on this machine only.
-name: usetarsee-dev
+name: bugmata-dev
 services:
   postgres:
     image: postgres:18
     environment:
       POSTGRES_PASSWORD: dev
-      POSTGRES_DB: usetarsee
+      POSTGRES_DB: bugmata
     ports: ["127.0.0.1:4632:5432"]
     tmpfs: ["/var/lib/postgresql"]
     healthcheck:

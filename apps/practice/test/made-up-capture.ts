@@ -1,5 +1,5 @@
-import type { CaptureInput } from "@usetarsee/contract";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import type { CaptureInput } from "@bugmata/contract";
+import { sampleCapture } from "@bugmata/contract/samples";
 import type { Bug } from "../src/bugs.ts";
 
 /** A capture that holds exactly the evidence that a bug asks for, as if somebody had recorded it. */

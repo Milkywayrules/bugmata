@@ -1,4 +1,4 @@
-const GUIDES = "https://github.com/Milkywayrules/userepro/tree/main";
+const GUIDES = "https://github.com/Milkywayrules/bugmata/tree/main";
 
 /** Settings of a build. A store page exists only once the store has accepted the extension. */
 export interface LinkSettings {

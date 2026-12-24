@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { cutText, maskAddress, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "./text.ts";
 
-export const CAPTURE_SCHEMA = "usetarsee.capture.v1";
+export const CAPTURE_SCHEMA = "bugmata.capture.v1";
 
 /** The most entries of one kind in a capture. The extension drops the oldest first. */
 export const MAX_ENTRIES = 5000;

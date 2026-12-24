@@ -1,8 +1,8 @@
 {
-  "name": "@usetarsee/practice",
+  "name": "@bugmata/practice",
   "version": "0.0.0",
   "private": true,
-  "description": "A made-up shop with known bugs, for trying and testing usetarsee",
+  "description": "A made-up shop with known bugs, for trying and testing bugmata",
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
@@ -13,10 +13,10 @@
     "test:loop": "node --test test/loop.test.ts"
   },
   "devDependencies": {
+    "@bugmata/contract": "workspace:*",
     "@playwright/test": "catalog:",
     "@types/bun": "catalog:",
     "@types/selenium-webdriver": "4.35.7",
-    "@usetarsee/contract": "workspace:*",
     "selenium-webdriver": "4.55.0"
   }
 }

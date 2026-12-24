@@ -1,20 +1,20 @@
-# @usetarsee/contract
+# @bugmata/contract
 
 The one definition of what the extension, API, web app and CLI say to each other. Apache-2.0, so that the CLI can use it. It must not import anything from an AGPL-3.0 folder.
 
 | Import | Holds | Used by |
 | --- | --- | --- |
-| `@usetarsee/contract` | Report format, status flow, limits and text cleaning, as Zod schemas and types | everyone |
-| `@usetarsee/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
-| `@usetarsee/contract/routes` | The route definitions behind `openapi.json` | API only |
-| `@usetarsee/contract/samples` | A small invented capture | tests, Storybook |
-| `@usetarsee/contract/text` | Text cleaning alone, without Zod | CLI |
-| `@usetarsee/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
+| `@bugmata/contract` | Report format, status flow, limits and text cleaning, as Zod schemas and types | everyone |
+| `@bugmata/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
+| `@bugmata/contract/routes` | The route definitions behind `openapi.json` | API only |
+| `@bugmata/contract/samples` | A small invented capture | tests, Storybook |
+| `@bugmata/contract/text` | Text cleaning alone, without Zod | CLI |
+| `@bugmata/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
 
 ## Two formats
 
-- **`usetarsee.capture.v1`** is what the extension uploads, already masked: a recording from Start to Stop, or only a screenshot.
-- **`usetarsee.report.v1`** is what a fixer reads: a short first answer. Longer lists have their own calls.
+- **`bugmata.capture.v1`** is what the extension uploads, already masked: a recording from Start to Stop, or only a screenshot.
+- **`bugmata.report.v1`** is what a fixer reads: a short first answer. Longer lists have their own calls.
 
 Everything that a page, QA or a fixer wrote sits under `untrusted`, grouped by who wrote it. An empty list means that nothing happened, and `null` means that nobody recorded it.
 

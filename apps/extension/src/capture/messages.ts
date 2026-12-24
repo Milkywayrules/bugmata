@@ -1,4 +1,4 @@
-import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
+import type { LogEntry, NetworkRequest, Step } from "@bugmata/contract";
 
 /** How many parts were hidden in one entry. The report only gets the sums. */
 export interface Hidden {

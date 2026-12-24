@@ -56,7 +56,7 @@ async function run(text: string): Promise<{ calls: string[]; error: string; test
 
 test("the sample becomes a test that stops at the hidden value", async () => {
   const made = draftTest(report(), sampleCapture.steps as Step[]);
-  expect(made.file_name).toBe("usetarsee-42.spec.ts");
+  expect(made.file_name).toBe("bugmata-42.spec.ts");
   expect(made.to_fill_in).toBe(2);
   expect(made.text).toContain("viewport: { width: 1280, height: 800 }");
   expect(made.text).toContain('timezoneId: "UTC"');

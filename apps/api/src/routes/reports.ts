@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { mediaTypeOf, QA_ONLY_ACTIONS } from "@usetarsee/contract";
-import { routes } from "@usetarsee/contract/routes";
+import { mediaTypeOf, QA_ONLY_ACTIONS } from "@bugmata/contract";
+import { routes } from "@bugmata/contract/routes";
 import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
 import { type AppEnv, enter, type Session } from "../actor.ts";
 import { readCursor } from "../cursor.ts";

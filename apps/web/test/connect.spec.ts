@@ -2,7 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
 import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 

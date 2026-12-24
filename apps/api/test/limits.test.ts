@@ -1,6 +1,6 @@
 import { expect, setSystemTime, spyOn, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { LIMITS, take, takeMail } from "../src/limits.ts";
 import { failureOf, newReport, startApi } from "./setup.ts";
 

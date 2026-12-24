@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { PgBoss } from "pg-boss";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { sql } from "drizzle-orm";
 import { cleanUp } from "../src/jobs.ts";
 import { failureOf, fileOf, newReport, startApi } from "./setup.ts";
@@ -228,7 +228,7 @@ test("old invitations, codes, tokens, sessions and counters go, and fresh ones s
 });
 
 test("the worker's role can run jobs", async () => {
-  const url = server.config.DATABASE_URL.replace("usetarsee_app", "usetarsee_worker");
+  const url = server.config.DATABASE_URL.replace("bugmata_app", "bugmata_worker");
   const boss = new PgBoss({ connectionString: url, max: 2, migrate: false, createSchema: false });
   await boss.start();
   try {

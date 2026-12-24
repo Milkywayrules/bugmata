@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { nameSchema } from "@usetarsee/contract";
+import { nameSchema } from "@bugmata/contract";
 import { sql } from "drizzle-orm";
 import type { ApiConfig } from "./config.ts";
 import type { Database } from "./db/client.ts";
@@ -42,7 +42,7 @@ function cleanProfile(change: { name?: string | null; image?: string | null }, i
  */
 export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) {
   const auth = betterAuth({
-    appName: "usetarsee",
+    appName: "bugmata",
     baseURL: config.PUBLIC_URL,
     basePath: AUTH_PATH,
     secret: config.AUTH_SECRET,
@@ -69,7 +69,7 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
       },
     },
     advanced: {
-      cookiePrefix: "usetarsee",
+      cookiePrefix: "bugmata",
       useSecureCookies: config.PUBLIC_URL.startsWith("https://"),
       // Better Auth would skip this check in tests, and then they prove nothing.
       disableOriginCheck: false,

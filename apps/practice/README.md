@@ -1,6 +1,6 @@
 # Practice app
 
-A made-up shop with 16 known bugs. Use it to try usetarsee by hand, and to test it from capture to confirm. All people, orders and secrets in it are invented.
+A made-up shop with 16 known bugs. Use it to try bugmata by hand, and to test it from capture to confirm. All people, orders and secrets in it are invented.
 
 ## Start it
 

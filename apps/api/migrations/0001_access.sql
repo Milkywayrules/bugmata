@@ -61,52 +61,52 @@ ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY member ON workspaces TO usetarsee_app
+CREATE POLICY member ON workspaces TO bugmata_app
   USING (id IN (SELECT app.workspace_ids()));
 --> statement-breakpoint
-CREATE POLICY member ON memberships TO usetarsee_app
+CREATE POLICY member ON memberships TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids()));
 --> statement-breakpoint
-CREATE POLICY member ON projects TO usetarsee_app
+CREATE POLICY member ON projects TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids())
     AND (app.project_id() IS NULL OR id = app.project_id()));
 --> statement-breakpoint
-CREATE POLICY worker ON projects TO usetarsee_worker USING (true);
+CREATE POLICY worker ON projects TO bugmata_worker USING (true);
 --> statement-breakpoint
 DO $$
 DECLARE name text;
 BEGIN
   FOREACH name IN ARRAY ARRAY['access_tokens', 'reports', 'captures', 'assets', 'attempts', 'events'] LOOP
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', name);
-    EXECUTE format('CREATE POLICY member ON %I TO usetarsee_app
+    EXECUTE format('CREATE POLICY member ON %I TO bugmata_app
       USING (workspace_id IN (SELECT app.workspace_ids())
         AND (app.project_id() IS NULL OR project_id = app.project_id()))', name);
-    EXECUTE format('CREATE POLICY worker ON %I TO usetarsee_worker USING (true)', name);
+    EXECUTE format('CREATE POLICY worker ON %I TO bugmata_worker USING (true)', name);
   END LOOP;
 END $$;
 --> statement-breakpoint
 -- Grants. A new table is closed to both roles until a migration opens it.
-GRANT USAGE ON SCHEMA public, app TO usetarsee_app;
+GRANT USAGE ON SCHEMA public, app TO bugmata_app;
 --> statement-breakpoint
-GRANT USAGE ON SCHEMA public TO usetarsee_worker;
+GRANT USAGE ON SCHEMA public TO bugmata_worker;
 --> statement-breakpoint
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO usetarsee_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO bugmata_app;
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE, DELETE ON users, sessions, accounts, verifications, rate_limits TO usetarsee_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON users, sessions, accounts, verifications, rate_limits TO bugmata_app;
 --> statement-breakpoint
-GRANT SELECT ON workspaces, memberships TO usetarsee_app;
+GRANT SELECT ON workspaces, memberships TO bugmata_app;
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE ON projects, access_tokens, reports TO usetarsee_app;
+GRANT SELECT, INSERT, UPDATE ON projects, access_tokens, reports TO bugmata_app;
 --> statement-breakpoint
 -- A file and an attempt are frozen. Only the check of a file and the verdict are added.
-GRANT SELECT, INSERT, UPDATE (ready) ON assets TO usetarsee_app;
+GRANT SELECT, INSERT, UPDATE (ready) ON assets TO bugmata_app;
 --> statement-breakpoint
 GRANT SELECT, INSERT, UPDATE (verdict, verdict_by, verdict_at, verdict_note, recheck_capture_id)
-  ON attempts TO usetarsee_app;
+  ON attempts TO bugmata_app;
 --> statement-breakpoint
 -- Captures and history never change once written.
-GRANT SELECT, INSERT ON captures, events TO usetarsee_app;
+GRANT SELECT, INSERT ON captures, events TO bugmata_app;
 --> statement-breakpoint
-GRANT SELECT ON assets TO usetarsee_worker;
+GRANT SELECT ON assets TO bugmata_worker;
 --> statement-breakpoint
-GRANT UPDATE (gone_since, gone_why) ON assets TO usetarsee_worker;
+GRANT UPDATE (gone_since, gone_why) ON assets TO bugmata_worker;

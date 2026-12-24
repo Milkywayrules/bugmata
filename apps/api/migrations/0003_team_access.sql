@@ -92,71 +92,71 @@ CREATE FUNCTION app.take(what text, most integer, seconds integer) RETURNS integ
 --> statement-breakpoint
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO usetarsee_app;
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA app TO bugmata_app;
 --> statement-breakpoint
 DROP POLICY member ON workspaces;
 --> statement-breakpoint
-CREATE POLICY member ON workspaces FOR SELECT TO usetarsee_app
+CREATE POLICY member ON workspaces FOR SELECT TO bugmata_app
   USING (id IN (SELECT app.workspace_ids()));
 --> statement-breakpoint
-CREATE POLICY rename ON workspaces FOR UPDATE TO usetarsee_app
+CREATE POLICY rename ON workspaces FOR UPDATE TO bugmata_app
   USING (id IN (SELECT app.workspace_ids_as(ARRAY['owner', 'admin'])));
 --> statement-breakpoint
 DROP POLICY member ON memberships;
 --> statement-breakpoint
-CREATE POLICY member ON memberships FOR SELECT TO usetarsee_app
+CREATE POLICY member ON memberships FOR SELECT TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids()));
 --> statement-breakpoint
-CREATE POLICY owner_changes ON memberships FOR UPDATE TO usetarsee_app
+CREATE POLICY owner_changes ON memberships FOR UPDATE TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids_as(ARRAY['owner'])));
 --> statement-breakpoint
-CREATE POLICY admin_changes ON memberships FOR UPDATE TO usetarsee_app
+CREATE POLICY admin_changes ON memberships FOR UPDATE TO bugmata_app
   USING (role = 'member' AND workspace_id IN (SELECT app.workspace_ids_as(ARRAY['admin'])));
 --> statement-breakpoint
-CREATE POLICY removal ON memberships FOR DELETE TO usetarsee_app
+CREATE POLICY removal ON memberships FOR DELETE TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids_as(ARRAY['owner']))
     OR (role = 'member' AND workspace_id IN (SELECT app.workspace_ids_as(ARRAY['admin'])))
     OR (user_id = app.user_id() AND app.project_id() IS NULL));
 --> statement-breakpoint
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY manager_reads ON invitations FOR SELECT TO usetarsee_app
+CREATE POLICY manager_reads ON invitations FOR SELECT TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids_as(ARRAY['owner', 'admin'])));
 --> statement-breakpoint
-CREATE POLICY manager_revokes ON invitations FOR DELETE TO usetarsee_app
+CREATE POLICY manager_revokes ON invitations FOR DELETE TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids_as(ARRAY['owner']))
     OR ((role = 'member' OR expires_at <= now())
       AND workspace_id IN (SELECT app.workspace_ids_as(ARRAY['admin']))));
 --> statement-breakpoint
-CREATE POLICY manager_invites ON invitations FOR INSERT TO usetarsee_app
+CREATE POLICY manager_invites ON invitations FOR INSERT TO bugmata_app
   WITH CHECK (invited_by = app.user_id() AND app.may_invite(app.user_id(), workspace_id, role)
     AND app.project_id() IS NULL);
 --> statement-breakpoint
-CREATE POLICY worker ON invitations TO usetarsee_worker USING (true);
+CREATE POLICY worker ON invitations TO bugmata_worker USING (true);
 --> statement-breakpoint
 ALTER TABLE connection_codes ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY own ON connection_codes FOR INSERT TO usetarsee_app
+CREATE POLICY own ON connection_codes FOR INSERT TO bugmata_app
   WITH CHECK (user_id = app.user_id() AND app.project_id() IS NULL
     AND workspace_id IN (SELECT app.workspace_ids()));
 --> statement-breakpoint
-CREATE POLICY worker ON connection_codes TO usetarsee_worker USING (true);
+CREATE POLICY worker ON connection_codes TO bugmata_worker USING (true);
 --> statement-breakpoint
 ALTER TABLE counters ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY worker ON counters TO usetarsee_worker USING (true);
+CREATE POLICY worker ON counters TO bugmata_worker USING (true);
 --> statement-breakpoint
-GRANT UPDATE (name) ON workspaces TO usetarsee_app;
+GRANT UPDATE (name) ON workspaces TO bugmata_app;
 --> statement-breakpoint
-GRANT UPDATE (role, is_qa), DELETE ON memberships TO usetarsee_app;
+GRANT UPDATE (role, is_qa), DELETE ON memberships TO bugmata_app;
 --> statement-breakpoint
-GRANT SELECT, INSERT, DELETE ON invitations TO usetarsee_app;
+GRANT SELECT, INSERT, DELETE ON invitations TO bugmata_app;
 --> statement-breakpoint
-GRANT INSERT ON connection_codes TO usetarsee_app;
+GRANT INSERT ON connection_codes TO bugmata_app;
 --> statement-breakpoint
 -- The worker sees when these ended, and not whose they were.
-GRANT SELECT (expires_at), DELETE ON sessions, verifications, invitations, connection_codes TO usetarsee_worker;
+GRANT SELECT (expires_at), DELETE ON sessions, verifications, invitations, connection_codes TO bugmata_worker;
 --> statement-breakpoint
-GRANT SELECT (expires_at, revoked_at), DELETE ON access_tokens TO usetarsee_worker;
+GRANT SELECT (expires_at, revoked_at), DELETE ON access_tokens TO bugmata_worker;
 --> statement-breakpoint
-GRANT SELECT (started_at), DELETE ON counters TO usetarsee_worker;
+GRANT SELECT (started_at), DELETE ON counters TO bugmata_worker;

@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { buttonVariants } from "@usetarsee/ui/button";
-import { cn } from "@usetarsee/ui/cn";
-import { actionText } from "@usetarsee/ui/text";
+import { buttonVariants } from "@bugmata/ui/button";
+import { cn } from "@bugmata/ui/cn";
+import { actionText } from "@bugmata/ui/text";
 import { Actions } from "../../components/actions.tsx";
 import { CopyButton } from "../../components/copy-button.tsx";
 import { HandToAi } from "../../components/hand-to-ai.tsx";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_app/reports/$reportId")({
     return { number: report.number };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `Report #${loaderData.number} · usetarsee` : "usetarsee" }],
+    meta: [{ title: loaderData ? `Report #${loaderData.number} · bugmata` : "bugmata" }],
   }),
   component: ReportPage,
 });

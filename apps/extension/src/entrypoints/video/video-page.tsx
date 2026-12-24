@@ -1,9 +1,9 @@
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Field, FieldLabel } from "@usetarsee/ui/field";
-import { clock } from "@usetarsee/ui/moments";
-import { Switch } from "@usetarsee/ui/switch";
-import { captureText } from "@usetarsee/ui/text";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Field, FieldLabel } from "@bugmata/ui/field";
+import { clock } from "@bugmata/ui/moments";
+import { Switch } from "@bugmata/ui/switch";
+import { captureText } from "@bugmata/ui/text";
 import { AppWindow, Circle, MonitorUp, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { type Browser, browser } from "wxt/browser";
@@ -76,8 +76,7 @@ export function VideoPage() {
   }, []);
 
   useEffect(() => {
-    document.title =
-      state === "recording" ? "● Recording · usetarsee" : "Record a video · usetarsee";
+    document.title = state === "recording" ? "● Recording · bugmata" : "Record a video · bugmata";
     if (state === "recording") heading.current?.focus();
   }, [state]);
 
@@ -134,14 +133,14 @@ export function VideoPage() {
         ) : (
           <p>
             Keep this tab open. Go to the page with the bug and make it happen again. When you are
-            done, press Stop here or in the usetarsee menu.
+            done, press Stop here or in the bugmata menu.
           </p>
         )}
         {live?.paused && (
           <Alert>
             <AlertTitle>Paused on another site</AlertTitle>
             <AlertDescription>
-              The video is black and silent until you allow that site in the usetarsee menu.
+              The video is black and silent until you allow that site in the bugmata menu.
             </AlertDescription>
           </Alert>
         )}

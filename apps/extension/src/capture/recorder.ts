@@ -7,8 +7,8 @@ import {
   requestSchema,
   type Step,
   stepSchema,
-} from "@usetarsee/contract";
-import { cutText, visibleText } from "@usetarsee/contract/text";
+} from "@bugmata/contract";
+import { cutText, visibleText } from "@bugmata/contract/text";
 import { type Browser, browser } from "wxt/browser";
 import { readConnection } from "../lib/connection.ts";
 import { browserName, systemName } from "./browser-name.ts";
@@ -81,9 +81,9 @@ async function showState(live: Live | undefined): Promise<void> {
   await browser.action.setBadgeText({ text });
   const title = live
     ? live.pausedKey
-      ? "usetarsee: paused, because this site is not allowed"
-      : "usetarsee: recording"
-    : "usetarsee";
+      ? "bugmata: paused, because this site is not allowed"
+      : "bugmata: recording"
+    : "bugmata";
   await browser.action.setTitle({ title });
   void toPages({ type: "changed", live: stateOf(live) });
 }

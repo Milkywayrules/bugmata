@@ -1,4 +1,4 @@
-import { MAX_VIDEO_BYTES } from "@usetarsee/contract";
+import { MAX_VIDEO_BYTES } from "@bugmata/contract";
 import { type Browser, browser } from "wxt/browser";
 import type { VideoInfo } from "./messages.ts";
 import { Problem } from "./problem.ts";

@@ -15,7 +15,7 @@ import re
 import subprocess
 import sys
 
-SKILL_MAP = ".claude/skills/usetarsee-align/references/map.md"
+SKILL_MAP = ".claude/skills/bugmata-align/references/map.md"
 
 
 def read_areas(path):

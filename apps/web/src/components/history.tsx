@@ -1,8 +1,8 @@
-import type { HistoryEntry, Report } from "@usetarsee/contract/client";
+import type { HistoryEntry, Report } from "@bugmata/contract/client";
 import { useQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
-import { closeReasonText } from "@usetarsee/ui/text";
+import { Card, CardContent, CardHeader, CardTitle } from "@bugmata/ui/card";
+import { closeReasonText } from "@bugmata/ui/text";
 import { historyQuery, membersQuery } from "../lib/queries.ts";
 import { type NameOf, namesIn } from "./report-view.tsx";
 import { When } from "./when.tsx";

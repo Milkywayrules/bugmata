@@ -1,21 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, Outlet, redirect, useRouter } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@usetarsee/ui/dropdown-menu";
-import { emptyText } from "@usetarsee/ui/text";
+} from "@bugmata/ui/dropdown-menu";
+import { emptyText } from "@bugmata/ui/text";
 import { ChevronDown, LogOut, Mail, Plug, UserRound, Users } from "lucide-react";
 import { type Ref, useEffect, useRef, useState } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery, receivedQuery } from "../lib/queries.ts";
 import { closeTour, openTour, useTourMemory } from "../lib/tour.ts";
-import { toast } from "@usetarsee/ui/toast";
+import { toast } from "@bugmata/ui/toast";
 import { useAction } from "../lib/action.ts";
 
 /** Everything below this needs a person who is signed in. */
@@ -95,7 +95,7 @@ function Shell() {
         </a>
         <header className="bg-sidebar text-sidebar-foreground flex flex-wrap items-center gap-x-6 gap-y-2 border-b px-4 py-2">
           <Link to="/" className="font-heading text-lg font-semibold">
-            usetarsee
+            bugmata
           </Link>
           <nav
             aria-label="Projects"

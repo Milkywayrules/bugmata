@@ -1,5 +1,5 @@
 {
-  "name": "usetarsee",
+  "name": "bugmata",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": {
@@ -37,7 +37,7 @@
     "format:check": "oxfmt --check",
     "test": "bun run --filter '*' test",
     "check": "bash scripts/check.sh && bash scripts/check-code.sh",
-    "storybook": "bun run --filter '@usetarsee/ui' storybook",
+    "storybook": "bun run --filter '@bugmata/ui' storybook",
     "test:browser": "bun run --filter '*' test:browser"
   },
   "devDependencies": {

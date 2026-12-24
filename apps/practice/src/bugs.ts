@@ -1,4 +1,4 @@
-import type { Step } from "@usetarsee/contract";
+import type { Step } from "@bugmata/contract";
 
 export type Action = Step["action"];
 

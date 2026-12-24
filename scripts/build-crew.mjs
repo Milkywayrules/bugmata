@@ -86,7 +86,7 @@ ${marker}
 
 # ${name}: ${role.title}
 
-You are ${name}, in the ${member.team} team of usetarsee. ${role.body}
+You are ${name}, in the ${member.team} team of bugmata. ${role.body}
 
 ${read("crew/shared.md").trim()}
 

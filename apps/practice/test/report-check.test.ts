@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { captureSchema, REPORT_SCHEMA, reportSchema, TRUST_NOTICE } from "@usetarsee/contract";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import { captureSchema, REPORT_SCHEMA, reportSchema, TRUST_NOTICE } from "@bugmata/contract";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { bugs } from "../src/bugs.ts";
 import {
   accessToken,

@@ -1,10 +1,10 @@
-import { connectionAnswerSchema } from "@usetarsee/contract";
-import { answerConnection, ApiError } from "@usetarsee/contract/client";
+import { connectionAnswerSchema } from "@bugmata/contract";
+import { answerConnection, ApiError } from "@bugmata/contract/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent } from "@usetarsee/ui/card";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent } from "@bugmata/ui/card";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ProjectPicker, stillChosen } from "../components/project-picker.tsx";
 import { signOut } from "../lib/auth.ts";
@@ -15,7 +15,7 @@ import { useAction } from "../lib/action.ts";
 const PROGRAMS = {
   extension: {
     title: "Connect your browser?",
-    may: "The usetarsee extension will send bug reports to this project. It can't read them. It also sees your name and email address.",
+    may: "The bugmata extension will send bug reports to this project. It can't read them. It also sees your name and email address.",
     warning: "If a page with an error opens next, never send anyone its address.",
   },
   cli: {
@@ -52,7 +52,7 @@ export const Route = createFileRoute("/connect")({
     if (!me) throw redirect({ to: "/sign-in", search: { next: location.href } });
     return { me };
   },
-  head: () => ({ meta: [{ title: "Connect · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Connect · bugmata" }] }),
   component: Connect,
 });
 
@@ -241,7 +241,7 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
         onFocus={keepFocus}
         className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6"
       >
-        <p className="font-heading text-lg font-semibold">usetarsee</p>
+        <p className="font-heading text-lg font-semibold">bugmata</p>
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
           {title}
         </h1>

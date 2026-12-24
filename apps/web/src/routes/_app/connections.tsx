@@ -1,7 +1,7 @@
-import { type AccessToken, createToken, revokeToken, TokenScope } from "@usetarsee/contract/client";
+import { type AccessToken, createToken, revokeToken, TokenScope } from "@bugmata/contract/client";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -10,13 +10,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@usetarsee/ui/alert-dialog";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent } from "@usetarsee/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@usetarsee/ui/empty";
-import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
-import { toast } from "@usetarsee/ui/toast";
+} from "@bugmata/ui/alert-dialog";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent } from "@bugmata/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@bugmata/ui/empty";
+import { Field, FieldDescription, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
+import { toast } from "@bugmata/ui/toast";
 import { useRef, useState } from "react";
 import { CopyButton } from "../../components/copy-button.tsx";
 import { ProjectPicker, stillChosen } from "../../components/project-picker.tsx";
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_app/connections")({
     Promise.all(
       context.projects.map(({ id }) => context.queryClient.prefetchQuery(connectionsQuery(id))),
     ),
-  head: () => ({ meta: [{ title: "Connections · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Connections · bugmata" }] }),
   component: Connections,
 });
 
@@ -256,7 +256,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
         Make a token for CI or a cloud session
       </h2>
       <p>
-        On a computer with a browser, run <code>usetarsee sign-in</code> instead.
+        On a computer with a browser, run <code>bugmata sign-in</code> instead.
       </p>
       <Card>
         <CardContent>
@@ -318,8 +318,8 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
 
 function Secret({ token, onDone }: { token: NewToken; onDone: () => void }) {
   const lines = [
-    ["USETARSEE_SERVER", location.origin],
-    ["USETARSEE_TOKEN", token.secret],
+    ["BUGMATA_SERVER", location.origin],
+    ["BUGMATA_TOKEN", token.secret],
   ] as const;
   return (
     <section aria-label={`Token: ${token.name}`} className="space-y-3 rounded-lg border p-4">

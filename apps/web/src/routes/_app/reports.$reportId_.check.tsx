@@ -4,15 +4,15 @@ import {
   type Evidence,
   type Missing,
   type Report,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
-import { EventList } from "@usetarsee/ui/event-list";
-import { ReportStatus } from "@usetarsee/ui/report-status";
-import { captureText, confirmText } from "@usetarsee/ui/text";
-import { Timeline } from "@usetarsee/ui/timeline";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@bugmata/ui/card";
+import { EventList } from "@bugmata/ui/event-list";
+import { ReportStatus } from "@bugmata/ui/report-status";
+import { captureText, confirmText } from "@bugmata/ui/text";
+import { Timeline } from "@bugmata/ui/timeline";
 import { CircleAlert } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Actions } from "../../components/actions.tsx";
@@ -50,7 +50,7 @@ export const Route = createFileRoute("/_app/reports/$reportId_/check")({
     return { number: report.number };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `Check #${loaderData.number} · usetarsee` : "usetarsee" }],
+    meta: [{ title: loaderData ? `Check #${loaderData.number} · bugmata` : "bugmata" }],
   }),
   component: CheckPage,
 });

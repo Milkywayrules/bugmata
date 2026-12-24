@@ -1,4 +1,4 @@
-import { Button } from "@usetarsee/ui/button";
+import { Button } from "@bugmata/ui/button";
 import { Check, Copy } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 

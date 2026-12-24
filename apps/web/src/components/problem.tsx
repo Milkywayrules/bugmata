@@ -1,5 +1,5 @@
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { useRef } from "react";

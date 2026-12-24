@@ -1,4 +1,4 @@
-import { STEP_KEYS } from "@usetarsee/contract";
+import { STEP_KEYS } from "@bugmata/contract";
 import { expect, test } from "bun:test";
 import { isEditShortcut, isTextKey, leavesValue, mayEdit, nameOfKey } from "./keys.ts";
 

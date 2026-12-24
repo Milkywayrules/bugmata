@@ -8,7 +8,7 @@ import type {
   Handover,
   ReportStatus,
   TokenScope,
-} from "@usetarsee/contract";
+} from "@bugmata/contract";
 import { sql } from "drizzle-orm";
 import {
   bigint,

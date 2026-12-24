@@ -1,5 +1,5 @@
-import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@usetarsee/contract/text";
-import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
+import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@bugmata/contract/text";
+import type { LogEntry, NetworkRequest, Step } from "@bugmata/contract";
 import { browser } from "wxt/browser";
 import { calendarOf, hideDates, isCalendar } from "./calendar.ts";
 import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
@@ -427,7 +427,7 @@ export function watchTab(onEnd: () => void): void {
         !(isHandled && element instanceof HTMLTextAreaElement);
       onTyping(element, at, maySay && deletes && isKnown && isEmpty(element));
     } catch (error) {
-      console.debug("usetarsee missed something:", error);
+      console.debug("bugmata missed something:", error);
     }
   }
 
@@ -748,7 +748,7 @@ export function watchTab(onEnd: () => void): void {
       try {
         listener(event as never);
       } catch (error) {
-        console.debug("usetarsee missed something:", error);
+        console.debug("bugmata missed something:", error);
       }
     };
     const options = { capture: true, passive: true };

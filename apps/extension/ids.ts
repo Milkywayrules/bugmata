@@ -10,4 +10,4 @@ export const CHROME_KEY =
  * Mozilla gives an id to whoever uploads it first, so a stranger could take this
  * one. The id of the store stays out of this repository until it is ours.
  */
-export const FIREFOX_ID = "extension@usetarsee.com";
+export const FIREFOX_ID = "extension@bugmata.com";

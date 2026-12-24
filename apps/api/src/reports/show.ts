@@ -11,7 +11,7 @@ import {
   REPORT_SCHEMA,
   SECTIONS,
   TRUST_NOTICE,
-} from "@usetarsee/contract";
+} from "@bugmata/contract";
 import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import type { Actor } from "../actor.ts";

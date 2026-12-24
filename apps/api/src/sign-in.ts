@@ -83,7 +83,7 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
     try {
       await sendMail({
         to: email,
-        subject: `${code} is your usetarsee code`,
+        subject: `${code} is your bugmata code`,
         text: `Your sign-in code is ${code}. It works for ${CODE_MINUTES} minutes, in the browser where you asked for it.\n\nIf you did not ask for it, you can ignore this email.\n`,
       });
     } catch (error) {

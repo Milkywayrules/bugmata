@@ -1,9 +1,9 @@
-import type { ActionName, Block, CloseReason, ReportStatus } from "@usetarsee/contract";
+import type { ActionName, Block, CloseReason, ReportStatus } from "@bugmata/contract";
 
 /*
  * The words that the web app and the extension share. Keep them here, so that one
  * thing has one name everywhere. An action keeps its name from the button to the
- * message that follows it. The product is "usetarsee", always in lowercase.
+ * message that follows it. The product is "bugmata", always in lowercase.
  */
 
 export const statusText: Record<ReportStatus | "in_cli", string> = {
@@ -162,7 +162,7 @@ export const firstRunText = {
     },
     report: {
       title: "Record a bug",
-      text: "Press the usetarsee button in your browser. Any page works.",
+      text: "Press the bugmata button in your browser. Any page works.",
       practice: "Or use our practice page, which has bugs on purpose.",
       action: "Open the practice page",
     },
@@ -174,7 +174,7 @@ export const firstRunText = {
   },
   command: {
     title: "Run this where your AI works",
-    text: "It needs the usetarsee command line tool. Your browser opens and asks if it may read reports and work on them. It can never confirm a fix.",
+    text: "It needs the bugmata command line tool. Your browser opens and asks if it may read reports and work on them. It can never confirm a fix.",
     copy: "Copy",
     guide: "About the command line tool",
   },
@@ -183,20 +183,20 @@ export const firstRunText = {
 /** What the page of the extension says once this browser is connected. */
 export const extensionWelcomeText = {
   pin: {
-    title: "Keep usetarsee in reach",
-    chrome: "Open the puzzle menu next to the address bar and press the pin next to usetarsee.",
-    firefox: "Open the puzzle menu, press the gear next to usetarsee and choose Pin to Toolbar.",
-    done: "usetarsee is on your toolbar.",
+    title: "Keep bugmata in reach",
+    chrome: "Open the puzzle menu next to the address bar and press the pin next to bugmata.",
+    firefox: "Open the puzzle menu, press the gear next to bugmata and choose Pin to Toolbar.",
+    done: "bugmata is on your toolbar.",
   },
   record: {
     title: "Record a bug",
-    text: "Go to the page with the bug and press the usetarsee button.",
+    text: "Go to the page with the bug and press the bugmata button.",
     practice: "No bug at hand? Try our practice page, which has bugs on purpose.",
     action: "Open the practice page",
   },
   shortcuts: {
     title: "Keyboard shortcuts",
-    open: "Open usetarsee",
+    open: "Open bugmata",
     record: "Start or stop recording",
     screenshot: "Take a screenshot",
     none: "Not set",
@@ -233,7 +233,7 @@ export const shortcuts: {
   {
     title: "Extension",
     items: [
-      { label: "Open usetarsee", keys: ["Alt", "Shift", "U"] },
+      { label: "Open bugmata", keys: ["Alt", "Shift", "U"] },
       { label: "Record", keys: ["Alt", "Shift", "K"] },
       { label: "Screenshot", keys: ["Alt", "Shift", "S"] },
     ],

@@ -1,4 +1,4 @@
-import type { ClientSettings } from "@usetarsee/contract/client";
+import type { ClientSettings } from "@bugmata/contract/client";
 import { readStored } from "./stored.ts";
 
 /** Something that the person can fix. Shown without a stack trace. */
@@ -34,28 +34,28 @@ export const isToken = (token: string) => /^[\x21-\x7e]+$/.test(token);
 
 /** Settings from the environment win, for CI and cloud sessions. Otherwise the sign-in counts. */
 export function readSettings(env: Record<string, string | undefined>): ClientSettings {
-  const given = env["USETARSEE_SERVER"]?.trim();
-  const token = env["USETARSEE_TOKEN"]?.trim();
-  const server = given ? checkServer(given, "USETARSEE_SERVER") : undefined;
+  const given = env["BUGMATA_SERVER"]?.trim();
+  const token = env["BUGMATA_TOKEN"]?.trim();
+  const server = given ? checkServer(given, "BUGMATA_SERVER") : undefined;
   if (token) {
-    if (!server) throw new UsageError("Set USETARSEE_SERVER to the address of your server.");
+    if (!server) throw new UsageError("Set BUGMATA_SERVER to the address of your server.");
     // Never repeat the value here. This message can end up in the log of a build.
     if (!isToken(token)) {
-      throw new UsageError("USETARSEE_TOKEN has a space, a line break or another odd character.");
+      throw new UsageError("BUGMATA_TOKEN has a space, a line break or another odd character.");
     }
     return { server, token };
   }
   const stored = readStored(env);
   if (!stored) {
     throw new UsageError(
-      "You are not signed in. Run: usetarsee sign-in --server <address>\n" +
-        "Without a browser on this machine, make a token in the web app and set USETARSEE_SERVER and USETARSEE_TOKEN.",
+      "You are not signed in. Run: bugmata sign-in --server <address>\n" +
+        "Without a browser on this machine, make a token in the web app and set BUGMATA_SERVER and BUGMATA_TOKEN.",
     );
   }
   // Otherwise a changed setting could send the token to a server that it was not made for.
   if (server && server !== stored.server) {
     throw new UsageError(
-      "USETARSEE_SERVER is not the server where you signed in. Unset it, or sign in there.",
+      "BUGMATA_SERVER is not the server where you signed in. Unset it, or sign in there.",
     );
   }
   return { server: stored.server, token: stored.token };

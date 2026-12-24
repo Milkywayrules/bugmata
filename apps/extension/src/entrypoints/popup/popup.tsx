@@ -1,9 +1,9 @@
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Field, FieldLabel } from "@usetarsee/ui/field";
-import { clock } from "@usetarsee/ui/moments";
-import { Switch } from "@usetarsee/ui/switch";
-import { captureText } from "@usetarsee/ui/text";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Field, FieldLabel } from "@bugmata/ui/field";
+import { clock } from "@bugmata/ui/moments";
+import { Switch } from "@bugmata/ui/switch";
+import { captureText } from "@bugmata/ui/text";
 import { Camera, Circle, Pause, Square } from "lucide-react";
 import { useEffect, useState } from "react";
 import { type Browser, browser } from "wxt/browser";
@@ -47,7 +47,7 @@ export function Popup() {
   const loading = connection === undefined || live === undefined;
   return (
     <main className="w-80 space-y-4 p-5" aria-busy={loading}>
-      <h1 className="text-xl font-semibold">{live ? "Recording" : "usetarsee"}</h1>
+      <h1 className="text-xl font-semibold">{live ? "Recording" : "bugmata"}</h1>
       {!loading && live && <Running live={live} tab={tab} show={show} />}
       {!loading && !live && !connection && (
         <>
@@ -137,7 +137,7 @@ function Ready({
         </Button>
         {site && !allowed && (
           <p className="text-muted-foreground text-sm">
-            Your browser asks first if usetarsee may read{" "}
+            Your browser asks first if bugmata may read{" "}
             <span className="break-all">{siteName(site)}</span>.
           </p>
         )}

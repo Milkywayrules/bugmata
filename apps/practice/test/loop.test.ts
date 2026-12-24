@@ -5,7 +5,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import type { Handover } from "@usetarsee/contract";
+import type { Handover } from "@bugmata/contract";
 import { By, type WebDriver } from "selenium-webdriver";
 import { bugs, type Bug } from "../src/bugs.ts";
 import { account, inviteCode, plantedSecrets } from "../src/planted-secrets.ts";

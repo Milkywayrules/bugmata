@@ -1,4 +1,4 @@
-import type { ErrorBody, ErrorCode } from "@usetarsee/contract";
+import type { ErrorBody, ErrorCode } from "@bugmata/contract";
 
 const STATUS = {
   invalid_request: 400,

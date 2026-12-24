@@ -1,7 +1,7 @@
 import { afterAll } from "bun:test";
-import type { ClientSettings } from "@usetarsee/contract/client";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import type { ClientSettings } from "@bugmata/contract/client";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { Client } from "pg";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { createApp } from "../src/app.ts";

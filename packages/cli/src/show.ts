@@ -7,8 +7,8 @@ import type {
   Report,
   ReportSummary,
   Step,
-} from "@usetarsee/contract/client";
-import { visibleText } from "@usetarsee/contract/text";
+} from "@bugmata/contract/client";
+import { visibleText } from "@bugmata/contract/text";
 
 /**
  * Text that we did not write, on one line and with a mark in front. So a captured
@@ -113,12 +113,12 @@ const idInCommand = (id: string) => (/^[\w-]{1,64}$/.test(id) ? id : "<id>");
 function nextLines(report: Report["report"]): string[] {
   const id = idInCommand(report.id);
   const commands = [
-    ...(report.possible_actions.includes("accept") ? [`usetarsee report accept ${id}`] : []),
+    ...(report.possible_actions.includes("accept") ? [`bugmata report accept ${id}`] : []),
     ...(report.possible_actions.includes("hand_over")
-      ? [`usetarsee report test ${id}`, `usetarsee report hand-over ${id} --help`]
+      ? [`bugmata report test ${id}`, `bugmata report hand-over ${id} --help`]
       : []),
     ...(report.possible_actions.includes("hand_back")
-      ? [`usetarsee report hand-back ${id} --reason "<why>"`]
+      ? [`bugmata report hand-back ${id} --reason "<why>"`]
       : []),
   ];
   if (commands.length > 0) return ["You may run:", ...commands.map((command) => `  ${command}`)];
@@ -147,7 +147,7 @@ function fileLines(report: Report): string[] {
     "Files:",
     ...(assets.length > 0 ? [countLine(assets, "this capture")] : []),
     ...(report.files.length > 0 ? [countLine(report.files, "handovers")] : []),
-    `  Get them: usetarsee report files ${id}${original ? "" : ` --capture ${idInCommand(report.capture.id)}`}`,
+    `  Get them: bugmata report files ${id}${original ? "" : ` --capture ${idInCommand(report.capture.id)}`}`,
   ];
 }
 
@@ -184,7 +184,7 @@ export function showReport(report: Report): string {
   const facts = report.report;
   const id = idInCommand(facts.id);
   const all = (name: string) =>
-    `usetarsee report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${idInCommand(capture.id)}`}`;
+    `bugmata report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${idInCommand(capture.id)}`}`;
   const proposal = untrusted.close_proposal;
   const attempts = untrusted.attempts.flatMap((attempt) => [
     `Attempt ${plain(attempt.number)}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
@@ -224,7 +224,7 @@ export function showReport(report: Report): string {
     `This capture: ${plain(capture.id)} (${plain(capture.role)})`,
     ...report.other_captures.map(
       (other) =>
-        `Other capture: ${plain(other.role)}, usetarsee report show ${id} --capture ${idInCommand(other.id)}`,
+        `Other capture: ${plain(other.role)}, bugmata report show ${id} --capture ${idInCommand(other.id)}`,
     ),
     "",
     ...(proposal

@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
-import { Button } from "@usetarsee/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
+import { Button } from "@bugmata/ui/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
 import { type FormEvent, useState } from "react";
 import { sendCode, signIn } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/sign-in")({
       throw redirect({ href: search.next ?? "/" });
     }
   },
-  head: () => ({ meta: [{ title: "Sign in · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Sign in · bugmata" }] }),
   component: SignIn,
 });
 
@@ -50,7 +50,7 @@ function SignIn() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-8 p-6">
       <header className="space-y-2">
-        <h1 className="text-3xl font-semibold">Sign in to usetarsee</h1>
+        <h1 className="text-3xl font-semibold">Sign in to bugmata</h1>
         <p className="text-muted-foreground">
           {send.isSuccess
             ? `We sent a code to ${email}. It works for 10 minutes.`

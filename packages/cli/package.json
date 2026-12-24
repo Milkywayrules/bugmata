@@ -1,10 +1,10 @@
 {
-  "name": "@usetarsee/cli",
+  "name": "@bugmata/cli",
   "version": "0.0.0",
   "private": true,
   "license": "Apache-2.0",
   "bin": {
-    "usetarsee": "dist/cli.js"
+    "bugmata": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -17,8 +17,8 @@
     "test": "bun run build && bun test"
   },
   "devDependencies": {
+    "@bugmata/contract": "workspace:*",
     "@types/bun": "catalog:",
-    "@usetarsee/contract": "workspace:*",
     "commander": "15.1.0"
   },
   "engines": {

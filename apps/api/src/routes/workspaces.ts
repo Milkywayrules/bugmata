@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { routes } from "@usetarsee/contract/routes";
+import { routes } from "@bugmata/contract/routes";
 import { and, asc, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
 import { type Actor, type AppEnv, enter } from "../actor.ts";
 import { lockWorkspace, type Transaction } from "../db/client.ts";
@@ -239,8 +239,8 @@ export function workspaceRoutes(
       // No names in here: anyone can choose theirs, and this goes to strangers.
       (await sendMail({
         to: email,
-        subject: "You are invited to a workspace on usetarsee",
-        text: `${inviter} invites you to work together on usetarsee, where teams report bugs and confirm fixes.\n\nSign in with this email address (${email}) to accept or decline:\n${config.PUBLIC_URL}/invitations\n\nThe invitation works for ${INVITATION_DAYS} days. If you do not know the sender, you can ignore this email.\n`,
+        subject: "You are invited to a workspace on bugmata",
+        text: `${inviter} invites you to work together on bugmata, where teams report bugs and confirm fixes.\n\nSign in with this email address (${email}) to accept or decline:\n${config.PUBLIC_URL}/invitations\n\nThe invitation works for ${INVITATION_DAYS} days. If you do not know the sender, you can ignore this email.\n`,
       }).then(
         () => true,
         (error: Error) => {
