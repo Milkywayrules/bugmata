@@ -29,14 +29,17 @@ import {
   type Draft,
   forget,
   type Live,
+  listShots,
   readEntries,
   readLive,
+  readVideoChunks,
   saveDraft,
   saveEntries,
   saveIntent,
   saveLive,
   saveShot,
   takeIntent,
+  timeOf,
   turnIntoDraft,
 } from "./store.ts";
 
@@ -210,6 +213,8 @@ async function addStep(live: Live, step: Step, key: string = crypto.randomUUID()
   return key;
 }
 
+/** The server takes nothing longer than a day. */
+const LONGEST = 24 * 60 * 60 * 1000;
 const clockOf = (live: Live, at = Date.now()) => Math.max(0, at - live.startedAt);
 
 /** Called when the recorded tab shows another page. Pauses on a site that QA did not allow. */
@@ -286,6 +291,9 @@ export async function take(
   if (!live || sender.tab?.id !== live.tabId) return;
   // Our script stays in an open page after QA takes the permission back. A frame
   // without an address of its own belongs to its page.
+  // While the recording is paused, only the page that QA just left may finish its part.
+  // A frame of an allowed site can also sit in a page that is not allowed.
+  if (live.pausedKey && sender.frameId !== 0) return;
   const site = siteOf(sender.origin) ?? siteOf(sender.url) ?? siteOf(sender.tab.url);
   if (!site || !(await allowedSites()).includes(site)) return;
   const entries = message.entries.slice(0, 5000).flatMap(checked);
@@ -293,6 +301,7 @@ export async function take(
   const origins = message.frames.map((frame) => URL.parse(frame)?.origin).filter((each) => !!each);
   const frames = [...new Set([...live.frames, ...(origins as string[])])].slice(0, 50);
   if (frames.length > live.frames.length) await saveLive({ ...live, frames });
+  if (clockOf(live) >= LONGEST) void finish().catch(console.error);
 }
 
 export async function addNewTab(openerId: number | undefined): Promise<void> {
@@ -410,15 +419,23 @@ export async function finish(): Promise<string | undefined> {
   finishing = live.id;
   // The last picture shows the bug, so it comes before anything else changes.
   if (!live.pausedKey && live.screenshots < MAX_SCREENSHOTS) {
-    const blob = await photograph(live.tabId).catch(() => undefined);
-    if (blob) await keepShot(live.id, blob, clockOf(live));
+    // A picture that fails, such as on a full disk, must not keep the recording going.
+    await photograph(live.tabId)
+      .then((blob) => blob && keepShot(live.id, blob, clockOf(live)))
+      .catch(console.error);
   }
   const endedAt = Date.now();
   await leaveTab(live);
   // What the tab sent just now waits behind us in the queue, so let it in first.
-  return new Promise((resolve, reject) => {
-    setTimeout(() => void inTurn(() => makeDraft(live.id, endedAt)).then(resolve, reject), 150);
+  await new Promise((resolve) => {
+    setTimeout(resolve, 150);
   });
+  try {
+    return await inTurn(() => makeDraft(live.id, endedAt));
+  } finally {
+    // After a failure QA can press Stop again.
+    finishing = undefined;
+  }
 }
 
 async function leaveTab(live: Live): Promise<void> {
@@ -430,7 +447,8 @@ async function leaveTab(live: Live): Promise<void> {
 async function makeDraft(id: string, endedAt: number): Promise<string | undefined> {
   const live = await readLive();
   if (live?.id !== id) return undefined;
-  const all = await readEntries(live.id);
+  const length = Math.min(clockOf(live, endedAt), LONGEST);
+  const all = (await readEntries(live.id)).filter((entry) => timeOf(entry) <= length);
   const count = (kind: Entry["kind"]) => all.filter((entry) => entry.kind === kind).length;
   const tooMany = (["step", "request", "log"] as const).some((kind) => count(kind) >= 5000);
   const entries = (["step", "request", "log"] as const).flatMap((kind) =>
@@ -447,7 +465,7 @@ async function makeDraft(id: string, endedAt: number): Promise<string | undefine
       kind: "recording",
       client_id: live.id,
       captured_at: new Date(live.startedAt).toISOString(),
-      duration_ms: clockOf(live, endedAt),
+      duration_ms: length,
       page: { ...live.page, missing_frames },
       environment: live.environment,
       not_captured: tooMany ? ["older_entries"] : [],
@@ -485,7 +503,11 @@ export async function recover(): Promise<void> {
   const live = await readLive();
   if (!live) return showState(undefined);
   const last = (await readEntries(live.id)).at(-1);
-  const at = last ? (last.kind === "request" ? last.data.start_ms : last.data.t_ms) : 0;
+  const shot = (await listShots(live.id)).at(-1);
+  // Each piece of a video holds one second.
+  const seconds = (await readVideoChunks(live.id)).length;
+  const video = live.videoInfo ? clockOf(live, live.videoInfo.startedAt) + seconds * 1000 : 0;
+  const at = Math.max(last ? timeOf(last) : 0, shot?.taken_ms ?? 0, video);
   await unwatchSites();
   await makeDraft(live.id, live.startedAt + at);
 }

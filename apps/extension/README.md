@@ -37,7 +37,7 @@ Our scripts run only in allowed sites and only during a recording. On any other 
 
 **Sending again is safe.** The report is fixed before its first byte leaves, and the server knows it by its id. So a second try never makes a second report.
 
-The shortcuts are Alt+Shift+U for the popup, Alt+Shift+R to record or stop, and Alt+Shift+S for a screenshot. People can change them in the browser.
+The shortcuts are Alt+Shift+U for the popup, Alt+Shift+K to record or stop, and Alt+Shift+S for a screenshot. People can change them in the browser.
 
 ## Run it
 

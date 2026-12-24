@@ -49,7 +49,7 @@ export default defineConfig({
     commands: {
       _execute_action: { suggested_key: { default: "Alt+Shift+U" } },
       record: {
-        suggested_key: { default: "Alt+Shift+R" },
+        suggested_key: { default: "Alt+Shift+K" },
         description: "Start or stop recording",
       },
       screenshot: {

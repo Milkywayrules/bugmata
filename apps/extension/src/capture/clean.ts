@@ -23,6 +23,11 @@ const PRIVATE_KEY =
 /** Keys of common services, which start in a way that nothing else does. */
 const KNOWN_KEY =
   /\b(?:sk|pk|rk|whsec)[-_][\w-]{16,}|\bgh[a-z]_\w{16,}|\bgithub_pat_\w{16,}|\bglpat-[\w-]{16,}|\bxox[a-z]-[\w-]{10,}|\bnpm_\w{20,}|\bSG\.[\w-]{10,}(?:\.[\w-]+)?|\bAIza[\w-]{20,}|\bya29\.[\w-]{10,}|\b(?:AKIA|ASIA)[A-Z0-9]{12,}/g;
+/** Everything after these up to the end of the line, because their values have many forms. */
+const HEADER =
+  /(?<![\w-])((?:proxy-)?authorization|(?:set-)?cookie)(\s{0,4}[:=]\s{0,4})(?!\\?["'])([^\n]{1,5000})/gi;
+/** `postgres://me:password@db`. */
+const USER_IN_ADDRESS = /\b([a-z][a-z\d+.-]{1,20}:\/\/)[^\s/@"'<>]{1,500}@/gi;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
 /** `password: x`, `"access_token":"x"`, `sessionId=x`. The name stays, and the value goes. */
 const NAMED =
@@ -31,9 +36,11 @@ const NAMED =
 const QUOTED =
   /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)[^\n]){1,5000})/gi;
 const SECRET_NAME =
-  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|^(?:pwd|auth|otp|pin|cvv|cvc|sid)$/i;
+  /passw(?:or)?d|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?:^|[-_ ])(?:pass|pwd|auth|otp|pin|cvv|cvc|sid)$/i;
 const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
-const ADDRESS = /\b(?:https?|wss?|ftp|blob:https?):\/\/[^\s"'<>`)\]}]+/gi;
+const ADDRESS =
+  // A quote or a bracket in the middle belongs to the address, and one at its end does not.
+  /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[\w&=%+]))+/gi;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS = /(?<=^|[\s"'`(=])\/[^\s"'`<>?)]*\?[^\s"'`<>)]+/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
@@ -73,6 +80,23 @@ function decoded(text: string): string {
   }
 }
 
+/** Hides each of these texts, also in the form that it has in an address. */
+export function hideAll(text: string, values: string[]): { text: string; count: number } {
+  let count = 0;
+  let result = text;
+  for (const value of values.toSorted((a, b) => b.length - a.length)) {
+    const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
+    for (const form of forms) {
+      const pattern = new RegExp(form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+      result = result.replace(pattern, () => {
+        count += 1;
+        return MASKED;
+      });
+    }
+  }
+  return { text: result, count };
+}
+
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
   #values = new Map<object, { value: string; secret: boolean }>();
@@ -91,24 +115,11 @@ export class TypedValues {
         const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
         return value.length >= least && value.length <= 5000;
       })
-      .map(({ value }) => value)
-      .toSorted((a, b) => b.length - a.length);
+      .map(({ value }) => value);
   }
 
   hideIn(text: string): { text: string; count: number } {
-    let count = 0;
-    let result = text;
-    for (const value of this.#worth()) {
-      const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
-      for (const form of forms) {
-        const pattern = new RegExp(form.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-        result = result.replace(pattern, () => {
-          count += 1;
-          return MASKED;
-        });
-      }
-    }
-    return { text: result, count };
+    return hideAll(text, this.#worth());
   }
 }
 
@@ -153,6 +164,10 @@ function cleanWords(text: string): { text: string; secrets: number } {
     .replace(PRIVATE_KEY, hide)
     .replace(JWT, hide)
     .replace(KNOWN_KEY, hide)
+    .replace(HEADER, (whole, name: string, middle: string, value: string) =>
+      value === MASKED ? whole : name + middle + hide(),
+    )
+    .replace(USER_IN_ADDRESS, (_, scheme: string) => `${scheme}${hide()}@`)
     .replace(SCHEME, (_, scheme: string, space: string) => scheme + space + hide())
     .replace(QUOTED, named)
     .replace(NAMED, named)

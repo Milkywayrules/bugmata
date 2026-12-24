@@ -42,7 +42,12 @@ export interface Draft {
    * Set when a report may have reached the server, although no answer came back.
    * From then on it must not change, because the server keeps the first one it got.
    */
-  sent?: { projectId: string; body: unknown };
+  sent?: {
+    projectId: string;
+    body: unknown;
+    /** The server's id for each file, by its place in the report. */
+    files: Record<number, string>;
+  };
 }
 
 export interface Shot {
@@ -113,12 +118,16 @@ const remove = (name: StoreName, key: string | IDBKeyRange) =>
 export const readLive = () => get<Live>("live", "current");
 export const saveLive = (live: Live) => put("live", "current", live);
 
-export const saveIntent = (intent: Intent) => put("intent", "current", intent);
-/** Reads it and forgets it, so that it happens once. */
+export const saveIntent = (intent: Intent) =>
+  put("intent", "current", { ...intent, at: Date.now() });
+/**
+ * Reads it and forgets it, so that it happens once. In Firefox a refusal can stay
+ * unheard, and a permission given much later must not start anything.
+ */
 export async function takeIntent(): Promise<Intent | undefined> {
-  const intent = await get<Intent>("intent", "current");
+  const intent = await get<Intent & { at: number }>("intent", "current");
   await remove("intent", "current");
-  return intent;
+  return intent && Date.now() - intent.at < 2 * 60_000 ? intent : undefined;
 }
 
 /** The sites that QA allowed, as patterns such as `https://shop.example/*`. */

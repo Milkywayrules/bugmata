@@ -152,7 +152,7 @@ async function seal(draft: Draft, connection: Connection): Promise<Draft> {
   // What our own rules give, so that the server gets exactly what QA saw here.
   const body = { ...draft.words, capture: checked.data };
   await saveFiles(draft.id, files);
-  return { ...draft, sent: { projectId: connection.project.id, body } };
+  return { ...draft, sent: { projectId: connection.project.id, body, files: {} } };
 }
 
 export interface Sent {
@@ -202,6 +202,14 @@ export async function send(draft: Draft, onProgress: OnProgress): Promise<Sent> 
   }
 
   const files = await readFiles(draft.id);
+  // Written down first, because only these ids can tell later if a file arrived.
+  const ids = { ...sealed.sent!.files };
+  for (const { index, asset_id } of answer.uploads) ids[index] = asset_id;
+  await saveDraft({ ...sealed, sent: { ...sealed.sent!, files: ids } });
+  const offered = new Set(answer.uploads.map(({ index }) => index));
+  for (const at of files.keys()) {
+    if (!offered.has(at)) await expectArrived(ids[at], client, sealed, answer.report.number);
+  }
   const all = files.reduce((sum, file) => sum + file.size, 0) || 1;
   let done = all - answer.uploads.reduce((sum, { index }) => sum + (files[index]?.size ?? 0), 0);
   onProgress(done / all);
@@ -225,6 +233,29 @@ export async function send(draft: Draft, onProgress: OnProgress): Promise<Sent> 
     url: `${connection.server}/reports/${answer.report.id}`,
     project: connection.project.name,
   };
+}
+
+/**
+ * The server offers no upload for a file that it has, and none after a day for a
+ * file that never came. Only the first is good, so ask before anything is deleted.
+ */
+async function expectArrived(
+  id: string | undefined,
+  client: ReturnType<typeof clientFor>,
+  draft: Draft,
+  report: number,
+): Promise<void> {
+  try {
+    if (id) return void (await completeAsset(id, { client }));
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status < 400 || error.status >= 500) throw error;
+  }
+  // The server knows a capture by its id, so with a new one it takes the files again.
+  const { sent: _, ...open } = draft;
+  await saveDraft({ ...open, capture: { ...open.capture, client_id: crypto.randomUUID() } });
+  throw new Problem(
+    `Report number ${report} arrived without its pictures or video, and it is too late to add them. Everything is still here. Press Submit to send it as a new report, then close number ${report}.`,
+  );
 }
 
 /** `fetch` cannot tell how much of a file has gone out. */

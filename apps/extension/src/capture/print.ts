@@ -1,8 +1,21 @@
-/** Writes what a page logged as text, the way a console does, without running code of the page. */
+/**
+ * Writes what a page logged as text, the way a console does. It calls no getters
+ * and no methods of the page. Only a `Proxy` notices that it is read.
+ */
 
 const MAX_DEPTH = 3;
 const MAX_ITEMS = 20;
-const SECRET_KEY = /passw|secret|token|api[-_]?key|authorization|cookie|credential|session/i;
+const SECRET_KEY =
+  /passw|secret|token|api[-_]?key|authorization|cookie|credential|session|(?:^|[-_])(?:pass|pwd|auth|otp|pin|cvv|cvc|sid)$/i;
+/** What is under such a key is hidden as a whole, because a list or an object can hold it too. */
+const isSecret = (key: unknown, value: unknown) =>
+  typeof key === "string" &&
+  SECRET_KEY.test(key) &&
+  value !== undefined &&
+  value !== null &&
+  typeof value !== "boolean" &&
+  typeof value !== "function";
+const HIDDEN = '"[masked]"';
 
 const quoted = (text: string) =>
   JSON.stringify(text.length > 200 ? `${text.slice(0, 200)}…` : text);
@@ -50,7 +63,13 @@ export function print(value: unknown, depth = 0, above: object[] = []): string {
   const list = Array.isArray(value);
   if (depth >= MAX_DEPTH) return list ? `Array(${value.length})` : "{…}";
   if (value instanceof Map || value instanceof Set) {
-    const items = [...value].slice(0, MAX_ITEMS).map((item) => print(item, depth + 1, next));
+    const isMap = value instanceof Map;
+    const items = [...value].slice(0, MAX_ITEMS).map((item) => {
+      if (!isMap) return print(item, depth + 1, next);
+      const [key, held] = item as [unknown, unknown];
+      const text = isSecret(key, held) ? HIDDEN : print(held, depth + 1, next);
+      return `${print(key, depth + 1, next)} => ${text}`;
+    });
     return `${name}(${value.size}) {${items.join(", ")}${value.size > MAX_ITEMS ? ", …" : ""}}`;
   }
   const keys = list
@@ -59,8 +78,8 @@ export function print(value: unknown, depth = 0, above: object[] = []): string {
   const parts = keys.slice(0, MAX_ITEMS).map((key) => {
     const found = read(value, key);
     const text =
-      SECRET_KEY.test(key) && typeof found?.value === "string"
-        ? '"[masked]"'
+      found && isSecret(key, found.value)
+        ? HIDDEN
         : found
           ? print(found.value, depth + 1, next)
           : "(…)";

@@ -2,8 +2,15 @@ import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@usetarse
 import type { LogEntry, NetworkRequest, Step } from "@usetarsee/contract";
 import { browser } from "wxt/browser";
 import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
-import { cleanAddress, cleanText, TypedValues } from "./clean.ts";
-import { describeElement, type Found, isEditable, isUsable, usedElement } from "./element.ts";
+import { cleanAddress, cleanText, hideAll, TypedValues } from "./clean.ts";
+import {
+  describeElement,
+  type Found,
+  valuesIn,
+  isEditable,
+  isUsable,
+  usedElement,
+} from "./element.ts";
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
@@ -26,6 +33,27 @@ const fieldValue = (element: Element) =>
   element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
     ? element.value
     : (element.textContent ?? "");
+
+const isText = (value: unknown) => typeof value === "string";
+const areHeaders = (value: unknown) =>
+  Array.isArray(value) &&
+  value.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every(isText));
+/** The page can send this event too, with anything in it. */
+function isWell(message: PageMessage): boolean {
+  if (message?.type === "log") {
+    return isText(message.text) && (message.stack === undefined || isText(message.stack));
+  }
+  if (message?.type === "request") {
+    return isText(message.method) && isText(message.url) && areHeaders(message.headers);
+  }
+  if (message?.type === "answer") {
+    return (
+      (message.headers === undefined || areHeaders(message.headers)) &&
+      (message.error === undefined || isText(message.error))
+    );
+  }
+  return message?.type === "moved";
+}
 
 export function watchTab(onEnd: () => void): void {
   const typed = new TypedValues();
@@ -115,8 +143,9 @@ export function watchTab(onEnd: () => void): void {
     }
     const { name, ...others } = found;
     if (!name) return others;
-    const cleaned = cleanText(name.slice(0, RAW_TEXT), typed);
-    hidden.secrets += cleaned.secrets;
+    const own = hideAll(name.slice(0, RAW_TEXT), valuesIn(element));
+    const cleaned = cleanText(own.text, typed);
+    hidden.secrets += cleaned.secrets + own.count;
     hidden.urls += cleaned.urls;
     return { ...others, name: cutText(visibleText(cleaned.text), TEXT_LIMIT).text };
   }
@@ -312,6 +341,7 @@ export function watchTab(onEnd: () => void): void {
     } catch {
       return;
     }
+    if (!isWell(message)) return;
     if (message.type === "moved") return onMoved(now, message.replaced);
     if (message.type === "log") return onLog(message, now);
     if (message.type === "request") {
@@ -412,8 +442,11 @@ export function watchTab(onEnd: () => void): void {
   const onMessage = (message: Broadcast, _: unknown, reply: (answer: unknown) => void) => {
     if (message.type === "are_you_there" && isTop) reply(true);
     if (message.type === "finish_tab") {
-      send();
-      end();
+      try {
+        send();
+      } finally {
+        end();
+      }
       if (isTop) reply(true);
     }
     return undefined;

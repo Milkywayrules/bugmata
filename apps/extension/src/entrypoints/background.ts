@@ -50,7 +50,7 @@ export default defineBackground(() => {
   const note = (live: Live | undefined) => {
     running = live !== undefined;
   };
-  void readLive().then(note, () => {});
+  const known = readLive().then(note, () => {});
 
   /** Every answer has the state, so that a page never shows an old one. */
   async function answer(work: () => Promise<Partial<Answer> | void>): Promise<Answer> {
@@ -129,11 +129,17 @@ export default defineBackground(() => {
       return;
     }
     if (command !== "record") return;
+    if (running !== undefined) return void startOrStop(tabId, tab.url);
+    // This key press woke us. Without the right to the site, the popup has to ask then.
+    void known.then(() => startOrStop(tabId, tab.url));
+  });
+
+  function startOrStop(tabId: number, url: string | undefined): void {
     if (running) {
       void answer(stop).then(showProblem);
       return;
     }
-    const site = siteOf(tab.url);
+    const site = siteOf(url);
     if (!site) return void openPopup();
     const intent = { what: "record", tabId, site } as const;
     void inTurn(() => intend(intent));
@@ -142,5 +148,5 @@ export default defineBackground(() => {
       // The browser wants a click for this question, so the popup asks it.
       () => openPopup(),
     );
-  });
+  }
 });

@@ -110,6 +110,8 @@ export function VideoPage() {
       if (target?.windowId) await browser.windows.update(target.windowId, { focused: true });
     } catch (error) {
       for (const stream of streams) for (const track of stream.getTracks()) track.stop();
+      // The last piece must not be written after everything is deleted.
+      await recording.current?.stop();
       recording.current = undefined;
       // QA asked for a video, so a recording without one must not go on unseen.
       if (isLive) await ask({ type: "discard" });

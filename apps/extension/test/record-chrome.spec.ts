@@ -199,6 +199,9 @@ test("pauses on a site that QA did not allow", async ({ shop }) => {
   await expect.poll(() => badge(shop)).toBe("II");
   await shop.getByRole("button", { name: "Open Priya Raman" }).click();
   expect(await (await openPopup(shop)).text()).toContain("Nothing is recorded here");
+  // A frame of an allowed site is part of this page now, and this page is not allowed.
+  await shop.goto(`http://${server.replace("localhost", "127.0.0.1")}/shop?frame`);
+  await shop.frameLocator("[title=Shop]").getByRole("button", { name: "Open Priya" }).click();
   await shop.goto(`http://${server}/shop?step=2`);
   await expect.poll(() => badge(shop)).toBe("REC");
   await shop.getByLabel("I agree").check();
@@ -301,4 +304,101 @@ test("records a video of the tab, and sends it without its sound", async ({ cont
   const file = await download(asset);
   expect(file.includes("A_OPUS")).toBe(false);
   expect(file.includes("V_VP")).toBe(true);
+});
+
+test("sends nothing by itself while QA can still change it", async ({ context, shop }) => {
+  await record(shop);
+  const check = await stop(shop);
+  await fillIn(check);
+  await context.setOffline(true);
+  await submit(check);
+  await expect(check.getByText("You are offline")).toBeVisible();
+  await expect(check.getByLabel("Title")).not.toBeEditable();
+  await expectAccessible(check);
+  await check.getByRole("button", { name: "Change it before it goes out" }).click();
+  await check.getByRole("button", { name: /on Screenshot 1/ }).click();
+  await context.setOffline(false);
+  await check.waitForTimeout(500);
+  await check.getByRole("button", { name: "Cancel" }).click();
+  await expect(check.getByRole("button", { name: "Submit" })).toBeVisible();
+
+  await context.setOffline(true);
+  await submit(check);
+  await context.setOffline(false);
+  await arrived(check);
+});
+
+test("keeps files that the server did not get in time", async ({ context, shop }) => {
+  await record(shop);
+  const check = await stop(shop);
+  await fillIn(check, "Too late");
+  const storage = "http://127.0.0.1:4690/**";
+  await context.route(storage, (route) => route.abort());
+  await submit(check);
+  await expect(check.getByRole("alert")).toBeVisible();
+  await context.unroute(storage);
+  // What the server answers a day later.
+  const reports = /\/projects\/[^/]+\/reports$/;
+  await context.route(reports, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), uploads: [] } });
+  });
+  await submit(check);
+  await expect(check.getByText("arrived without its pictures")).toBeVisible();
+  await context.unroute(reports);
+  await expect(check.getByLabel("Title")).toBeEditable();
+  await submit(check);
+  const { report } = await arrived(check);
+  expect(report.capture.assets).toMatchObject([{ state: "ready" }]);
+});
+
+test("opens a recording in one tab only", async ({ context, shop }) => {
+  await record(shop);
+  const check = await stop(shop);
+  const second = await context.newPage();
+  await second.goto(check.url());
+  await expect(second.getByRole("heading", { name: "open in another tab" })).toBeVisible();
+  await expectAccessible(second);
+});
+
+test("changes nothing for the page, and a page cannot stop it", async ({ shop }) => {
+  await record(shop);
+  const calls = await shop.evaluate(() => {
+    let count = 0;
+    const original = History.prototype.pushState;
+    History.prototype.pushState = function (...values) {
+      count += 1;
+      return original.apply(this, values);
+    };
+    history.pushState(null, "", "/shop?moved");
+    History.prototype.pushState = original;
+    for (const detail of [
+      '{"type":"request","id":1,"method":"GET","url":"/x","headers":[null]}',
+      '{"type":"log","kind":"log"}',
+      "null",
+      "{",
+    ]) {
+      window.dispatchEvent(new CustomEvent("usetarsee:from-page", { detail }));
+    }
+    return count;
+  });
+  expect(calls).toBe(1);
+  // The name of a cell also says what is in the field inside it.
+  await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
+  const check = await stop(shop);
+  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  await expect(list).toContainText("[masked] days");
+  await expect(list).not.toContainText("cell-7");
+  expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
+});
+
+test("stops even when the last screenshot cannot be saved", async ({ context, shop }) => {
+  await record(shop);
+  await shop.getByLabel("I agree").check();
+  await context.serviceWorkers()[0]!.evaluate(() => {
+    globalThis.createImageBitmap = () => Promise.reject(new Error("The disk is full"));
+  });
+  const check = await stop(shop);
+  await expect(check.getByText("There is no screenshot")).toBeVisible();
+  expect(await badge(shop)).toBe("");
 });

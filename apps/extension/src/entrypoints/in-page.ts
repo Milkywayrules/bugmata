@@ -72,6 +72,8 @@ export default defineUnlistedScript(() => {
       });
     });
     const answer = Reflect.apply(original, self, values) as Promise<Response>;
+    // A page can have a `fetch` of its own that gives something else.
+    if (!(answer instanceof Promise)) return answer;
     // The page gets this promise and not the original one. Otherwise the browser
     // would think that somebody handles an error that the page forgot.
     return answer.then(
@@ -179,7 +181,7 @@ export default defineUnlistedScript(() => {
   });
 
   for (const name of ["pushState", "replaceState"] as const) {
-    watch(history as never, name as never, (original, self, values) => {
+    watch(History.prototype as never, name as never, (original, self, values) => {
       const result = Reflect.apply(original, self, values);
       tell({ type: "moved", replaced: name === "replaceState" });
       return result;

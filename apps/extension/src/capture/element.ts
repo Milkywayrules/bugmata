@@ -39,6 +39,13 @@ export function isEditable(element: Element): element is HTMLElement {
 
 export const isUsable = (element: Element) => element.matches(USABLE);
 
+/** The page writes this too, so only what the standard knows goes into a report. */
+const ROLES = new Set(
+  "alert alertdialog application article banner blockquote button caption cell checkbox code columnheader combobox complementary contentinfo definition dialog document feed figure form grid gridcell group heading img image insertion link list listbox listitem log main mark math menu menubar menuitem menuitemcheckbox menuitemradio meter navigation note option paragraph progressbar radio radiogroup region row rowgroup rowheader scrollbar search searchbox separator slider spinbutton status switch tab table tablist tabpanel term textbox time timer toolbar tooltip tree treegrid treeitem".split(
+    " ",
+  ),
+);
+
 function roleOf(element: Element): string | undefined {
   if (element instanceof HTMLInputElement) {
     if (element.type === "password") return "textbox";
@@ -46,9 +53,28 @@ function roleOf(element: Element): string | undefined {
     if (element.type === "file" && !element.hasAttribute("role")) return "button";
   }
   const role = getRole(element);
-  if (role)
-    return role === "generic" || role === "presentation" || role === "none" ? undefined : role;
+  if (role) return ROLES.has(role) ? role : undefined;
   return isEditable(element) ? "textbox" : undefined;
+}
+
+/** The name of a cell or a label also says what is in the fields inside it. This finds those values. */
+export function valuesIn(element: Element): string[] {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  const named = (element.getAttribute("aria-labelledby") ?? "")
+    .split(/\s+/)
+    .flatMap((id) => (id && root.getElementById(id)) || []);
+  const labels = "labels" in element ? [...((element.labels as NodeList | null) ?? [])] : [];
+  const values: string[] = [];
+  for (const place of [element, ...named, ...labels] as Element[]) {
+    for (const field of place.querySelectorAll("input,textarea,select,[contenteditable]")) {
+      if (field instanceof HTMLSelectElement) {
+        values.push(...[...field.selectedOptions].map((option) => option.text));
+      } else if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
+        if (isEditable(field)) values.push(field.value);
+      } else values.push(field.textContent ?? "");
+    }
+  }
+  return values.map(words).filter(Boolean);
 }
 
 const words = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();

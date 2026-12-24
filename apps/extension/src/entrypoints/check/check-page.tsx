@@ -40,20 +40,48 @@ import { RecordedList } from "./recorded-list.tsx";
 
 const draftId = new URLSearchParams(location.search).get("id") ?? "";
 
+/**
+ * Two tabs with one recording would overwrite each other, and one could send what
+ * the other just covered. The browser gives this up when the tab closes.
+ */
+let free: Promise<boolean> | undefined;
+const onlyHere = () =>
+  (free ??= new Promise<boolean>((resolve) => {
+    navigator.locks
+      // A page that loads again waits a moment for its former self.
+      .request(`check-${draftId}`, { signal: AbortSignal.timeout(1000) }, () => {
+        resolve(true);
+        return new Promise(() => {});
+      })
+      .catch(() => resolve(false));
+  }));
+
 export function CheckPage() {
   const [draft, setDraft] = useState<Draft | null>();
   const [sent, setSent] = useState<Sent>();
   const [deleted, setDeleted] = useState(false);
+  const [twice, setTwice] = useState(false);
   useEffect(() => {
-    void readDraft(draftId)
+    void onlyHere()
+      .then((ours) => (ours ? readDraft(draftId) : Promise.reject(new Error("open twice"))))
       .then((saved) => (saved ? prepareVideo(saved) : undefined))
       .then(
         (ready) => setDraft(ready ?? null),
-        () => setDraft(null),
+        (error: unknown) => {
+          if (error instanceof Error && error.message === "open twice") setTwice(true);
+          setDraft(null);
+        },
       );
   }, []);
 
   if (sent) return <Done sent={sent} />;
+  if (twice) {
+    return (
+      <Message title="This recording is open in another tab">
+        <p>Go on in that tab, or close it and load this one again.</p>
+      </Message>
+    );
+  }
   if (deleted || draft === null) {
     return (
       <Message title={deleted ? "The recording is deleted" : "This recording is not here"}>
@@ -131,7 +159,7 @@ function Check({
   const [asking, setAsking] = useState(false);
   const busy = share !== undefined;
   /** The server may have it already, so it must not change anymore. */
-  const fixed = draft.sent !== undefined || busy;
+  const fixed = draft.sent !== undefined || busy || waiting;
 
   useEffect(() => {
     void listShots(first.id).then(setShots);
@@ -238,6 +266,12 @@ function Check({
                 <AlertTitle>{problem.title}</AlertTitle>
                 <AlertDescription>{problem.text}</AlertDescription>
               </Alert>
+            )}
+            {waiting && !busy && (
+              // Otherwise the report could go out while QA still covers something.
+              <Button variant="outline" onClick={() => setWaiting(false)}>
+                Change it before it goes out
+              </Button>
             )}
             {project === null && (
               <p className="text-sm">
