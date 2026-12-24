@@ -9,7 +9,7 @@ import {
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
 import { emptyText } from "@usetarsee/ui/text";
-import { ChevronDown, LogOut, Mail, UserRound, Users } from "lucide-react";
+import { ChevronDown, LogOut, Mail, Plug, UserRound, Users } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
@@ -136,6 +136,10 @@ function Shell() {
             <DropdownMenuItem onClick={() => router.navigate({ to: "/invitations" })}>
               <Mail aria-hidden />
               Invitations
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.navigate({ to: "/connections" })}>
+              <Plug aria-hidden />
+              Connections
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => router.navigate({ to: "/settings" })}>
               <UserRound aria-hidden />

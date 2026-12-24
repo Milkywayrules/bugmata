@@ -58,8 +58,12 @@ export const test = base.extend<{ context: BrowserContext; settings: Page; shop:
 });
 
 /** Types the address and gives an answer in the window that opens. */
-export async function connect(page: Page, answer: "Allow" | "Don't allow") {
-  await page.getByLabel("Address").fill(`http://${server}`);
+export async function connect(
+  page: Page,
+  answer: "Allow" | "Don't allow",
+  address = `http://${server}`,
+) {
+  await page.getByLabel("Address").fill(address);
   const opened = page.context().waitForEvent("page");
   await page.getByRole("button", { name: "Connect" }).click();
   await (await opened).getByRole("button", { name: answer, exact: true }).click();
@@ -123,7 +127,7 @@ export async function openPopup(page: Page): Promise<Popup> {
     text,
     async press(name) {
       const one = `[...document.querySelectorAll("button,label")].find((each) =>
-        each.innerText.trim() === ${JSON.stringify(name)})`;
+        each.innerText.trim() === ${JSON.stringify(name)} && each.ariaDisabled !== "true")`;
       await expect.poll(() => run(`!!${one}`), { message: `no "${name}"` }).toBe(true);
       await run(`${one}.click()`);
     },

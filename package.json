@@ -30,6 +30,7 @@
     "dev": "bun scripts/dev.ts",
     "generate": "bun run --filter '*' generate",
     "build": "bun run --filter '*' build",
+    "build:test": "bun run --filter '*' build:test",
     "typecheck": "bun run --filter '*' typecheck",
     "lint": "oxlint --deny-warnings",
     "format": "oxfmt",

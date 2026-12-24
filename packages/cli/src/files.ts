@@ -97,6 +97,19 @@ export async function download(asset: Asset, folder: string, client: ClientSetti
   return path;
 }
 
+/** Writes a new text file, and never over one that is there or through a link. */
+export function writeNew(path: string, text: string): void {
+  try {
+    writeFileSync(path, text, { flag: "wx", mode: 0o600 });
+  } catch (error) {
+    throw new UsageError(
+      (error as NodeJS.ErrnoException).code === "EEXIST"
+        ? `${path} exists already. Choose another place with --to <file>.`
+        : `Cannot write to ${path}.`,
+    );
+  }
+}
+
 export interface LocalFile {
   describe: NewFile;
   bytes: Uint8Array<ArrayBuffer>;

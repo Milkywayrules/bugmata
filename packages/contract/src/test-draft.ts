@@ -24,7 +24,7 @@ const fillIn = (what: string) => `fillIn(${literal(what)})`;
 
 /** A text with a gap cannot find anything. */
 const isWhole = (text: string | undefined): text is string =>
-  Boolean(text) && !/\[masked\]|\ufffd|…$/.test(text!);
+  Boolean(text) && !/\[masked\]|\ufffd|…$/.test(visibleText(text!));
 
 const words = (text: string) => new Set(text.split(" "));
 const NAMED_BY_TEXT = words(
@@ -194,7 +194,8 @@ function linesForAll(steps: readonly Step[], start: string): string[] {
         `// QA used number ${wholeNumber(step.nth)} of ${wholeNumber(step.of)} like this:`,
       );
     }
-    if (step.action === "click" && isSame(step, next) && next!.t_ms - step.t_ms < DOUBLE_CLICK) {
+    const isPair = step.role !== "slider" && isSame(step, next);
+    if (step.action === "click" && isPair && next!.t_ms - step.t_ms < DOUBLE_CLICK) {
       lines.push(`await ${locator(step)}.dblclick();`);
       cause = next!.t_ms;
       index++;
@@ -252,7 +253,10 @@ export function draftTest(report: Report, steps: readonly Step[] | null): TestDr
     "// - Playwright scrolls by itself. Add page.mouse.wheel() only where scrolling is part of the bug.",
     "//",
     "// Run it on your own copy of the app, once without the fix and once with it:",
-    `//   APP_URL=http://localhost:3000 npx playwright test ${name} --repeat-each=3`,
+    "//   APP_URL=http://localhost:3000 npx playwright test path/to/this.spec.ts --repeat-each=3 --retries=0",
+    "//",
+    "// Before you commit it, take out names of people, email addresses, numbers of customers and secrets,",
+    "// also from the title, the paths and these comments. The recording shows what was on the page.",
     comment("Recorded with", environment.browser),
     'import { expect, test } from "@playwright/test";',
     "",

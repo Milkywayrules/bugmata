@@ -129,7 +129,7 @@ test("records a video, and warns that it shows the whole screen", async () => {
   await pressInPopup(driver, "Add video");
   await pressInPopup(driver, "Record");
   await goToTab(driver, "/video.html");
-  const help = await driver.findElement(By.css("main")).getText();
+  const help = await (await find(driver, By.css("main"))).getText();
   expect(help).toContain("Pick one window, not your whole screen");
   await driver.findElement(button("Choose the window")).click();
   await find(driver, button("Stop and check"));
@@ -204,7 +204,7 @@ test("shows the shortcuts, and opens the place to change them", async () => {
 
 test("disconnects", async () => {
   await goToTab(driver, "/options.html");
-  await driver.findElement(button("Disconnect")).click();
+  await (await find(driver, button("Disconnect"))).click();
   const status = await driver.findElement(By.css("output"));
   await driver.wait(until.elementTextIs(status, "This browser is no longer connected."), 10_000);
 });

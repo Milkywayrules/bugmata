@@ -22,7 +22,9 @@ export interface Firefox {
 export async function openFirefox(more: string[] = []): Promise<Firefox> {
   // A video needs a screen, so there is one that nobody sees. Without
   // --allow-system-access, WebDriver may not touch the pages of an extension.
-  const start = `Xvfb :9 -screen 0 1280x900x24 & DISPLAY=:9 exec geckodriver --allow-system-access --host=127.0.0.1 --port=${PORT}`;
+  // It says when it is ready, because a Firefox that starts before it stops at once.
+  const screen = "exec 3< <(Xvfb :9 -screen 0 1280x900x24 -displayfd 1); read -r <&3";
+  const start = `${screen}; DISPLAY=:9 exec geckodriver --allow-system-access --host=127.0.0.1 --port=${PORT}`;
   const run = "run --detach --rm --init --network=host --shm-size=1g --entrypoint=bash";
   const container = execFileSync("docker", [...run.split(" "), ...more, IMAGE, "-c", start], {
     encoding: "utf8",
@@ -94,9 +96,13 @@ async function asBrowser<T>(driver: WebDriver, code: string, ...values: unknown[
 
 const POPUP = `document.querySelector("browser.webextension-popup-browser")`;
 
+const isOpen = (driver: WebDriver) => asBrowser<boolean>(driver, `return !!${POPUP}`);
+
 /** Presses our button in the toolbar, as a person would. */
-export const openPopup = (driver: WebDriver) =>
-  asBrowser(
+export async function openPopup(driver: WebDriver): Promise<void> {
+  // The one before can still be closing, and Firefox opens no second one.
+  await driver.wait(async () => !(await isOpen(driver)), 10_000, "the last popup is still open");
+  await asBrowser(
     driver,
     `const { ExtensionParent } = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
      const extension = ExtensionParent.GlobalManager.getExtension(values[0]);
@@ -105,8 +111,9 @@ export const openPopup = (driver: WebDriver) =>
      await ours.openPopup(window, false);`,
     FIREFOX_ID,
   );
+}
 
-/** The text of the popup, or null when it is closed. With a name, it presses that button first. */
+/** The text of the popup, or null when it is closed. With a name, it presses that button first, unless it is still disabled. */
 const inPopup = (driver: WebDriver, press = "") =>
   asBrowser<{ text: string; pressed: boolean } | null>(
     driver,
@@ -114,15 +121,19 @@ const inPopup = (driver: WebDriver, press = "") =>
      if (!popup) return null;
      const script = (name) => {
        const { document } = content;
-       const one = name && [...document.querySelectorAll("button,label")].find((each) => each.innerText.trim() === name);
-       // Before the press, because the popup may close with it.
-       sendAsyncMessage("test:popup", { text: document.body?.innerText ?? "", pressed: !!one });
-       if (!one) return;
-       // Real presses, because the browser asks for a permission only after one.
-       const { left, top, width, height } = one.getBoundingClientRect();
-       for (const type of ["mousedown", "mouseup"]) {
-         content.synthesizeMouseEvent(type, left + width / 2, top + height / 2, { button: 0, clickCount: 1 }, {});
+       const one = name && [...document.querySelectorAll("button,label")].find((each) => each.innerText.trim() === name && each.ariaDisabled !== "true");
+       const text = document.body?.innerText ?? "";
+       let pressed = false;
+       if (one) {
+         one.addEventListener("click", () => { pressed = true; }, { capture: true, once: true });
+         // Real presses, because the browser asks for a permission only after one.
+         const { left, top, width, height } = one.getBoundingClientRect();
+         for (const type of ["mousedown", "mouseup"]) {
+           content.synthesizeMouseEvent(type, left + width / 2, top + height / 2, { button: 0, clickCount: 1 }, {});
+         }
        }
+       // A press right after the popup opens sometimes never reaches the button.
+       sendAsyncMessage("test:popup", { text, pressed });
      };
      return new Promise((resolve) => {
        popup.messageManager.addMessageListener("test:popup", function heard({ data }) {

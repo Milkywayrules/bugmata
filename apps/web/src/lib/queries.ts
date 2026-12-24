@@ -61,6 +61,8 @@ export const meQuery = queryOptions({
     }
   },
   staleTime: 60_000,
+  // What a person may do can change while they are offline.
+  refetchOnReconnect: true,
 });
 
 export const reportsQuery = (projectId: string, status?: ReportStatus) =>
@@ -139,6 +141,13 @@ export const receivedQuery = queryOptions({
   staleTime: 60_000,
 });
 
+/** The programs that this person let into a project. */
+export const connectionsQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ["connections", projectId],
+    queryFn: ({ signal }) => listTokens(projectId, { signal }),
+  });
+
 export const historyQuery = (reportId: string) =>
   queryOptions({
     queryKey: ["report", reportId, "history"],
@@ -163,13 +172,25 @@ async function allOf<T>(load: (cursor: string | undefined) => Promise<Part<T>>):
   return entries;
 }
 
+const allSteps = (captureId: string, signal: AbortSignal) =>
+  allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal }));
+
+/** Every step alone, so that a problem with the requests or messages does not matter. */
+export const stepsQuery = (captureId: string) =>
+  queryOptions({
+    queryKey: ["steps", captureId],
+    queryFn: ({ signal }) => allSteps(captureId, signal),
+    // A capture never changes.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 /** Every step, request and message. A report holds only the first ones of each. */
 export const entriesQuery = (captureId: string) =>
   queryOptions({
     queryKey: ["entries", captureId],
     queryFn: async ({ signal }) => {
       const [steps, network, logs] = await Promise.all([
-        allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal })),
+        allSteps(captureId, signal),
         allOf((cursor) => listNetwork(captureId, { cursor, limit: 100 }, { signal })),
         allOf((cursor) => listLogs(captureId, { cursor, limit: 100 }, { signal })),
       ]);

@@ -12,7 +12,8 @@
     "zip": "STORE_BUILD=1 wxt zip && STORE_BUILD=1 wxt zip -b firefox",
     "typecheck": "wxt prepare && tsc -p .",
     "test": "bun test src",
-    "test:browser": "wxt build --mode test && wxt zip -b firefox --mode test && playwright test --trace off"
+    "build:test": "wxt build --mode test && wxt zip -b firefox --mode test",
+    "test:browser": "playwright test --trace off"
   },
   "dependencies": {
     "@usetarsee/contract": "workspace:*",

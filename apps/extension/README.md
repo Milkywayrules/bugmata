@@ -47,7 +47,7 @@ The shortcuts are Alt+Shift+U for the popup, Alt+Shift+K to record or stop, and 
 | work on it in Chrome or Firefox | `bun run dev` or `bun run dev:firefox` |
 | build both into `.output/` | `bun run build` |
 | make the zip files for the stores | `STORE_FIREFOX_ID=... bun run zip`. Never zip `.output/` by hand, because it has the ids for development |
-| test in Chromium and Firefox | `bun run test:browser`, after `bun scripts/dev-services.ts` in the root |
+| test in Chromium and Firefox | `bun run build:test && bun run test:browser`, after `bun scripts/dev-services.ts` in the root. The second command alone tests the last build |
 
 Set `VITE_PRACTICE_URL` in a build to link to a practice shop, from [apps/practice](../practice/README.md), in the settings.
 
@@ -64,7 +64,7 @@ The icons come from [brand/](../../brand/README.md), which has [its own license]
 
 ## Tests
 
-The tests use a real API and the built web app, so run `bun run build` in the root first. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605. [chrome.ts](test/chrome.ts) and [firefox.ts](test/firefox.ts) press the buttons in the real popup, which neither tool can do by itself.
+The tests use a real API and the built web app, so run `bun run build` in the root first. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605. [chrome.ts](test/chrome.ts) and [firefox.ts](test/firefox.ts) press the buttons in the real popup, which neither tool can do by itself. The loop test in [apps/practice](../practice/README.md) uses them too, with the same build from `build:test`.
 
 A browser driver changes a `<select>` with events that a page could also make, and the recorder ignores those. Use the keyboard in a test.
 

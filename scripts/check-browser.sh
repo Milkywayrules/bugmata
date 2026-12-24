@@ -6,6 +6,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 bun scripts/dev-services.ts
 bun run build
+# Before the tests, because two packages use this build of the extension at once.
+bun run build:test
 if ! bun run test:browser; then
   # A test that fails only here is hard to explain without what was on its page.
   find apps packages -name node_modules -prune -o -name error-context.md -exec cat {} +

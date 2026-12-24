@@ -10,6 +10,7 @@ import {
   newReport,
   signIn,
   projectOf,
+  keepWatching,
   test,
 } from "./person.ts";
 
@@ -173,7 +174,11 @@ test("a page that failed loads again, and an ended session asks for a code", asy
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Total is wrong");
 
   await page.context().clearCookies();
-  await page.getByRole("button", { name: "Fix it myself" }).click();
+  // A request that was still open can end the session first, and then the button is gone.
+  await page
+    .getByRole("button", { name: "Fix it myself" })
+    .click({ timeout: 5000 })
+    .catch(() => {});
   await expect(page).toHaveURL(/\/sign-in\?next=/);
 });
 
@@ -181,6 +186,7 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
   await page.goto("/");
   await signIn(page);
   const other = await context.newPage();
+  await keepWatching(other);
   await other.goto("/");
   await expect(other.getByRole("navigation", { name: "Projects" })).toBeVisible();
 
@@ -301,6 +307,7 @@ test("a person is offered the tour once, on any device", async ({ page, browser 
     .toMatchObject([{ id: "report", outcome: "skipped", last_step: "events" }]);
 
   const other = await (await browser.newContext()).newPage();
+  await keepWatching(other);
   await other.goto(address);
   await signIn(other, email);
   await expect(other.locator("#report-status")).toBeVisible();

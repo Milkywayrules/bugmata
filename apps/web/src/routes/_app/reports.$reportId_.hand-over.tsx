@@ -1,4 +1,4 @@
-import { MAX_FILES, visibleText } from "@usetarsee/contract";
+import { MAX_FILES, MIN_TEST_RUNS, visibleText } from "@usetarsee/contract";
 import {
   actOnReport,
   ApiError,
@@ -80,7 +80,12 @@ const FIELDS = {
   test_url: "Place to try it",
   pull_request_url: "Pull request",
   commit: "Commit",
+  "test.path": "Where is the test?",
+  "test.checks": "What does it check?",
+  "test.failed_before": "Runs before the fix",
+  "test.passed_after": "Runs after the fix",
 };
+const NO_TEST = { path: "", checks: "", failed_before: "", passed_after: "" };
 /** The form has two addresses, so the server's "Invalid URL" alone does not help. */
 function fieldName(path: string): string {
   const field = Object.entries(FIELDS).find(([name]) => path.endsWith(name));
@@ -126,6 +131,12 @@ const plainHandover = (one: Handover) =>
     plainAddress(one.test_url),
     plainAddress(one.pull_request_url),
     [one.before, one.after].map((evidence) => [evidence.kind, plainEvidence(evidence)]),
+    one.test && [
+      plainText(one.test.path),
+      plainText(one.test.checks),
+      one.test.failed_before,
+      one.test.passed_after,
+    ],
   ]);
 
 /** Why the server or the page said no, with the names of the fields. */
@@ -151,6 +162,8 @@ function HandOverForm({ data }: { data: Report }) {
   const [testUrl, setTestUrl] = useState("");
   const [pullRequest, setPullRequest] = useState("");
   const [commit, setCommit] = useState("");
+  const [hasTest, setHasTest] = useState(false);
+  const [test, setTest] = useState(NO_TEST);
   const { me } = Route.useRouteContext();
   const [attemptsAtStart] = useState(data.untrusted.attempts.length);
   const capturesFor = (side: Side) =>
@@ -215,6 +228,14 @@ function HandOverForm({ data }: { data: Report }) {
       ...(commit.trim() && { commit: commit.trim().toLowerCase() }),
       before,
       after,
+      ...(hasTest && {
+        test: {
+          path: test.path,
+          checks: test.checks,
+          failed_before: Number(test.failed_before),
+          passed_after: Number(test.passed_after),
+        },
+      }),
     };
     try {
       await actOnReport(reportId, { action: "hand_over", handover: sent });
@@ -229,10 +250,12 @@ function HandOverForm({ data }: { data: Report }) {
     // A question that already runs may have read the report before the fix arrived.
     await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
     const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
-    // An older fix may be there, but QA has turned it down and this one is asked for.
-    if (now.report.possible_actions.includes("hand_over")) return "nothing";
+    // A fix that QA turned down is not the one that waits for them now.
     const mine = now.untrusted.attempts.filter(
-      ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
+      ({ number, fixer, verdict }) =>
+        number > attemptsAtStart &&
+        fixer.member === me.person.id &&
+        (!verdict || verdict.result === "fixed"),
     );
     if (mine.length === 0) return "nothing";
     const sent = unanswered.current.find((one) => isSameForm(one, current))?.sent;
@@ -248,6 +271,7 @@ function HandOverForm({ data }: { data: Report }) {
         text: JSON.stringify([
           [note, testUrl, pullRequest, commit.toLowerCase()].map((text) => text.trim()),
           [before, after].map(({ kind, captureId, reason }) => [kind, captureId, reason.trim()]),
+          hasTest && Object.values(test).map((text) => text.trim()),
         ]),
         files: [...before.files, ...after.files],
       };
@@ -366,6 +390,68 @@ function HandOverForm({ data }: { data: Report }) {
           }
         />
       ))}
+
+      <Card>
+        <CardContent>
+          <FieldSet className="gap-4">
+            <FieldLegend>{confirmText.test}</FieldLegend>
+            <FieldDescription>
+              Optional. Only a test that failed every time without your fix, and passed every time
+              with it. Leave out private data, such as names and email addresses.
+            </FieldDescription>
+            <label className="flex min-h-8 items-center gap-3">
+              <input
+                type="checkbox"
+                className="accent-foreground size-5 shrink-0"
+                checked={hasTest}
+                onChange={(event) => setHasTest(event.target.checked)}
+              />
+              I have a test like that
+            </label>
+            {hasTest && (
+              <>
+                {(["checks", "path"] as const).map((name) => (
+                  <Field key={name}>
+                    <FieldLabel htmlFor={`${id}-${name}`}>{FIELDS[`test.${name}`]}</FieldLabel>
+                    <Input
+                      id={`${id}-${name}`}
+                      className={name === "path" ? "font-mono" : undefined}
+                      placeholder={name === "path" ? "e2e/orders.spec.ts" : undefined}
+                      value={test[name]}
+                      onChange={(event) => setTest({ ...test, [name]: event.target.value })}
+                      pattern=".*\S.*"
+                      title="At least one letter"
+                      maxLength={300}
+                      required
+                    />
+                  </Field>
+                ))}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(["failed_before", "passed_after"] as const).map((name) => (
+                    <Field key={name}>
+                      <FieldLabel htmlFor={`${id}-${name}`}>{FIELDS[`test.${name}`]}</FieldLabel>
+                      <Input
+                        id={`${id}-${name}`}
+                        type="number"
+                        min={MIN_TEST_RUNS}
+                        max={1000}
+                        value={test[name]}
+                        onChange={(event) => setTest({ ...test, [name]: event.target.value })}
+                        required
+                        aria-describedby={`${id}-${name}-help`}
+                      />
+                      <FieldDescription id={`${id}-${name}-help`}>
+                        {name === "failed_before" ? "All of them failed." : "All of them passed."}{" "}
+                        At least {MIN_TEST_RUNS}.
+                      </FieldDescription>
+                    </Field>
+                  ))}
+                </div>
+              </>
+            )}
+          </FieldSet>
+        </CardContent>
+      </Card>
 
       {send.error instanceof Unknown && (
         <Alert variant="destructive">
