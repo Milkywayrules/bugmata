@@ -63,15 +63,20 @@ test("someone is invited, joins with a name, gets another role and is removed", 
   await expect(seen.getByRole("listitem")).toHaveCount(2);
   await expect(seen.getByRole("button")).toHaveText(["Leave"]);
   await expect(guest.getByLabel("Email")).toBeHidden();
+  await expect(seen).not.toContainText("@");
 
   await page.reload();
   await expect(waiting).toBeHidden();
   await page.getByRole("button", { name: "Change role: Budi" }).click();
+  // A name proves nothing, so the address says who gets the role.
+  await expect(page.getByRole("dialog")).toContainText(email);
   await page.getByRole("dialog").getByLabel("Role").selectOption("Admin");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Change role: Budi" })).toBeFocused();
-  await expect(page.getByRole("list", { name: "People" })).toContainText("BudiAdmin, checks fixes");
+  await expect(page.getByRole("list", { name: "People" })).toContainText(
+    `Budi${email}Admin, checks fixes`,
+  );
 
   // An admin invites members only, and cannot touch the owner.
   await guest.reload();
@@ -81,6 +86,7 @@ test("someone is invited, joins with a name, gets another role and is removed", 
 
   await page.getByRole("button", { name: "Remove: Budi" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("They lose access");
+  await expect(page.getByRole("alertdialog")).toContainText(email);
   await expectAccessible(page);
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "People" })).toBeFocused();
@@ -230,7 +236,7 @@ test("a role that somebody else gave meanwhile stays, also when this page is old
   await page.getByRole("dialog").getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(change).toBeFocused();
-  await expect(page.getByRole("list", { name: "People" })).toContainText("BudiAdmin, checks fixes");
+  await expect(page.getByRole("list", { name: "People" })).toContainText("Admin, checks fixes");
 
   // Nothing changed, so nothing is sent.
   let sent = 0;
@@ -293,7 +299,7 @@ test("a lost connection keeps the page and what was typed", async ({ page }) => 
   const workspace = page.getByLabel("Name of this workspace");
   const invite = page.getByRole("button", { name: "Invite", exact: true });
   await page.getByLabel("Email").fill(email);
-  await workspace.fill(" My workspace ");
+  await workspace.fill(" My  workspace ");
   await invite.click();
   await expect(page.getByRole("alert")).toContainText("a name of its own");
   await workspace.fill("Shop");

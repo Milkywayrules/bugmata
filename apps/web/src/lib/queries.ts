@@ -11,6 +11,7 @@ import {
   listNetwork,
   listReports,
   listSteps,
+  type Project,
   listTokens,
   type Report,
   type ReportStatus,
@@ -61,6 +62,8 @@ export const meQuery = queryOptions({
     }
   },
   staleTime: 60_000,
+  // What a person may do can change while they are offline.
+  refetchOnReconnect: true,
 });
 
 export const reportsQuery = (projectId: string, status?: ReportStatus) =>
@@ -138,6 +141,21 @@ export const receivedQuery = queryOptions({
   queryFn: ({ signal }) => listReceivedInvitations({ signal }),
   staleTime: 60_000,
 });
+
+/** The programs that this person let into these projects. */
+export const connectionsQuery = (projects: readonly Project[]) =>
+  queryOptions({
+    queryKey: ["connections", ...projects.map(({ id }) => id)],
+    queryFn: async ({ signal }) => {
+      const lists = await Promise.all(
+        projects.map(async (project) => {
+          const { tokens } = await listTokens(project.id, { signal });
+          return tokens.map((token) => ({ ...token, project }));
+        }),
+      );
+      return lists.flat();
+    },
+  });
 
 export const historyQuery = (reportId: string) =>
   queryOptions({

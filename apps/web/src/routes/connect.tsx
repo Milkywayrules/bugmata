@@ -5,9 +5,8 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
 import { Button } from "@usetarsee/ui/button";
 import { Card, CardContent } from "@usetarsee/ui/card";
-import { Field, FieldLabel } from "@usetarsee/ui/field";
-import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ProjectPicker } from "../components/project-picker.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery } from "../lib/queries.ts";
 
@@ -57,11 +56,8 @@ function Connect() {
   const asked = Route.useSearch();
   const { me } = Route.useRouteContext();
   const router = useRouter();
-  const id = useId();
   const picker = useRef<HTMLSelectElement>(null);
-  const projects = me.workspaces.flatMap((workspace) =>
-    workspace.projects.map((project) => ({ ...project, workspace: workspace.name })),
-  );
+  const projects = me.workspaces.flatMap((workspace) => workspace.projects);
   const [projectId, setProjectId] = useState(
     // Whoever invited this person may have an older workspace, so the first one is no good guess.
     me.workspaces.length > 1 && projects.length > 1 ? "" : (projects[0]?.id ?? ""),
@@ -110,34 +106,12 @@ function Connect() {
         <>
           <Card>
             <CardContent className="space-y-4">
-              {projects.length === 1 ? (
-                <p className="wrap-anywhere">
-                  Project: <strong>{only.name}</strong> in <bdi>{only.workspace}</bdi>
-                </p>
-              ) : (
-                <Field>
-                  <FieldLabel htmlFor={id}>Project</FieldLabel>
-                  <NativeSelect
-                    ref={picker}
-                    required
-                    id={id}
-                    className="w-full"
-                    value={projectId}
-                    onChange={(event) => setProjectId(event.target.value)}
-                  >
-                    {!projectId && (
-                      <NativeSelectOption value="">Choose a project</NativeSelectOption>
-                    )}
-                    {projects.map((project) => (
-                      <NativeSelectOption key={project.id} value={project.id}>
-                        {me.workspaces.length > 1
-                          ? `${project.name} (${project.workspace})`
-                          : project.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                </Field>
-              )}
+              <ProjectPicker
+                ref={picker}
+                workspaces={me.workspaces}
+                value={projectId}
+                onChange={setProjectId}
+              />
               <p>{program.may} It can never confirm a fix. Only a person can do that here.</p>
               <p>The connection ends after 90 days.</p>
               {/* The program wrote the name, so it must not look like words of ours. */}

@@ -151,6 +151,8 @@ function Members() {
                   <p className="font-medium wrap-anywhere">
                     <bdi>{name}</bdi>
                   </p>
+                  {/* Anyone can choose any name, so the address shows who it is. */}
+                  {member.email && <p className="text-sm wrap-anywhere">{member.email}</p>}
                   <p className="text-muted-foreground text-sm">{describeRole(member)}</p>
                 </div>
                 {mayManage(member) && (
@@ -240,6 +242,7 @@ function ChangeRole({ member, name, close, focusAfter }: AboutMember) {
           <DialogTitle className="wrap-anywhere">
             Change role: <bdi>{name}</bdi>
           </DialogTitle>
+          {member.email && <p className="wrap-anywhere">{member.email}</p>}
         </DialogHeader>
         <RoleFields
           roles={workspace.role === "owner" ? Object.values(WorkspaceRole) : ["member"]}
@@ -292,6 +295,7 @@ function Remove({ member, name, close, focusAfter }: AboutMember) {
         <AlertDialogTitle className="wrap-anywhere">
           {isMe ? "Leave" : "Remove"} <bdi>{isMe ? workspace.name : name}</bdi>?
         </AlertDialogTitle>
+        {!isMe && member.email && <p className="wrap-anywhere">{member.email}</p>}
         <AlertDialogDescription>
           {isMe
             ? "You lose access to its projects and reports, and your extension and command line tool stop working there. Someone has to invite you to come back."
@@ -341,7 +345,7 @@ function Invite() {
   const invite = useMutation({
     mutationFn: async (to: string) => {
       if (isUnnamed) {
-        const name = workspaceName.trim();
+        const name = workspaceName.replace(/\s+/g, " ").trim();
         if (!name || name === FIRST_NAME) {
           throw new Error("Give the workspace a name of its own, such as the name of your team.");
         }
@@ -374,7 +378,7 @@ function Invite() {
   const unsent =
     invite.data?.email_sent === false &&
     (waiting.isError
-      ? revoke.variables !== invite.data.id
+      ? !revoke.isSuccess || revoke.variables !== invite.data.id
       : invitations.some(({ id }) => id === invite.data?.id))
       ? invite.data
       : undefined;
