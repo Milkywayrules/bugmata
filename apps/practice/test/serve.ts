@@ -3,7 +3,7 @@
 // and `bun run build` in the root folder first.
 import { fileURLToPath } from "node:url";
 import { devEnv } from "../../../scripts/dev-env.ts";
-import { securityHeaders } from "../../web/security-headers.ts";
+import { createHandler } from "../../web/server.ts";
 
 const DATABASE = "usetarsee_loop_test";
 const port = Number(process.env["LOOP_PORT"]);
@@ -17,7 +17,7 @@ const env = {
   PUBLIC_URL: `http://localhost:${port}`,
 };
 
-const headers = securityHeaders(new URL(env.S3_ENDPOINT).origin);
+const page = await createHandler(folder("web/dist"), env);
 // First, because nothing else may start when the port is taken.
 Bun.serve({
   hostname: "127.0.0.1",
@@ -37,10 +37,7 @@ Bun.serve({
       answerHeaders.delete("content-length");
       return new Response(answer.body, { status: answer.status, headers: answerHeaders });
     }
-    // The address is already without "..", and this server listens on this machine only.
-    const file = Bun.file(`${folder("web/dist")}${pathname}`);
-    const found = pathname !== "/" && (await file.exists());
-    return new Response(found ? file : Bun.file(`${folder("web/dist")}/index.html`), { headers });
+    return page(request);
   },
 });
 

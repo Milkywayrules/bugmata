@@ -111,9 +111,11 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
     return stdout;
   };
 
-  const openReport = async (id: string) => {
+  /** The page with the verdict buttons, through the link on the report as QA does it. */
+  const openCheck = async (id: string) => {
     await driver.get(`${server}/reports/${id}`);
-    await find(By.id("report-status"));
+    await find(By.css(`a[href^="/reports/${id}/check"]`)).click();
+    await driver.wait(until.urlContains("/check?attempt="), 10_000);
   };
   const waitForStatus = (id: string, status: string) =>
     driver.wait(
@@ -184,7 +186,7 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
       }
     },
     async stillBroken(reportId, attempt, note) {
-      await openReport(reportId);
+      await openCheck(reportId);
       await find(button("Still broken")).click();
       const dialog = await find(By.css("[role=dialog]"));
       await driver.wait(until.elementIsVisible(dialog), 5_000);
@@ -195,7 +197,7 @@ async function signIn(driver: WebDriver, folder: string): Promise<Person> {
       await waitForStatus(reportId, "open");
     },
     async confirm(reportId) {
-      await openReport(reportId);
+      await openCheck(reportId);
       await find(button("It's fixed")).click();
       await waitForStatus(reportId, "confirmed");
     },
