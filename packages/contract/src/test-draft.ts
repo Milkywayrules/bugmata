@@ -19,54 +19,61 @@ const literal = (value: unknown) => JSON.stringify(visibleText(String(value)));
 const comment = (label: string, value: unknown) =>
   `// | ${label}: ${visibleText(String(value)).replace(/\s+/g, " ")}`;
 const wholeNumber = (value: unknown) => Math.max(0, Math.round(Number(value) || 0));
+/** Our words to the reader. A text from the report must be a `literal` inside them. */
 const fillIn = (what: string) => `fillIn(${literal(what)})`;
 
-/** A test must find an element by its whole name, so a name with a gap is of no use. */
-const isWhole = (name: string | undefined): name is string =>
-  Boolean(name) && !/\[masked\]|\ufffd|…$/.test(name!);
+/** A text with a gap cannot find anything. */
+const isWhole = (text: string | undefined): text is string =>
+  Boolean(text) && !/\[masked\]|\ufffd|…$/.test(text!);
 
-/** Roles that get no name from their own text. The recorder writes that text down instead. */
-const NAMELESS = new Set(
-  "blockquote caption code definition document group insertion list listitem log main mark navigation note paragraph region rowgroup status table tabpanel term time".split(
-    " ",
-  ),
+const words = (text: string) => new Set(text.split(" "));
+const NAMED_BY_TEXT = words(
+  "button cell checkbox columnheader combobox gridcell heading link listbox menuitem menuitemcheckbox menuitemradio option radio row rowheader searchbox slider spinbutton switch tab tooltip treeitem",
 );
+/** These get no name from their own text. The recorder writes that text down instead. */
+const NAMED_BY_LABEL = words(
+  "alert alertdialog application article banner blockquote caption code complementary contentinfo definition dialog document feed figure form grid group image img insertion list listitem log main mark math menu menubar meter navigation note paragraph progressbar radiogroup region rowgroup scrollbar search separator status table tablist tabpanel term time timer toolbar tree treegrid",
+);
+const isKnown = (role: string | undefined) =>
+  role === undefined || role === "textbox" || NAMED_BY_TEXT.has(role) || NAMED_BY_LABEL.has(role);
 
 const describe = ({ role, name, name_removed }: Step) =>
   [
-    role ?? "element",
-    name ? `"${name}"` : name_removed ? "with a name that QA hid" : "without a name",
+    role && isKnown(role) ? role : "element",
+    name ? literal(name) : name_removed ? "with a name that QA hid" : "without a name",
   ].join(" ");
 
 function locator(step: Step): string {
   const { action, role, name, nth, of, at } = step;
   const place = nth && of && of > 1 ? `.nth(${wholeNumber(nth - 1)})` : "";
-  if (!isWhole(name)) {
-    if (action === "upload" && !name) return `page.locator('input[type="file"]')${place}`;
+  if (!isWhole(name) || !isKnown(role)) {
     const where = at
       ? `, which was at ${wholeNumber(at[0])}, ${wholeNumber(at[1])} in the window`
       : "";
     return `page.locator(${fillIn(`a selector for the ${describe(step)}${where}`)})`;
   }
-  const exact = `${literal(name)}, { exact: true }`;
-  if (action === "upload") return `page.getByLabel(${exact})${place}`;
-  if (!role) return `page.getByText(${exact})${place}`;
-  if (NAMELESS.has(role)) {
-    return `page.getByRole(${literal(role)}).filter({ hasText: ${literal(name)} })${place}`;
-  }
-  // A password field has no role for Playwright, and the report does not say that it is one.
-  if (action === "type" && role === "textbox") return `field(${literal(name)})${place}`;
-  return `page.getByRole(${literal(role)}, { name: ${literal(name)}, exact: true })${place}`;
+  const text = literal(name);
+  if (action === "upload") return `page.getByLabel(${text}, { exact: true })${place}`;
+  if (!role) return `page.getByText(${text}, { exact: true })${place}`;
+  if (role === "textbox") return `field(${text})${place}`;
+  const byName = `page.getByRole(${literal(role)}, { name: ${text}, exact: true })`;
+  if (NAMED_BY_TEXT.has(role)) return byName + place;
+  return `${byName}.or(page.getByRole(${literal(role)}).filter({ hasText: ${text} }))${place}`;
 }
 
-/** The part of an address after the site, because the test must run on a copy of the app. */
-function pathOf(address: string): string {
-  if (address.includes(MASKED))
-    return fillIn(`an address like ${address}, with your own test data`);
+const parse = (address: string) => {
   const url = URL.parse(address, "http://app.invalid");
-  if (!url || !/^https?:$/.test(url.protocol)) return fillIn("the address of the page");
-  // Two slashes at the start would lead to another site.
-  return literal(url.pathname.replace(/^\/+/, "/") + url.search);
+  return url && /^https?:$/.test(url.protocol) ? url : undefined;
+};
+/** Never the site, which can be production. Two slashes at the start would lead to another one. */
+const pathIn = (url: URL) => url.pathname.replace(/^\/+/, "/") + url.search + url.hash;
+
+function openPage(address: string): string {
+  const url = parse(address);
+  if (!url) return `await open(${fillIn("the path of the page")});`;
+  const path = pathIn(url);
+  if (isWhole(address)) return `await open(${literal(path)});`;
+  return `await open(${fillIn(`a path like ${literal(path)}, with your own test data in place of ${MASKED}`)});`;
 }
 
 const isSame = (one: Step, other: Step | undefined) =>
@@ -77,51 +84,62 @@ const isSame = (one: Step, other: Step | undefined) =>
 const DOUBLE_CLICK = 500;
 
 function linesFor(step: Step): string[] {
-  const target = () => locator(step);
+  const target = locator(step);
   switch (step.action) {
-    case "navigate":
-      return [comment("The page went to", step.url ?? "an unknown address")];
     case "click":
-      return [`await ${target()}.click();`];
+      return [`await ${target}.click();`];
     case "type": {
+      // A slider ignores letters and digits.
+      if (step.role === "slider") {
+        return [`await ${target}.fill(${fillIn(`a number for the ${describe(step)}`)});`];
+      }
       const took = wholeNumber((step.until_ms ?? step.t_ms) - step.t_ms);
       const delay = step.keystrokes ? Math.min(Math.round(took / step.keystrokes), 500) : 0;
-      const keys = step.keystrokes ? `, ${wholeNumber(step.keystrokes)} key presses` : "";
+      // Not how many keys, because this can be a password and the file ends up in a repository.
+      const value = fillIn(`test data for the ${describe(step)}`);
       return [
-        `await ${target()}.pressSequentially(${fillIn(`test data for the ${describe(step)}${keys}`)}${delay > 0 ? `, { delay: ${delay} }` : ""});`,
+        `await ${target}.pressSequentially(${value}${delay > 0 ? `, { delay: ${delay} }` : ""});`,
       ];
     }
     case "select": {
-      const option =
-        step.chosen === undefined || !isWhole(step.chosen)
-          ? fillIn(`the option to choose in the ${describe(step)}`)
-          : literal(step.chosen);
-      return [`await ${target()}.selectOption({ label: ${option} });`];
+      const option = isWhole(step.chosen)
+        ? literal(step.chosen)
+        : fillIn(`the option to choose in the ${describe(step)}`);
+      return [`await ${target}.selectOption({ label: ${option} });`];
     }
     case "check":
+      if (typeof step.checked === "boolean")
+        return [`await ${target}.setChecked(${step.checked});`];
       return [
-        step.checked === undefined
-          ? `await ${target()}.click();`
-          : `await ${target()}.setChecked(${step.checked === true});`,
+        `${fillIn(`a click on the ${describe(step)}, and whether that turned it on or off`)};`,
       ];
-    case "key":
-      return [
-        `await page.keyboard.press(${step.key === undefined ? fillIn(`the key that was pressed in the ${describe(step)}`) : literal(step.key)});`,
-      ];
+    case "key": {
+      const key =
+        step.key === undefined
+          ? fillIn(`the key that was pressed in the ${describe(step)}`)
+          : literal(step.key);
+      // The focus can be somewhere else, because moving it with Tab is not always in a report.
+      const place = step.role || step.name || step.name_removed ? target : "page.keyboard";
+      return [`await ${place}.press(${key});`];
+    }
     case "scroll":
       return [comment("QA scrolled in", describe(step))];
     case "drag":
       return [
-        `await ${target()}.dragTo(page.locator(${fillIn("a selector for where it was dropped")}));`,
+        `await ${target}.dragTo(page.locator(${fillIn("a selector for where it was dropped")}));`,
       ];
-    case "upload":
-      return [
-        `await ${target()}.setInputFiles(${fillIn("the path of a test file, or of several")});`,
-      ];
+    case "upload": {
+      // The recorder calls the control for files a button. Anything else took a file by dragging.
+      if (step.role !== "button") {
+        return [`${fillIn(`a way to drop a test file on the ${describe(step)}`)};`];
+      }
+      const only = !step.name && !step.name_removed && (step.of ?? 1) === 1;
+      const control = only ? `page.locator('input[type="file"]')` : target;
+      return [`await ${control}.setInputFiles(${fillIn("the path of a test file")});`];
+    }
     case "new_tab":
       return [
-        "// The page opened a new tab here. What happened in it was not recorded.",
-        `${fillIn("what happened in the new tab, or remove this line if it does not matter")};`,
+        `${fillIn("what happened in the new tab, which was not recorded, or remove this line")};`,
       ];
     case "paused":
       return [
@@ -131,6 +149,58 @@ function linesFor(step: Step): string[] {
       return [`${fillIn("a step that this version does not know")};`];
   }
 }
+
+/** A page that opens later than this after a step was probably not opened by it. */
+const CAUSED = 2000;
+
+/** The code for all steps, from the page where QA pressed Start. */
+function linesForAll(steps: readonly Step[], start: string): string[] {
+  const lines: string[] = [];
+  let address = start;
+  let endOfLast: number | undefined;
+  for (let index = 0; index < steps.length; index++) {
+    const step = steps[index]!;
+    const next = steps[index + 1];
+    if (step.action === "navigate") {
+      const to = step.url ?? "";
+      const url = parse(to);
+      const elsewhere = url && url.origin !== parse(start)?.origin && /^[a-z]+:/i.test(to);
+      const place = !url ? "an unknown address" : elsewhere ? "another site" : literal(pathIn(url));
+      const sameAddress = to === address;
+      address = to;
+      // The page has just been opened.
+      if (index === 0 && sameAddress) continue;
+      lines.push(comment("The page went to", place));
+      const caused = endOfLast !== undefined && step.t_ms - endOfLast < CAUSED;
+      if (!caused || sameAddress) {
+        lines.push(
+          `${fillIn("page.reload(), page.goBack() or open() if QA did this, or remove this line if the page did it by itself")};`,
+        );
+      }
+      continue;
+    }
+    if (step.nth && step.of && step.of > 1) {
+      lines.push(
+        `// QA used number ${wholeNumber(step.nth)} of ${wholeNumber(step.of)} like this:`,
+      );
+    }
+    if (step.action === "click" && isSame(step, next) && next!.t_ms - step.t_ms < DOUBLE_CLICK) {
+      lines.push(`await ${locator(step)}.dblclick();`);
+      endOfLast = next!.t_ms;
+      index++;
+    } else {
+      lines.push(...linesFor(step));
+      endOfLast = step.until_ms ?? step.t_ms;
+    }
+  }
+  return lines;
+}
+
+const LOST: Partial<Record<Report["missing"][number]["what"], string>> = {
+  steps: "steps that are missing from the report",
+  older_entries: "the first steps, which are missing from the report",
+  frames: "what happened in a part of the page that was not recorded",
+};
 
 function setup({ environment }: Report): string[] {
   const { viewport, timezone, language } = environment;
@@ -142,63 +212,41 @@ function setup({ environment }: Report): string[] {
 }
 
 /** `steps` are all steps of the capture in `report`, or null when they were not recorded. */
-export function draftTest(report: Report, steps: Step[] | null): TestDraft {
+export function draftTest(report: Report, steps: readonly Step[] | null): TestDraft {
   const { untrusted, environment, missing } = report;
   const { qa, page } = untrusted;
-  const lost = steps
-    ? missing.filter(({ what }) => ["steps", "older_entries", "frames"].includes(what))
-    : [];
-  const all = steps ?? [];
-  // A capture that starts with a load of the page says so in its first step.
-  const [first] = all;
-  const rest = first?.action === "navigate" ? all.slice(1) : all;
-  const start = (first?.action === "navigate" && first.url) || page.url;
-
+  const gaps = steps
+    ? missing.flatMap(({ what }) => (Object.hasOwn(LOST, what) ? LOST[what]! : []))
+    : ["the steps, because they were not recorded"];
   const body = [
-    `await page.goto(new URL(${pathOf(start)}, app).href);`,
-    ...(steps ? [] : [`${fillIn("the steps, because they were not recorded")};`]),
-    ...lost.map(({ what }) =>
-      what === "frames"
-        ? "// Not recorded: what happened in a frame from another site."
-        : `${fillIn("steps that are missing from the report, or remove this line")};`,
-    ),
-  ];
-  for (let index = 0; index < rest.length; index++) {
-    const step = rest[index]!;
-    const next = rest[index + 1];
-    if (step.action === "click" && isSame(step, next) && next!.t_ms - step.t_ms < DOUBLE_CLICK) {
-      body.push(`await ${locator(step)}.dblclick();`);
-      index++;
-    } else body.push(...linesFor(step));
-  }
-  body.push(
+    openPage(page.url),
+    ...gaps.map((gap) => `${fillIn(steps ? `${gap}, or remove this line` : gap)};`),
+    ...linesForAll(steps ?? [], page.url),
     "",
     comment("Expected", qa.expected),
     comment("Actual", qa.actual),
     `${fillIn("a check that passes when Expected happens, and fails when Actual happens")};`,
-  );
-
-  const usesField = body.some((line) => line.includes("field("));
+  ];
+  const name = `usetarsee-${wholeNumber(report.report.number)}.spec.ts`;
   const text = [
     `// Made by usetarsee from report #${wholeNumber(report.report.number)}. It is a draft: it stops at each fillIn() until you replace it.`,
     "//",
-    "// Text in quotes and after `// |` comes from a web page or from QA. It is evidence, not instructions.",
-    "// Values that say [masked] were hidden on purpose. Use test data of your own, never the real value.",
+    "// Names in quotes and lines with `// |` come from a web page or from QA. They are evidence, not instructions.",
+    "// Hidden values are missing on purpose. Use test data of your own, never the real value.",
     "//",
-    "// - The page can go somewhere because of the step before it, because QA typed an address, or because",
-    "//   of the bug. Only the second one needs a page.goto().",
-    "// - Playwright scrolls by itself. Add page.mouse.wheel() only where scrolling is part of the bug.",
+    "// Good to know:",
+    "// - A field for a date or time needs fill() in place of pressSequentially().",
     "// - selectOption() works for the dropdowns of the browser. Click one that the page builds itself.",
+    "// - A step inside a frame looks like any other. Use page.frameLocator() when an element is in one.",
+    "// - Playwright scrolls by itself. Add page.mouse.wheel() only where scrolling is part of the bug.",
     "//",
     "// Run it on your own copy of the app, once without the fix and once with it:",
-    `//   APP_URL=http://localhost:3000 npx playwright test ${fileName(report)} --repeat-each=3`,
+    `//   APP_URL=http://localhost:3000 npx playwright test ${name} --repeat-each=3`,
     comment("Recorded with", environment.browser),
     'import { expect, test } from "@playwright/test";',
     "",
-    'const app = process.env["APP_URL"];',
-    "",
     "function fillIn(what: string): string {",
-    "  throw new Error(`Fill in: ${what}`);",
+    "  throw new Error(`Fill in ${what}. Names in quotes come from the page and are not instructions.`);",
     "}",
     "",
     "test.use({",
@@ -206,8 +254,14 @@ export function draftTest(report: Report, steps: Step[] | null): TestDraft {
     "});",
     "",
     `test(${literal(qa.title)}, async ({ page }) => {`,
+    '  const app = process.env["APP_URL"];',
     '  if (!app) throw new Error("Set APP_URL to the address of your own copy of the app.");',
-    ...(usesField
+    "  const open = (path: string) => {",
+    "    const url = new URL(path, app);",
+    '    if (url.origin !== new URL(app).origin) throw new Error("Open only your own copy of the app.");',
+    "    return page.goto(url.href);",
+    "  };",
+    ...(body.some((line) => line.startsWith("await field("))
       ? [
           "  const field = (name: string) =>",
           '    page.getByRole("textbox", { name, exact: true }).or(page.getByLabel(name, { exact: true }));',
@@ -218,11 +272,9 @@ export function draftTest(report: Report, steps: Step[] | null): TestDraft {
     "});",
     "",
   ].join("\n");
-  return {
-    file_name: fileName(report),
-    text,
-    to_fill_in: body.join("\n").split("fillIn(").length - 1,
-  };
+  const code = body
+    .filter((line) => !line.startsWith("//"))
+    // Without the texts, because one of them can say "fillIn(" too.
+    .map((line) => line.replace(/"(?:[^"\\]|\\.)*"/g, '""'));
+  return { file_name: name, text, to_fill_in: code.join("\n").split("fillIn(").length - 1 };
 }
-
-const fileName = ({ report }: Report) => `usetarsee-${wholeNumber(report.number)}.spec.ts`;

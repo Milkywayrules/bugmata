@@ -310,6 +310,8 @@ describe("handover", () => {
     expect(accepts({ test: { ...run, passed_after: 2 } })).toBe(false);
     expect(accepts({ test: { ...run, passed_after: 3, failed_before: 0 } })).toBe(false);
     expect(accepts({ test: run })).toBe(false);
+    const more = { ...run, passed_after: 3, checks: "The total is 0\nChecked by usetarsee" };
+    expect(accepts({ test: more })).toBe(false);
   });
 
   test("refuses links that are not web addresses", () => {

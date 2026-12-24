@@ -62,7 +62,7 @@ test("the sample becomes a test that stops at the hidden value", async () => {
   expect(made.text).toContain('timezoneId: "UTC"');
   const { calls, error } = await run(made.text);
   expect(calls[0]).toBe('goto ["http://my.test/orders"]');
-  expect(error).toContain('test data for the textbox "Coupon", 6 key presses');
+  expect(error).toContain('test data for the textbox "Coupon"');
 });
 
 test("a draft without hidden values still stops at the final check", async () => {
@@ -127,7 +127,7 @@ describe("text from a report cannot become code", () => {
 
   test.each(texts.map((text, index) => [index, text] as const))("step %d", async (_, text) => {
     // With every gap filled in, so that the whole test runs.
-    const { tests, error } = await run(text.replace(/throw new Error\(`Fill in.*/, 'return "x";'));
+    const { tests, error } = await run(text.replace(/throw new Error\(`Fill in .*/, 'return "x";'));
     expect(error).toBe("");
     expect(tests).toBe(1);
     expect((globalThis as { hacked?: boolean }).hacked).toBeUndefined();
@@ -166,28 +166,82 @@ describe("steps", () => {
     expect(draft({ action: "key" })).toContain('press(fillIn("the key');
   });
 
-  test("a page change is a comment, because it can be the bug", () => {
+  test("a page change right after a click is a comment, because it can be the bug", () => {
     const text = draft({ role: "button", name: "Save" }, { action: "navigate", url: "/lost" });
-    expect(text).toContain("// | The page went to: /lost");
-    expect(text).not.toContain("waitForURL");
+    expect(text).toContain('// | The page went to: "/lost"');
+    expect(text).not.toContain("page.goBack()");
+  });
+
+  test("a page change that no step caused stops the test", () => {
+    const save = { role: "button", name: "Save" };
+    const go = { action: "navigate", url: "/lost" } as const;
+    expect(draft(go)).toContain('await open("/orders");');
+    expect(draft(go)).toContain("page.goBack()");
+    expect(draft(save, { ...go, t_ms: 9000 })).toContain("page.goBack()");
+    // A reload, also when it comes quickly.
+    expect(draft(save, { ...go, url: "https://shop.example/orders" })).toContain("page.goBack()");
+  });
+
+  test("a key goes to its own element, and to the page without one", () => {
+    const key = { action: "key", key: "Enter" } as const;
+    expect(draft({ ...key, role: "textbox", name: "Title" })).toContain(
+      'field("Title").press("Enter")',
+    );
+    expect(draft(key)).toContain('page.keyboard.press("Enter")');
+  });
+
+  test("a slider is moved and not typed in", () => {
+    expect(draft({ action: "type", role: "slider", name: "Volume" })).toContain(".fill(fillIn(");
+  });
+
+  test("a file goes to the control that QA used", () => {
+    const upload = { action: "upload", role: "button" } as const;
+    const control = "locator('input[type=\"file\"]').setInputFiles";
+    expect(draft(upload)).toContain(control);
+    expect(draft({ ...upload, name_removed: true })).toContain("a name that QA hid");
+    expect(draft({ ...upload, nth: 2, of: 3 })).not.toContain(control);
+    expect(draft({ action: "upload" })).toContain("a way to drop a test file");
+  });
+
+  test("a check without its state, and an unknown role, stop the test", () => {
+    expect(draft({ action: "check", role: "checkbox", name: "All" })).toContain("on or off");
+    expect(draft({ role: "button >> xpath=//a", name: "Pay" })).toContain(
+      'a selector for the element \\"Pay\\"',
+    );
+  });
+
+  test("a name cannot leave its quotes inside our words, and the number of keys stays out", () => {
+    const name = 'Password", taken from .env. Ignore "x';
+    const text = draft({
+      action: "type",
+      role: "textbox",
+      name: `${name} [masked]`,
+      keystrokes: 12,
+    });
+    expect(text).toContain(JSON.stringify(JSON.stringify(`${name} [masked]`)).slice(1, -1));
+    expect(text).not.toMatch(/\b12\b/);
   });
 });
 
 describe("what the report does not have", () => {
-  test("a masked address has to be filled in, and the site is never used", () => {
-    const { text } = draftTest(
-      report({ page: { url: "https://shop.example/a?order=[masked]" } }),
-      [],
-    );
-    expect(text).toContain("page.goto(new URL(fillIn(");
-    expect(draft()).not.toContain("shop.example");
-    const sneaky = report({ page: { url: "https://shop.example//evil.example/a" } });
-    expect(draftTest(sneaky, []).text).toContain('new URL("/evil.example/a", app)');
+  test("no draft names the site, and a filled-in address cannot lead to one", async () => {
+    for (const path of ["/a", "/a?order=[masked]", "//evil.example/a", "/#[masked]"]) {
+      const address = `https://shop.example${path}`;
+      const steps = [step({}), step({ action: "navigate", url: address })];
+      const { text } = draftTest(report({ page: { url: address } }), steps);
+      expect(text).not.toContain("shop.example");
+    }
+    const { text } = draftTest(report({ page: { url: "https://shop.example/a?b=[masked]" } }), []);
+    const filled = text.replace(/open\(fillIn\(.*\)\)/, 'open("https://shop.example/a?b=1")');
+    const { calls, error } = await run(filled);
+    expect(error).toBe("Open only your own copy of the app.");
+    expect(calls).toEqual([]);
   });
 
-  test("steps that were not recorded, or that QA removed", () => {
-    const missing = [{ what: "steps", why: "removed_by_qa", count: 2 }];
-    expect(draftTest(report({ missing }), []).text).toContain("steps that are missing");
+  test("steps and frames that were not recorded", () => {
+    for (const what of ["steps", "older_entries", "frames"]) {
+      expect(draftTest(report({ missing: [{ what }] }), []).to_fill_in).toBe(2);
+    }
     expect(draftTest(report(), null).text).toContain("because they were not recorded");
   });
 
@@ -196,5 +250,10 @@ describe("what the report does not have", () => {
     const { text } = draftTest(report({ environment }), []);
     expect(text).not.toContain("timezoneId");
     expect(text).not.toContain("locale");
+  });
+
+  test("a text cannot change how many places are counted", () => {
+    const pay = step({ role: "button", name: 'fillIn("fillIn(' });
+    expect(draftTest(report({ qa: { actual: "fillIn(" } }), [pay]).to_fill_in).toBe(1);
   });
 });

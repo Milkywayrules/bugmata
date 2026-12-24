@@ -35,6 +35,9 @@ const webAddress = (limit: number) =>
       return !username && !password;
     }, "Leave out the name and password");
 const note = writtenText(1000);
+/** On one line, so that a second one cannot pass for a line from us. */
+const line = (limit: number) =>
+  writtenText(limit).refine((text) => !text.includes("\n"), "One line only");
 const captureId = z.string().max(64);
 
 export const captureRoleSchema = z.enum(["original", "before", "after", "recheck"]).meta({
@@ -160,8 +163,8 @@ const testRuns = z.int().min(MIN_TEST_RUNS).max(1000);
 
 export const reproductionTestSchema = z
   .object({
-    path: writtenText(300).describe("Where the test is in the project"),
-    checks: writtenText(300).describe("One line for QA on what the test does and looks at"),
+    path: line(300).describe("Where the test is in the project"),
+    checks: line(300).describe("One line for QA on what the test does and looks at"),
     failed_before: testRuns.describe("How often it ran without the fix. It failed every time"),
     passed_after: testRuns.describe("How often it ran with the fix. It passed every time"),
   })
