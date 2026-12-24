@@ -1,6 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nameSchema } from "@usetarsee/contract";
 import { sql } from "drizzle-orm";
 import type { ApiConfig } from "./config.ts";
@@ -12,8 +12,9 @@ import type { SendMail } from "./mail.ts";
 import { SEND_CODE, signInWithCode, TRY_CODE } from "./sign-in.ts";
 
 export const AUTH_PATH = "/api/auth";
+const SIGN_OUT = "/sign-out";
 // Better Auth has many more doors, and some had serious flaws. Only these open.
-const OPEN_PATHS = new Set([SEND_CODE, TRY_CODE, "/get-session", "/sign-out", "/update-user"]);
+const OPEN_PATHS = new Set([SEND_CODE, TRY_CODE, "/get-session", SIGN_OUT, "/update-user"]);
 
 /** What went wrong, without any value from the request. */
 function reasonOf(error: unknown): string | undefined {
@@ -70,6 +71,8 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
     advanced: {
       cookiePrefix: "usetarsee",
       useSecureCookies: config.PUBLIC_URL.startsWith("https://"),
+      // Better Auth would skip this check in tests, and then they prove nothing.
+      disableOriginCheck: false,
       // Without a proxy that we trust, a caller could invent this address.
       ipAddress: config.TRUSTED_IP_HEADER
         ? // One customer of a hosting company often holds a whole /48.
@@ -92,15 +95,30 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
         },
       },
     },
+    hooks: {
+      // Its own sign-out says that all is well even when the session could not be
+      // deleted. So we delete it first, and an error here stops the sign-out.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== SIGN_OUT) return;
+        const { authCookies, internalAdapter, secret } = ctx.context;
+        const token = await ctx.getSignedCookie(authCookies.sessionToken.name, secret);
+        if (token) await internalAdapter.deleteSession(token);
+      }),
+    },
     plugins: [signInWithCode(config, db, sendMail)],
     telemetry: { enabled: false },
     // Otherwise its router writes the whole error, see `handle` below.
     onAPIError: { throw: true },
     logger: {
       // Its own messages hold whole queries, with addresses and session tokens.
-      log: (level, _message, ...details) => {
-        const why = details.map(reasonOf).find(Boolean);
-        if (level !== "debug") log({ level, what: "sign-in", ...(why && { why }) });
+      log: (level, message, ...details) => {
+        if (level === "debug") return;
+        const failed = details.map(reasonOf).find(Boolean);
+        // Many of these mean that PUBLIC_URL is not the real address.
+        const why = failed ?? (message.startsWith("Invalid origin") ? "origin" : undefined);
+        // Without an error behind it, someone only sent a wrong request. No reason to call us.
+        const calm = level === "error" && !failed ? "warn" : level;
+        log({ level: calm, what: "sign-in", ...(why && { why }) });
       },
     },
   });

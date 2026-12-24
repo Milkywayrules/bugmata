@@ -3,6 +3,7 @@ import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { readApiConfig, readWorkerConfig } from "../src/config.ts";
+import { takeErrors } from "../src/log.ts";
 import { failureOf, startApi } from "./setup.ts";
 
 const server = await startApi();
@@ -279,4 +280,36 @@ test("a broken database puts no address or session in the log", async () => {
   } finally {
     quiet.mockRestore();
   }
+});
+
+test("sign-out ends the session, or says that it did not", async () => {
+  const email = "leaver@example.test";
+  const mine = server.browser();
+  const { client } = await server.signIn(email, mine);
+  const signOut = (headers = {}) =>
+    server.post("/api/auth/sign-out", {}, { cookie: mine.cookie(), ...headers });
+  const stillIn = async () => (await api.getMe({ client })).person.email === email;
+
+  // Another site cannot do it for someone, and cannot make us raise an alert.
+  takeErrors();
+  expect((await signOut({ origin: "https://other.test" })).status).toBe(403);
+  expect(takeErrors()).toBeUndefined();
+  expect(await stillIn()).toBeTrue();
+
+  await server.asOwner(`
+    create function broken() returns trigger language plpgsql as $$ begin raise 'broken'; end $$;
+    create trigger broken before delete on sessions for each row execute function broken();`);
+  const failed = await signOut();
+  await server.asOwner("drop trigger broken on sessions; drop function broken");
+  expect(await stillIn()).toBeTrue();
+  expect(failed.status).toBe(500);
+  // The browser keeps its cookie, so the person can try again.
+  expect(failed.headers.getSetCookie()).toEqual([]);
+
+  const done = await signOut();
+  expect(done.status).toBe(200);
+  expect(done.headers.getSetCookie().join()).toContain("Max-Age=0");
+  expect((await failureOf(api.getMe({ client }))).status).toBe(401);
+  // Once more, such as from a second tab, is no mistake.
+  expect((await signOut()).status).toBe(200);
 });
