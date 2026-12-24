@@ -60,37 +60,9 @@ function roleOf(element: Element): string | undefined {
   return isEditable(element) ? "textbox" : undefined;
 }
 
-const seenPasswords = new WeakSet<Element>();
-/** A page can show the text of a password field, and it has to stay one. So this looks before the page reacts. */
-export function rememberPasswords(event?: Event): void {
-  const roots = (event?.composedPath() ?? []).filter((each) => each instanceof ShadowRoot);
-  for (const root of [document, ...roots]) {
-    for (const field of root.querySelectorAll("input[type=password]")) seenPasswords.add(field);
-  }
-}
-
-/** A field where even the number of presses is a secret. */
-export function isSecretField(element: Element): boolean {
-  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement))
-    return false;
-  if (element.type === "password" || seenPasswords.has(element)) return true;
-  // Some lists use `new-password` only to keep the suggestions of the browser away.
-  if (element.getAttribute("role") === "combobox") return false;
-  return (
-    // One box for each digit of a code.
-    element.maxLength === 1 ||
-    /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
-      element.getAttribute("autocomplete") ?? "",
-    ) ||
-    /(?:^|[-_ ])(?:otp|pin|cvv|cvc)(?:$|[-_ ])|card[-_ ]?number|passcode|password/i.test(
-      `${element.name} ${element.id}`,
-    )
-  );
-}
-
 /** Controls where the place of the mouse, or the number of key presses, tells what someone chose. */
 const CHOICES =
-  "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
+  "select,input[type=range],input[type=radio],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
 
 /** The dropdown that an option of the page's own making belongs to. */
@@ -100,40 +72,6 @@ export function dropdownOf(option: Element): Element {
   const id = list?.id && CSS.escape(list.id);
   const opener = id && root.querySelector(`[aria-controls~="${id}"],[aria-owns~="${id}"]`);
   return opener || list || option;
-}
-
-/** The days of a month that this element is in. Calendars have no role of their own, so this counts the days. */
-export function calendarOf(element: Element): Element | undefined {
-  for (let each: Element | null = element; each; each = each.parentElement) {
-    // A numbered list of something else has more text.
-    if ((each.textContent ?? "").length > 400) return undefined;
-    const days = new Set<string>();
-    for (const part of each.querySelectorAll("*")) {
-      const text = part.childElementCount === 0 ? words(part.textContent) : "";
-      if (/^(?:0?[1-9]|[12]\d|3[01])$/.test(text)) days.add(text);
-    }
-    if (days.size >= 28) return each;
-  }
-  return undefined;
-}
-
-/** The field that says that it opened this calendar. */
-export function fieldBehind(calendar: Element): Element | undefined {
-  const root = calendar.getRootNode() as Document | ShadowRoot;
-  for (let each: Element | null = calendar; each; each = each.parentElement) {
-    const id = each.id && CSS.escape(each.id);
-    const field =
-      id &&
-      root.querySelector(
-        ["aria-controls", "aria-owns"]
-          .flatMap((name) =>
-            ["input", "[role=combobox]"].map((what) => `${what}[${name}~="${id}"]`),
-          )
-          .join(","),
-      );
-    if (field && !each.contains(field)) return field;
-  }
-  return undefined;
 }
 
 /** The option that Enter would pick now. */

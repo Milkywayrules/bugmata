@@ -5,20 +5,15 @@ import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./cha
 import { cleanAddress, cleanText, hideFields, TypedValues } from "./clean.ts";
 import {
   activeOption,
-  calendarOf,
   describeElement,
   dropdownOf,
-  fieldBehind,
   hidesChoice,
   type Found,
   valuesIn,
   isEditable,
-  isSecretField,
   isUsable,
-  rememberPasswords,
   usedElement,
 } from "./element.ts";
-import { leavesValue, nameOfKey } from "./keys.ts";
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
@@ -143,8 +138,6 @@ export function watchTab(onEnd: () => void): void {
 
   function named(element: Element | undefined, hidden: Hidden): Partial<Step> {
     if (!element) return {};
-    // The name of a day, and that of its month, is what someone chose.
-    if (calendarOf(element)) return { role: "grid" };
     let found: Found = {};
     try {
       found = describeElement(element);
@@ -192,9 +185,7 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    if (element.matches("[role=option]")) return onChoice(dropdownOf(element));
-    const calendar = calendarOf(element);
-    if (calendar) return onChoice(fieldBehind(calendar) ?? calendar);
+    if (element.matches("[role=option]")) return onChoice(element);
     step(element, {
       action: "click",
       t_ms: Date.now(),
@@ -204,7 +195,8 @@ export function watchTab(onEnd: () => void): void {
   }
 
   /** The report says that someone chose, and on which dropdown, but not what. */
-  function onChoice(dropdown: Element): void {
+  function onChoice(option: Element): void {
+    const dropdown = dropdownOf(option);
     const now = Date.now();
     // Some pages answer Enter with a click on the option.
     if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
@@ -218,7 +210,8 @@ export function watchTab(onEnd: () => void): void {
       if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
       return;
     }
-    typed.set(element, fieldValue(element), isSecretField(element));
+    const secret = element instanceof HTMLInputElement && element.type === "password";
+    typed.set(element, fieldValue(element), secret);
     onTyping(element);
   }
 
@@ -238,7 +231,7 @@ export function watchTab(onEnd: () => void): void {
         until_ms: now,
         value: MASKED,
         // On a slider, the number of changes says how far it moved.
-        ...(!hidesChoice(element) && !isSecretField(element) && { keystrokes: 1 }),
+        ...(!hidesChoice(element) && { keystrokes: 1 }),
       },
       hidden,
     );
@@ -247,7 +240,7 @@ export function watchTab(onEnd: () => void): void {
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
     const used = usedElement(event);
-    if (used?.matches("[role=option]")) return onChoice(dropdownOf(used));
+    if (used?.matches("[role=option]")) return onChoice(used);
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
@@ -271,55 +264,39 @@ export function watchTab(onEnd: () => void): void {
 
   function onKey(event: KeyboardEvent): void {
     byHand = event.timeStamp;
-    // While someone composes a word, such as in Japanese, arrows and Enter pick what is typed.
-    if (event.repeat || event.isComposing || event.keyCode === 229) return;
+    if (event.repeat || event.isComposing) return;
     if (
-      /^(?:Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
+      /^(?:Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
         event.key,
       )
     )
       return;
     const element = usedElement(event);
-    const key = nameOfKey(event);
-    // Alt+Tab goes to another program.
-    if (!element || (event.key === "Tab" && !key)) return;
-    // Enter there also presses the button of the form, and that click is the step.
-    if (isSecretField(element)) return;
-    const isTyped = isEditable(element);
-    if (isTyped && event.key === "Enter") {
-      enterAt = event.timeStamp;
-      enterIn = element;
-    }
-    const calendar = calendarOf(element);
-    if (calendar) {
-      if (event.key === "Enter" || event.key === " ")
-        return onChoice(fieldBehind(calendar) ?? calendar);
-      if (key && leavesValue(key)) step(calendar, { action: "key", t_ms: Date.now(), key });
-      return;
-    }
+    if (!element) return;
     const option = activeOption(element);
-    if (option && (event.key === "Enter" || (event.key === " " && !isTyped))) {
+    if (option && (event.key === "Enter" || (event.key === " " && !isEditable(element)))) {
       enterAt = event.timeStamp;
       enterIn = element;
-      return onChoice(dropdownOf(option));
+      return onChoice(option);
     }
-    // A click follows, but only on the browser's own controls.
-    if (event.key === " " && element.matches("button,input,summary") && !isTyped) return;
-    if (event.key === "Enter" && element.matches("button,input,summary,a[href]") && !isTyped)
-      return;
-    const fields: StepDraft = { action: "key", t_ms: Date.now(), ...(key && { key }) };
-    if (isTyped || hidesChoice(element)) {
-      // Enter with another key held down can send a form, so it counts without its name.
-      if (leavesValue(key) || event.key === "Enter") return step(element, fields);
+    if (isEditable(element)) {
+      if (event.key !== "Enter" && event.key !== "Escape") return;
+      if (event.key === "Enter") {
+        enterAt = event.timeStamp;
+        enterIn = element;
+      }
+    } else if (hidesChoice(element) && event.key !== "Escape") {
       // The number of presses gives the choice away. The browser's own controls also
       // report the choice, and for the others one step says that keys were used.
-      if (isTyped || element instanceof HTMLInputElement) return;
+      if (element instanceof HTMLInputElement) return;
       if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
       if (last?.element === element && last.step.action === "key") return;
-      return step(element, { action: "key", t_ms: Date.now() });
+    } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
+      // A click follows.
+      return;
     }
     const known = element === document.body || element === document.documentElement;
-    step(known ? undefined : element, fields);
+    step(known ? undefined : element, { action: "key", t_ms: Date.now() });
   }
 
   let scrolled: { target: EventTarget | null; at: number } | undefined;
@@ -527,8 +504,6 @@ export function watchTab(onEnd: () => void): void {
     onEnd();
   }
 
-  rememberPasswords();
-  for (const name of ["pointerdown", "keydown", "focusin"]) listen(window, name, rememberPasswords);
   listen(window, FROM_PAGE, onPageMessage);
   listen(window, "click", onClick);
   listen(window, "input", onInput);
