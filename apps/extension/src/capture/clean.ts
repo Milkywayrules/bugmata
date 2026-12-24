@@ -110,7 +110,9 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
   let count = 0;
   let result = text;
   // A page can put anything into a field, also half of a character, or a whole book.
-  const whole = values.map((value) => value.slice(0, 5000).toWellFormed());
+  const whole = values
+    .filter(({ length }) => length <= text.length)
+    .map((value) => value.slice(0, 5000).toWellFormed());
   for (const value of whole.toSorted((a, b) => b.length - a.length)) {
     const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
     for (const form of forms) {
@@ -162,25 +164,29 @@ function isWorth({ value, secret }: { value: string; secret: boolean }): boolean
   return value.length >= least && value.length <= 5000;
 }
 
-/** Whether more than one letter of a text is gone, which typing and Backspace do not do. */
-function losesText(before: string, after: string): boolean {
+/** Whether this is more than one letter typed or deleted, such as when the page clears or formats a field. */
+function isOtherText(before: string, after: string): boolean {
   const most = Math.min(before.length, after.length);
   let same = 0;
   while (same < most && before[same] === after[same]) same++;
   let end = 0;
   while (end < most - same && before.at(-1 - end) === after.at(-1 - end)) end++;
-  return before.length - same - end > 1;
+  const added = after.slice(same, after.length - end);
+  // A sign can come from the page, such as a comma behind a name or the "×" of a tag.
+  return before.length - same - end > 1 || !/^[\p{L}\p{M}\p{N}\s]?$/u.test(added);
 }
 
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
   #values = new Map<object, { value: string; secret: boolean }>();
-  /** What a field held before it was emptied or replaced. The page can still send or log that. */
+  /** What a field held before it was emptied or changed at once. The page can still send or log that. */
   #earlier = new Set<string>();
 
   set(field: object, value: string, secret: boolean): void {
     const before = this.#values.get(field);
-    if (before && losesText(before.value, value.trim())) this.keep(before.value, before.secret);
+    if (before && isOtherText(before.value, value.trim())) this.keep(before.value, before.secret);
+    // Its label can be gone already when the page sends it.
+    secret ||= before?.secret === true;
     // The last value of each field is enough, and a page can have endless fields.
     this.#values.delete(field);
     this.#values.set(field, { value: value.trim(), secret });
@@ -193,7 +199,7 @@ export class TypedValues {
     if (!isWorth({ value: text, secret })) return;
     this.#earlier.delete(text);
     this.#earlier.add(text);
-    if (this.#earlier.size > 50) this.#earlier.delete(this.#earlier.values().next().value!);
+    if (this.#earlier.size > 200) this.#earlier.delete(this.#earlier.values().next().value!);
   }
 
   hideIn(text: string): { text: string; count: number } {

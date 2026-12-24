@@ -50,6 +50,7 @@ export function isEditable(element: Element): element is HTMLElement {
 /** The whole editor. A cut or a paste happens on what is at the cursor, such as a link in it. */
 export function editorOf(element: Element): Element {
   let editor = element;
+  if (element.matches("input,textarea")) return element;
   while (
     editor instanceof HTMLElement &&
     editor.isContentEditable &&

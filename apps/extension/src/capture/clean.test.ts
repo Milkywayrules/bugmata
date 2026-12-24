@@ -169,6 +169,22 @@ test("hides what was typed, wherever the page shows it again", () => {
   // Each letter gives a new value, and only the whole ones are worth keeping.
   for (const text of ["Semara", "Semaran", "Semarang", "Semaran"]) typed.set(name, text, false);
   expect(cleanText("Semarang", typed).text).toBe("[masked]g");
+  // The page formats what someone typed, and sends what they typed.
+  for (const [before, after] of [
+    ["Dewi Lestari", "Dewi Lestari×"],
+    ["Agus Salim", "Agus Salim, "],
+    ["8500", "$8,500"],
+  ] as const) {
+    const field = {};
+    typed.set(field, before, false);
+    typed.set(field, after, false);
+    expect(cleanText(before, typed).text).toBe("[masked]");
+  }
+  // The label that said what it is can leave the page first.
+  const code = {};
+  typed.set(code, "739", true);
+  typed.set(code, "739", false);
+  expect(cleanText("paying with 739", typed).text).toBe("paying with [masked]");
 });
 
 test("counts what it hid", () => {
