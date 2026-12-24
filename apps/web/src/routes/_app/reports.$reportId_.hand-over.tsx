@@ -4,6 +4,7 @@ import {
   ApiError,
   type CaptureInfo,
   type Evidence,
+  type Handover,
   type Report,
 } from "@usetarsee/contract/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -93,24 +94,52 @@ const gotNoAnswer = (error: unknown) =>
   error instanceof ApiError &&
   (error.status === 0 || error.status >= 500 || error.code === "unexpected_answer");
 
-/** Nobody could find out whether the server took an earlier try. */
+/** Nobody could find out whether the server took a try. The cause is what stopped the last one. */
 class Unknown extends Error {}
-/** An earlier try did arrive, but the form has changed since then. */
-class ArrivedBefore extends Error {}
+/** The report has a new fix from this person, but not the one in the form. */
+class OtherFixArrived extends Error {}
 
-/** One try, to compare it with the attempts of the report and with what the form says now. */
+/** What the form said in one try, and what went to the server. */
 interface Try {
-  note: string;
-  commit: string;
-  rest: string;
+  text: string;
   files: File[];
+  sent?: Handover;
 }
-const isSame = (one: Try, other: Try) =>
-  one.note === other.note &&
-  one.commit === other.commit &&
-  one.rest === other.rest &&
+const isSameForm = (one: Try, other: Try) =>
+  one.text === other.text &&
   one.files.length === other.files.length &&
   one.files.every((file, index) => file === other.files[index]);
+
+// The server trims texts and writes addresses in one way.
+const plainAddress = (url = "") => URL.parse(url)?.href ?? url;
+const plainEvidence = (evidence: Evidence) =>
+  evidence.kind === "none"
+    ? [evidence.reason.trim()]
+    : evidence.kind === "capture"
+      ? [evidence.capture_id]
+      : evidence.file_ids;
+const plainHandover = (one: Handover) =>
+  JSON.stringify([
+    one.note.trim(),
+    one.commit,
+    plainAddress(one.test_url),
+    plainAddress(one.pull_request_url),
+    [one.before, one.after].map((evidence) => [evidence.kind, plainEvidence(evidence)]),
+  ]);
+
+/** Why the server or the page said no, with the names of the fields. */
+const Reason = ({ error }: { error: Error }) => (
+  <>
+    <p>{error.message}</p>
+    {error instanceof ApiError &&
+      error.fields.map(({ path, message }) => (
+        <p key={path}>
+          {fieldName(path)}
+          {message}
+        </p>
+      ))}
+  </>
+);
 
 function HandOverForm({ data }: { data: Report }) {
   const id = useId();
@@ -178,26 +207,24 @@ function HandOverForm({ data }: { data: Report }) {
     };
     const before = await evidenceOf("before");
     const after = await evidenceOf("after");
+    const sent: Handover = {
+      note,
+      ...(testUrl.trim() && { test_url: testUrl.trim() }),
+      ...(pullRequest.trim() && { pull_request_url: pullRequest.trim() }),
+      ...(commit.trim() && { commit: commit.trim().toLowerCase() }),
+      before,
+      after,
+    };
     try {
-      await actOnReport(reportId, {
-        action: "hand_over",
-        handover: {
-          note,
-          ...(testUrl.trim() && { test_url: testUrl.trim() }),
-          ...(pullRequest.trim() && { pull_request_url: pullRequest.trim() }),
-          ...(current.commit && { commit: current.commit }),
-          before,
-          after,
-        },
-      });
+      await actOnReport(reportId, { action: "hand_over", handover: sent });
     } catch (error) {
-      if (gotNoAnswer(error)) unanswered.current.push(current);
+      if (gotNoAnswer(error)) unanswered.current.push({ ...current, sent });
       throw error;
     }
   };
 
-  /** The try without an answer that the server did take, if there is one. */
-  const findArrived = async () => {
+  /** Whether the report has what the form says now, another new fix from this person, or neither. */
+  const lookAtReport = async (current: Try) => {
     // A question that already runs may have read the report before the fix arrived.
     await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
     const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
@@ -205,24 +232,20 @@ function HandOverForm({ data }: { data: Report }) {
     const mine = now.untrusted.attempts.filter(
       ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
     );
-    // The first that fits, because the server refuses every try after the one it took.
-    return unanswered.current.find((one) =>
-      mine.some(
-        ({ handover }) => handover.note === one.note && (handover.commit ?? "") === one.commit,
-      ),
-    );
+    if (mine.length === 0) return "nothing";
+    const sent = unanswered.current.find((one) => isSameForm(one, current))?.sent;
+    return sent && mine.some(({ handover }) => plainHandover(sent) === plainHandover(handover))
+      ? "this"
+      : "other";
   };
 
   const send = useMutation({
     mutationFn: async () => {
       const { before, after } = proofs;
       const current: Try = {
-        note: note.trim(),
-        commit: commit.trim().toLowerCase(),
-        rest: JSON.stringify([
-          testUrl.trim(),
-          pullRequest.trim(),
-          [before, after].map(({ kind, captureId, reason }) => [kind, captureId, reason]),
+        text: JSON.stringify([
+          [note, testUrl, pullRequest, commit.toLowerCase()].map((text) => text.trim()),
+          [before, after].map(({ kind, captureId, reason }) => [kind, captureId, reason.trim()]),
         ]),
         files: [...before.files, ...after.files],
       };
@@ -233,11 +256,11 @@ function HandOverForm({ data }: { data: Report }) {
         if (unanswered.current.length === 0) throw error;
         // With a bad connection this takes a while, so the page says what it waits for.
         setChecking(true);
-        const arrived = await findArrived().catch(() => {
-          throw new Unknown(gotNoAnswer(error) ? "" : (error as Error).message);
+        const found = await lookAtReport(current).catch(() => {
+          throw new Unknown("", { cause: error });
         });
-        if (!arrived) throw error;
-        if (!isSame(arrived, current)) throw new ArrivedBefore();
+        if (found === "nothing") throw error;
+        if (found === "other") throw new OtherFixArrived();
       }
     },
     onSettled: () => {
@@ -346,7 +369,9 @@ function HandOverForm({ data }: { data: Report }) {
         <Alert variant="destructive">
           <AlertTitle>We don't know if your fix arrived</AlertTitle>
           <AlertDescription>
-            {send.error.message && <p>{send.error.message}</p>}
+            {send.error.cause instanceof Error && !gotNoAnswer(send.error.cause) && (
+              <Reason error={send.error.cause} />
+            )}
             <p>
               The connection got lost before the server answered. Try again when it is back. If your
               fix did arrive, it is not handed over twice.
@@ -354,12 +379,12 @@ function HandOverForm({ data }: { data: Report }) {
           </AlertDescription>
         </Alert>
       )}
-      {send.error instanceof ArrivedBefore && (
+      {send.error instanceof OtherFixArrived && (
         <Alert>
-          <AlertTitle>Your fix had already arrived</AlertTitle>
+          <AlertTitle>A fix from you had already arrived</AlertTitle>
           <AlertDescription>
             <p>
-              QA got what you sent first. What you changed after that was not sent.{" "}
+              It is not the same as what this form says now, and this form was not sent.{" "}
               <Link to="/reports/$reportId" params={{ reportId }} className="underline">
                 See what arrived
               </Link>
@@ -367,18 +392,13 @@ function HandOverForm({ data }: { data: Report }) {
           </AlertDescription>
         </Alert>
       )}
-      {send.isError && !(send.error instanceof Unknown || send.error instanceof ArrivedBefore) && (
+      {send.error && !(send.error instanceof Unknown || send.error instanceof OtherFixArrived) && (
         <Alert variant="destructive">
-          <AlertTitle>It was not handed over</AlertTitle>
+          <AlertTitle>
+            {gotNoAnswer(send.error) ? "It has not arrived so far" : "It was not handed over"}
+          </AlertTitle>
           <AlertDescription>
-            <p>{send.error.message}</p>
-            {send.error instanceof ApiError &&
-              send.error.fields.map(({ path, message }) => (
-                <p key={path}>
-                  {fieldName(path)}
-                  {message}
-                </p>
-              ))}
+            <Reason error={send.error} />
           </AlertDescription>
         </Alert>
       )}

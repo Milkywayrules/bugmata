@@ -437,9 +437,42 @@ test("a changed form still says that the fix had arrived", async ({ page }) => {
   await page.getByLabel("Commit").fill("abc1234");
   await page.getByLabel("What did you change?").fill("Another text");
   await send.click();
-  await expect(alert).toContainText("Your fix had already arrived");
+  await expect(alert).toContainText("A fix from you had already arrived");
   await alert.getByRole("link", { name: "See what arrived" }).click();
   await expect(page.locator("#report-status")).toBeVisible();
+});
+
+test("the page never mixes up two tries without an answer", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const address = `**/reports/${report.id}`;
+  const alert = page.getByRole("alert");
+  const pullRequest = page.getByLabel("Pull request");
+  const waiting = { timeout: 15_000 };
+  await files.setInputFiles(picture);
+  let arrives = false;
+  await page.route("**/actions", async (route) => {
+    if (arrives) await route.fetch();
+    await route.abort();
+  });
+  // The first try never reaches the server, but the second one does.
+  await pullRequest.fill("https://shop.example/pull/1");
+  await send.click();
+  await expect(alert).toContainText("It has not arrived so far");
+  arrives = true;
+  await page.route(address, (route) => route.abort());
+  await pullRequest.fill("https://SHOP.example/pull/2");
+  await send.click();
+  await expect(alert).toContainText("We don't know if your fix arrived", waiting);
+  await page.unroute(address);
+  await pullRequest.fill("https://shop.example/pull/1");
+  await send.click();
+  await expect(alert).toContainText("A fix from you had already arrived");
+  await pullRequest.fill("https://SHOP.example/pull/2");
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
+  const { untrusted } = await api.getReport(report.id, undefined, { client: clientOf(page) });
+  expect(untrusted.attempts).toHaveLength(1);
+  expect(untrusted.attempts[0]?.handover.pull_request_url).toBe("https://shop.example/pull/2");
 });
 
 test("a person who leaves during an upload stays where they went", async ({ page }) => {
