@@ -67,7 +67,9 @@ export async function open(browser: BrowserName, extension?: Extension): Promise
     const options = new chrome.Options();
     options.setChromeBinaryPath(app!);
     options.addArguments("--headless=new", "--window-size=1280,900");
-    if (process.getuid?.() === 0) options.addArguments("--no-sandbox");
+    // As Playwright does. New versions of Ubuntu refuse a sandbox to a downloaded browser,
+    // and these tests open only our own pages on this machine.
+    options.addArguments("--no-sandbox");
     if (extension) {
       options.addArguments(
         `--load-extension=${extension.path}`,
