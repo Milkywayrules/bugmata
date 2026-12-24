@@ -8,12 +8,13 @@ import { Card, CardContent } from "@usetarsee/ui/card";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ProjectPicker, stillChosen } from "../components/project-picker.tsx";
 import { signOut } from "../lib/auth.ts";
+import { useKeepFocus } from "../lib/keep-focus.ts";
 import { meQuery } from "../lib/queries.ts";
 
 const PROGRAMS = {
   extension: {
     title: "Connect your browser?",
-    may: "The usetarsee extension will send bug reports to this project. It can't read them.",
+    may: "The usetarsee extension will send bug reports to this project. It can't read them. It also sees your name and email address.",
     warning: "If a page with an error opens next, never send anyone its address.",
   },
   cli: {
@@ -55,15 +56,14 @@ export const Route = createFileRoute("/connect")({
 function Connect() {
   const asked = Route.useSearch();
   const { me: before } = Route.useRouteContext();
-  // Asks again when the person comes back to this tab. They may have lost a project, or
-  // somebody else may have signed in, who must not be the one who answers.
+  // After a while, coming back to this tab asks again. The person may have lost a project,
+  // or their session, or somebody else may have signed in.
   const now = useQuery(meQuery).data;
-  const isSame = now?.person.id === before.person.id;
-  const me = now && isSame ? now : before;
-  const isSomebodyElse = Boolean(now) && !isSame;
+  const me = now ?? before;
+  const changed = now !== undefined && now?.person.id !== before.person.id;
   useEffect(() => {
-    if (isSomebodyElse) location.reload();
-  }, [isSomebodyElse]);
+    if (changed) location.reload();
+  }, [changed]);
   const client = useQueryClient();
   const router = useRouter();
   const picker = useRef<HTMLSelectElement>(null);
@@ -84,13 +84,22 @@ function Connect() {
       // The server made this address and knows the program behind it, so it stays as it is.
       location.assign(redirect_to);
     },
-    onError: () => client.invalidateQueries({ queryKey: meQuery.queryKey }),
+    // Does not wait, so that the person hears about the refusal at once.
+    onError: () => void client.invalidateQueries({ queryKey: meQuery.queryKey }),
   });
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => router.navigate({ to: "/sign-in", search: { next: location.href } }),
   });
 
+  // Nobody may answer here until the page has loaded for whoever is there now.
+  if (changed) {
+    return (
+      <Page key="changed" title="One moment…">
+        <p>This page loads again, because you are not signed in as before.</p>
+      </Page>
+    );
+  }
   const whole = connectionAnswerSchema.safeParse({
     ...asked,
     answer: "allow",
@@ -196,13 +205,19 @@ function Page({ title, children }: { title: string; children: ReactNode }) {
   const heading = useRef<HTMLHeadingElement>(null);
   // Not on "Allow", so that a stray Enter lets nothing in.
   useEffect(() => heading.current?.focus(), []);
+  const keepFocus = useKeepFocus(heading);
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">
-      <p className="font-heading text-lg font-semibold">usetarsee</p>
-      <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
-        {title}
-      </h1>
-      {children}
+    <main>
+      <div
+        onFocus={keepFocus}
+        className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6"
+      >
+        <p className="font-heading text-lg font-semibold">usetarsee</p>
+        <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
+          {title}
+        </h1>
+        {children}
+      </div>
     </main>
   );
 }

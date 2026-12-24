@@ -200,8 +200,9 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
 
   // The old page goes away, also when the server says nothing more.
   await signIn(page);
+  await page.reload();
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeVisible();
-  await page.route("**/api/v1/me", () => {});
+  await page.route(/\/api\/v1\/me$|\/assets\/sign-in/, () => {});
   await leave();
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeHidden();
 });

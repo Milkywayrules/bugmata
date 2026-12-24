@@ -10,7 +10,7 @@ import {
 } from "@usetarsee/ui/dropdown-menu";
 import { emptyText } from "@usetarsee/ui/text";
 import { ChevronDown, LogOut, Mail, Plug, UserRound, Users } from "lucide-react";
-import { type Ref, useEffect, useRef } from "react";
+import { type Ref, useEffect, useRef, useState } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
 import { meQuery, receivedQuery } from "../lib/queries.ts";
@@ -31,9 +31,13 @@ function Shell() {
   const { me } = Route.useRouteContext();
   const router = useRouter();
   const help = useRef<HTMLButtonElement>(null);
+  const [hasLeft, setHasLeft] = useState(false);
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => router.navigate({ to: "/sign-in" }),
+    onSuccess: () => {
+      setHasLeft(true);
+      return router.navigate({ to: "/sign-in" });
+    },
   });
 
   // Asks again when the person comes back to this tab. Somebody else may have
@@ -68,6 +72,8 @@ function Shell() {
       for (const unsubscribe of stop) unsubscribe();
     };
   }, [router]);
+  // The page may hold a secret, and the next one can take long on a bad connection.
+  if (hasLeft) return <output className="block p-4">You are signed out.</output>;
   return (
     <div className="flex min-h-dvh flex-col">
       <a

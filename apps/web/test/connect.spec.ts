@@ -227,3 +227,38 @@ test("nobody answers for the person who was here before", async ({ page }) => {
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
   program.stop();
 });
+
+test("a session that ended leads to sign-in and back", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(allow(page)).toBeVisible();
+  await page.context().clearCookies();
+  await page.evaluate(() => {
+    const later = Date.now() + 120_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(page).toHaveURL(/\/sign-in/);
+  await signIn(page, undefined, allow(page));
+  await allow(page).click();
+  await expect.poll(() => program.answers.length).toBe(1);
+  expect(program.answers[0]!.get("code")).toBeTruthy();
+  program.stop();
+});
+
+test("a refusal shows at once, also when nothing else answers", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await expect(allow(page)).toBeVisible();
+  await page.route("**/api/v1/**", (route) =>
+    route.request().method() === "POST" ? route.abort() : undefined,
+  );
+  await allow(page).click();
+  await expect(page.getByRole("alert")).toContainText("That did not work");
+  await expect(allow(page)).toBeEnabled();
+  program.stop();
+});
