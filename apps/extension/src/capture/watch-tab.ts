@@ -4,7 +4,10 @@ import { browser } from "wxt/browser";
 import { FROM_PAGE, type PageMessage, RAW_STACK, RAW_TEXT, TO_PAGE } from "./channel.ts";
 import { cleanAddress, cleanText, hideFields, TypedValues } from "./clean.ts";
 import {
+  activeOption,
   describeElement,
+  dropdownOf,
+  hidesChoice,
   type Found,
   valuesIn,
   isEditable,
@@ -182,11 +185,23 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
+    if (element.matches("[role=option]")) return onChoice(element);
     step(element, {
       action: "click",
       t_ms: Date.now(),
-      ...((event.clientX || event.clientY) && { at: place(event) }),
+      ...(!element.matches("input[type=range],[role=slider]") &&
+        (event.clientX || event.clientY) && { at: place(event) }),
     });
+  }
+
+  /** The report says that someone chose, and on which dropdown, but not what. */
+  function onChoice(option: Element): void {
+    const dropdown = dropdownOf(option);
+    const now = Date.now();
+    // Some pages answer Enter with a click on the option.
+    if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
+      return;
+    step(dropdown, { action: "select", t_ms: now, value: MASKED }, { ...none(), inputs: 1 });
   }
 
   function onInput(event: Event): void {
@@ -245,14 +260,20 @@ export function watchTab(onEnd: () => void): void {
       return;
     const element = usedElement(event);
     if (!element) return;
+    const option = activeOption(element);
+    if (option && (event.key === "Enter" || (event.key === " " && !isEditable(element)))) {
+      enterAt = event.timeStamp;
+      enterIn = element;
+      return onChoice(option);
+    }
     if (isEditable(element)) {
       if (event.key !== "Enter" && event.key !== "Escape") return;
       if (event.key === "Enter") {
         enterAt = event.timeStamp;
         enterIn = element;
       }
-    } else if (element instanceof HTMLSelectElement && event.key.length === 1) {
-      // Letters only look for an option, and the choice is a step of its own.
+    } else if (hidesChoice(element) && event.key !== "Escape") {
+      // The number of presses gives the choice away, and the choice is a step of its own.
       return;
     } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
       // A click follows.
@@ -310,7 +331,12 @@ export function watchTab(onEnd: () => void): void {
       if (inside && isUsable(from.element)) return;
     }
     dragEnd = event.timeStamp;
-    step(from.element, { action: "drag", t_ms: from.time, until_ms: Date.now(), at: from.at });
+    step(from.element, {
+      action: "drag",
+      t_ms: from.time,
+      until_ms: Date.now(),
+      ...(!hidesChoice(from.element) && { at: from.at }),
+    });
   }
 
   function onDrop(event: DragEvent): void {

@@ -57,8 +57,30 @@ function roleOf(element: Element): string | undefined {
   return isEditable(element) ? "textbox" : undefined;
 }
 
+/** Controls where the place of the mouse, or the number of key presses, tells what someone chose. */
+const CHOICES =
+  "select,input[type=range],input[type=radio],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
+export const hidesChoice = (element: Element) => element.matches(CHOICES);
+
+/** The dropdown that an option of the page's own making belongs to. */
+export function dropdownOf(option: Element): Element {
+  const root = option.getRootNode() as Document | ShadowRoot;
+  const list = option.closest("[role=listbox]");
+  const id = list?.id && CSS.escape(list.id);
+  const opener = id && root.querySelector(`[aria-controls~="${id}"],[aria-owns~="${id}"]`);
+  return opener || list || option;
+}
+
+/** The option that Enter would pick now. */
+export function activeOption(element: Element): Element | undefined {
+  if (element.matches("[role=option]")) return element;
+  const id = element.getAttribute("aria-activedescendant");
+  const active = id && (element.getRootNode() as Document | ShadowRoot).getElementById(id);
+  return active && active.matches("[role=option]") ? active : undefined;
+}
+
 const FIELDS =
-  "input,textarea,select,[contenteditable],[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton],[role=option][aria-selected=true]";
+  "input,textarea,select,[contenteditable],[role=textbox],[role=searchbox],[role=combobox],[role=spinbutton],[role=option][aria-selected=true],[aria-haspopup=listbox]";
 /** The name of a cell or a label also says what is in the fields inside it. This finds those values. */
 export function valuesIn(element: Element): string[] {
   const root = element.getRootNode() as Document | ShadowRoot;
@@ -94,7 +116,7 @@ const words = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 function nameOf(element: Element): string {
   const name = words(computeAccessibleName(element));
   if (name || isEditable(element) || element instanceof HTMLSelectElement) return name;
-  if (element instanceof HTMLInputElement) return "";
+  if (element instanceof HTMLInputElement || element.matches("[role=listbox]")) return "";
   // Something that is not a control, such as a bar that lies over a button. The
   // text of a large area says nothing, and may hold what someone typed.
   if (element.querySelector("textarea,select,[contenteditable]")) return "";

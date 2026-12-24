@@ -103,7 +103,6 @@ test("records a bug, shows everything and sends it", async ({ shop }) => {
   expect(steps.map(({ action, name }) => `${action} ${name}`)).toEqual([
     "type Email",
     "type Password",
-    "key Country",
     "select Country",
     "check I agree",
     "click Open Priya Raman",
@@ -405,13 +404,19 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   expect(calls).toBe(1);
   // The name of a cell also says what is in the field inside it.
   await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
+  // A dropdown that the page made itself.
+  await shop.locator("#place").focus();
+  await shop.keyboard.press("ArrowDown");
+  await shop.keyboard.press("ArrowDown");
   await shop.locator("#choice").click();
+  await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
+  await shop.locator("#choice").press("Enter");
   const check = await stop(shop);
   const list = check.getByRole("list", { name: "Everything that was recorded" });
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
-  await expect(list).toContainText("Clicked");
-  await expect(list).not.toContainText("Peru");
+  await expect(list).not.toContainText(/Lima|Cusco|Oslo|Pressed/);
+  await expect(list.getByRole("listitem").filter({ hasText: "Place: [masked]" })).toHaveCount(2);
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 
