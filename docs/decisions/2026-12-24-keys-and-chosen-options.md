@@ -32,6 +32,8 @@ A page can build a dropdown from plain elements without any role, or from a menu
 
 In our test with 20 real bugs, a title alone missed five. The recordings of three of those held a pressed key or a chosen option, and for two of them the pressed key was the whole bug. We do not know how many recordings would have worked without this data.
 
+Later the same day we repeated the test with the real extension, with these rules and no revealed option: 19 of 20 worked. The [one miss](../research/twenty-bug-test/deep-research-brief.md#the-one-miss-of-the-real-extension) was a bug that needs arrow keys in a list with a hidden choice. The report did not say that keys were left out.
+
 A chosen option can be private, such as a diagnosis, a country or the name of a customer. The extension cannot tell these from harmless ones, but QA can.
 
 ## What we rejected
