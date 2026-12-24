@@ -1,9 +1,10 @@
-import { MAX_FILES } from "@usetarsee/contract";
+import { MAX_FILES, MIN_TEST_RUNS, visibleText } from "@usetarsee/contract";
 import {
   actOnReport,
   ApiError,
   type CaptureInfo,
   type Evidence,
+  type Handover,
   type Report,
 } from "@usetarsee/contract/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -79,7 +80,12 @@ const FIELDS = {
   test_url: "Place to try it",
   pull_request_url: "Pull request",
   commit: "Commit",
+  "test.path": "Where is the test?",
+  "test.checks": "What does it check?",
+  "test.failed_before": "Runs before the fix",
+  "test.passed_after": "Runs after the fix",
 };
+const NO_TEST = { path: "", checks: "", failed_before: "", passed_after: "" };
 /** The form has two addresses, so the server's "Invalid URL" alone does not help. */
 function fieldName(path: string): string {
   const field = Object.entries(FIELDS).find(([name]) => path.endsWith(name));
@@ -87,6 +93,65 @@ function fieldName(path: string): string {
 }
 
 const TITLES: Record<Side, string> = { before: confirmText.before, after: confirmText.after };
+
+/** The server may have done what we asked, although no answer of its own came back. */
+const gotNoAnswer = (error: unknown) =>
+  error instanceof ApiError &&
+  (error.status === 0 || error.status >= 500 || error.code === "unexpected_answer");
+
+/** Nobody could find out whether the server took a try. The cause is what stopped the last one. */
+class Unknown extends Error {}
+/** The report has a new fix from this person, but not the one in the form. */
+class OtherFixArrived extends Error {}
+
+/** What the form said in one try, and what went to the server. */
+interface Try {
+  text: string;
+  files: File[];
+  sent?: Handover;
+}
+const isSameForm = (one: Try, other: Try) =>
+  one.text === other.text &&
+  one.files.length === other.files.length &&
+  one.files.every((file, index) => file === other.files[index]);
+
+// The server replaces hidden characters, trims texts and writes addresses in one way.
+const plainText = (text: string) => visibleText(text).trim();
+const plainAddress = (url = "") => URL.parse(url)?.href ?? url;
+const plainEvidence = (evidence: Evidence) =>
+  evidence.kind === "none"
+    ? [plainText(evidence.reason)]
+    : evidence.kind === "capture"
+      ? [evidence.capture_id]
+      : evidence.file_ids;
+const plainHandover = (one: Handover) =>
+  JSON.stringify([
+    plainText(one.note),
+    one.commit,
+    plainAddress(one.test_url),
+    plainAddress(one.pull_request_url),
+    [one.before, one.after].map((evidence) => [evidence.kind, plainEvidence(evidence)]),
+    one.test && [
+      plainText(one.test.path),
+      plainText(one.test.checks),
+      one.test.failed_before,
+      one.test.passed_after,
+    ],
+  ]);
+
+/** Why the server or the page said no, with the names of the fields. */
+const Reason = ({ error }: { error: Error }) => (
+  <>
+    <p>{error.message}</p>
+    {error instanceof ApiError &&
+      error.fields.map(({ path, message }) => (
+        <p key={path}>
+          {fieldName(path)}
+          {message}
+        </p>
+      ))}
+  </>
+);
 
 function HandOverForm({ data }: { data: Report }) {
   const id = useId();
@@ -97,6 +162,8 @@ function HandOverForm({ data }: { data: Report }) {
   const [testUrl, setTestUrl] = useState("");
   const [pullRequest, setPullRequest] = useState("");
   const [commit, setCommit] = useState("");
+  const [hasTest, setHasTest] = useState(false);
+  const [test, setTest] = useState(NO_TEST);
   const { me } = Route.useRouteContext();
   const [attemptsAtStart] = useState(data.untrusted.attempts.length);
   const capturesFor = (side: Side) =>
@@ -126,65 +193,106 @@ function HandOverForm({ data }: { data: Report }) {
   };
   const proofs = { before: proofOf("before"), after: proofOf("after") };
   const form = useRef<HTMLFormElement>(null);
+  /** Tries without an answer. Each may have arrived, or may still be on its way. */
+  const unanswered = useRef<Try[]>([]);
+  const [checking, setChecking] = useState(false);
+
+  const handOver = async (current: Try) => {
+    if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
+      throw new Error("Add a place to try it, a pull request or a commit.");
+    }
+    for (const side of ["before", "after"] as const) {
+      const { kind, files } = proofs[side];
+      if (kind !== "files") continue;
+      if (files.length === 0) {
+        throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
+      }
+      // Both sides, before anything is sent.
+      // oxlint-disable-next-line no-await-in-loop
+      await checkFiles(files);
+    }
+    // A second try sends what the first one did, also when a new recording arrives.
+    setChanges(proofs);
+    const evidenceOf = async (side: Side): Promise<Evidence> => {
+      const { kind, files, captureId, reason } = proofs[side];
+      if (kind === "none") return { kind, reason };
+      if (kind === "capture") return { kind, capture_id: captureId };
+      return { kind, file_ids: await uploadFiles(reportId, files) };
+    };
+    const before = await evidenceOf("before");
+    const after = await evidenceOf("after");
+    const sent: Handover = {
+      note,
+      ...(testUrl.trim() && { test_url: testUrl.trim() }),
+      ...(pullRequest.trim() && { pull_request_url: pullRequest.trim() }),
+      ...(commit.trim() && { commit: commit.trim().toLowerCase() }),
+      before,
+      after,
+      ...(hasTest && {
+        test: {
+          path: test.path,
+          checks: test.checks,
+          failed_before: Number(test.failed_before),
+          passed_after: Number(test.passed_after),
+        },
+      }),
+    };
+    try {
+      await actOnReport(reportId, { action: "hand_over", handover: sent });
+    } catch (error) {
+      if (gotNoAnswer(error)) unanswered.current.push({ ...current, sent });
+      throw error;
+    }
+  };
+
+  /** Whether the report has what the form says now, another new fix from this person, or neither. */
+  const lookAtReport = async (current: Try) => {
+    // A question that already runs may have read the report before the fix arrived.
+    await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
+    const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
+    // An older fix may be there, but QA has turned it down and this one is asked for.
+    if (now.report.possible_actions.includes("hand_over")) return "nothing";
+    const mine = now.untrusted.attempts.filter(
+      ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
+    );
+    if (mine.length === 0) return "nothing";
+    const sent = unanswered.current.find((one) => isSameForm(one, current))?.sent;
+    return sent && mine.some(({ handover }) => plainHandover(sent) === plainHandover(handover))
+      ? "this"
+      : "other";
+  };
 
   const send = useMutation({
     mutationFn: async () => {
-      if (!testUrl.trim() && !pullRequest.trim() && !commit.trim()) {
-        throw new Error("Add a place to try it, a pull request or a commit.");
-      }
-      for (const side of ["before", "after"] as const) {
-        const { kind, files } = proofs[side];
-        if (kind !== "files") continue;
-        if (files.length === 0) {
-          throw new Error(`${TITLES[side]}: choose a file, or say why there is none.`);
-        }
-        // Both sides, before anything is sent.
-        // oxlint-disable-next-line no-await-in-loop
-        await checkFiles(files);
-      }
-      // A second try sends what the first one did, also when a new recording arrives.
-      setChanges(proofs);
-      const evidenceOf = async (side: Side): Promise<Evidence> => {
-        const { kind, files, captureId, reason } = proofs[side];
-        if (kind === "none") return { kind, reason };
-        if (kind === "capture") return { kind, capture_id: captureId };
-        return { kind, file_ids: await uploadFiles(reportId, files) };
+      const { before, after } = proofs;
+      const current: Try = {
+        text: JSON.stringify([
+          [note, testUrl, pullRequest, commit.toLowerCase()].map((text) => text.trim()),
+          [before, after].map(({ kind, captureId, reason }) => [kind, captureId, reason.trim()]),
+          hasTest && Object.values(test).map((text) => text.trim()),
+        ]),
+        files: [...before.files, ...after.files],
       };
-      const before = await evidenceOf("before");
-      const after = await evidenceOf("after");
-      await actOnReport(reportId, {
-        action: "hand_over",
-        handover: {
-          note,
-          ...(testUrl.trim() && { test_url: testUrl.trim() }),
-          ...(pullRequest.trim() && { pull_request_url: pullRequest.trim() }),
-          ...(commit.trim() && { commit: commit.trim().toLowerCase() }),
-          before,
-          after,
-        },
-      }).catch(async (error: unknown) => {
-        // The answer can get lost after the server took the fix, and a second try is then refused.
-        // One that already runs may have read the report before the fix arrived.
-        await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
-        const now = await client
-          .fetchQuery({ ...reportQuery(reportId), staleTime: 0 })
-          .catch(() => undefined);
-        const latest = now?.untrusted.attempts.at(-1);
-        const isThisOne =
-          now?.report.status === "fix_ready" &&
-          latest !== undefined &&
-          latest.number > attemptsAtStart &&
-          latest.fixer.member === me.person.id &&
-          latest.handover.note === note.trim() &&
-          (latest.handover.commit ?? "") === commit.trim().toLowerCase();
-        if (!isThisOne) throw error;
-      });
+      try {
+        await handOver(current);
+      } catch (error) {
+        // Whatever stopped this try, one before it may have arrived. The server then refuses more.
+        if (unanswered.current.length === 0) throw error;
+        // With a bad connection this takes a while, so the page says what it waits for.
+        setChecking(true);
+        const found = await lookAtReport(current).catch(() => {
+          throw new Unknown("", { cause: error });
+        });
+        if (found === "nothing") throw error;
+        if (found === "other") throw new OtherFixArrived();
+      }
     },
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: ["report", reportId] }),
-        client.invalidateQueries({ queryKey: ["reports", data.report.project_id] }),
-      ]),
+    onSettled: () => {
+      setChecking(false);
+      // Not awaited. With a bad connection, the person would wait even longer for the message.
+      void client.invalidateQueries({ queryKey: ["report", reportId] });
+      void client.invalidateQueries({ queryKey: ["reports", data.report.project_id] });
+    },
     onSuccess: async () => {
       toast.add({ title: doneText.hand_over });
       // The person went somewhere else while the files were on their way.
@@ -281,21 +389,108 @@ function HandOverForm({ data }: { data: Report }) {
         />
       ))}
 
-      {send.isError && (
+      <Card>
+        <CardContent>
+          <FieldSet className="gap-4">
+            <FieldLegend>{confirmText.test}</FieldLegend>
+            <FieldDescription>
+              Optional. Only a test that failed every time without your fix, and passed every time
+              with it. Leave out private data, such as names and email addresses.
+            </FieldDescription>
+            <label className="flex min-h-8 items-center gap-3">
+              <input
+                type="checkbox"
+                className="accent-foreground size-5 shrink-0"
+                checked={hasTest}
+                onChange={(event) => setHasTest(event.target.checked)}
+              />
+              I have a test like that
+            </label>
+            {hasTest && (
+              <>
+                {(["checks", "path"] as const).map((name) => (
+                  <Field key={name}>
+                    <FieldLabel htmlFor={`${id}-${name}`}>{FIELDS[`test.${name}`]}</FieldLabel>
+                    <Input
+                      id={`${id}-${name}`}
+                      className={name === "path" ? "font-mono" : undefined}
+                      placeholder={name === "path" ? "e2e/orders.spec.ts" : undefined}
+                      value={test[name]}
+                      onChange={(event) => setTest({ ...test, [name]: event.target.value })}
+                      pattern=".*\S.*"
+                      title="At least one letter"
+                      maxLength={300}
+                      required
+                    />
+                  </Field>
+                ))}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(["failed_before", "passed_after"] as const).map((name) => (
+                    <Field key={name}>
+                      <FieldLabel htmlFor={`${id}-${name}`}>{FIELDS[`test.${name}`]}</FieldLabel>
+                      <Input
+                        id={`${id}-${name}`}
+                        type="number"
+                        min={MIN_TEST_RUNS}
+                        max={1000}
+                        value={test[name]}
+                        onChange={(event) => setTest({ ...test, [name]: event.target.value })}
+                        required
+                        aria-describedby={`${id}-${name}-help`}
+                      />
+                      <FieldDescription id={`${id}-${name}-help`}>
+                        {name === "failed_before" ? "All of them failed." : "All of them passed."}{" "}
+                        At least {MIN_TEST_RUNS}.
+                      </FieldDescription>
+                    </Field>
+                  ))}
+                </div>
+              </>
+            )}
+          </FieldSet>
+        </CardContent>
+      </Card>
+
+      {send.error instanceof Unknown && (
         <Alert variant="destructive">
-          <AlertTitle>It was not handed over</AlertTitle>
+          <AlertTitle>We don't know if your fix arrived</AlertTitle>
           <AlertDescription>
-            <p>{send.error.message}</p>
-            {send.error instanceof ApiError &&
-              send.error.fields.map(({ path, message }) => (
-                <p key={path}>
-                  {fieldName(path)}
-                  {message}
-                </p>
-              ))}
+            {send.error.cause instanceof Error && !gotNoAnswer(send.error.cause) && (
+              <Reason error={send.error.cause} />
+            )}
+            <p>
+              The connection got lost before the server answered. Try again when it is back. If your
+              fix did arrive, it is not handed over twice.
+            </p>
           </AlertDescription>
         </Alert>
       )}
+      {send.error instanceof OtherFixArrived && (
+        <Alert>
+          <AlertTitle>A fix from you had already arrived</AlertTitle>
+          <AlertDescription>
+            <p>
+              It is not the same as what this form says now, and this form was not handed over.{" "}
+              <Link to="/reports/$reportId" params={{ reportId }} className="underline">
+                See what arrived
+              </Link>
+            </p>
+          </AlertDescription>
+        </Alert>
+      )}
+      {send.error && !(send.error instanceof Unknown || send.error instanceof OtherFixArrived) && (
+        <Alert variant="destructive">
+          <AlertTitle>
+            {gotNoAnswer(send.error) ? "It has not arrived so far" : "It was not handed over"}
+          </AlertTitle>
+          <AlertDescription>
+            <Reason error={send.error} />
+          </AlertDescription>
+        </Alert>
+      )}
+      <output className="block empty:sr-only">
+        {checking && "The connection got lost. Checking whether your fix arrived…"}
+      </output>
       <Button type="submit" size="lg" disabled={send.isPending} focusableWhenDisabled>
         {send.isPending ? "Sending…" : actionText.hand_over}
       </Button>

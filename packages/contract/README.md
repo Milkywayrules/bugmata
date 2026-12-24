@@ -9,6 +9,7 @@ The one definition of what the extension, API, web app and CLI say to each other
 | `@usetarsee/contract/routes` | The route definitions behind `openapi.json` | API only |
 | `@usetarsee/contract/samples` | A small invented capture | tests, Storybook |
 | `@usetarsee/contract/text` | Text cleaning alone, without Zod | CLI |
+| `@usetarsee/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
 
 ## Two formats
 
@@ -42,6 +43,8 @@ No token can take a QA action. Two things keep an open report from being accepte
 A verdict names the attempt that QA looked at, and is refused when a newer one exists.
 
 Each handover carries evidence from before and after the fix: a capture from our extension, attached images or video, or a reason why there is neither.
+
+A handover can also name a [reproduction test](../../docs/decisions/2026-12-24-reproduction-tests.md), but only one that failed in every run without the fix and passed in every run with it, at least three times each. The fixer says so. We never run it.
 
 ## Sign in through the browser
 

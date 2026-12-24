@@ -76,6 +76,9 @@ export const confirmText = {
   before: "Before the fix",
   after: "After the fix",
   filesOnly: "Files from the fixer. We have not checked or cleaned them.",
+  test: "A test for this bug",
+  testNotChecked:
+    "The fixer ran this test, and we did not. It can also be about another bug, so compare it with your report.",
   noEvidence: "No recording. The fixer says why:",
   stillBrokenNote: "What did you see?",
   cannotCheckNote: "Why can't you check it?",

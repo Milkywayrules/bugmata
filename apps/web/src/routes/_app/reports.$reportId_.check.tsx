@@ -225,7 +225,7 @@ const Side = ({ title, children }: { title: string; children: ReactNode }) => (
 
 /** What the fixer says about their work. The links come from them, so each shows where it leads. */
 function Handover({ attempt, nameOf }: { attempt: Attempt; nameOf: NameOf }) {
-  const { note, commit, pull_request_url, test_url } = attempt.handover;
+  const { note, commit, pull_request_url, test_url, test } = attempt.handover;
   const facts: [string, ReactNode][] = [
     [`${nameOf(attempt.fixer.member, true)} wrote`, note],
     ["Try it here", test_url && <OutsideLink url={test_url} />],
@@ -242,6 +242,18 @@ function Handover({ attempt, nameOf }: { attempt: Attempt; nameOf: NameOf }) {
               <dd className="wrap-anywhere">{value}</dd>
             </div>
           ),
+      )}
+      {test && (
+        <div className="min-w-0 space-y-1 sm:col-span-2">
+          <dt className="font-bold">{confirmText.test}</dt>
+          <dd className="wrap-anywhere">“{test.checks}”</dd>
+          <dd>
+            It failed {test.failed_before} of {test.failed_before} times before the fix and passed{" "}
+            {test.passed_after} of {test.passed_after} times after it.
+          </dd>
+          <dd className="font-mono text-sm wrap-anywhere">{test.path}</dd>
+          <dd className="text-muted-foreground text-sm">{confirmText.testNotChecked}</dd>
+        </div>
       )}
     </dl>
   );

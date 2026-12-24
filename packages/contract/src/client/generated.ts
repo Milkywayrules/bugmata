@@ -158,7 +158,13 @@ export interface Member {
      * @maxLength 64
      */
   id: string;
+  /** Chosen by this person, so it proves nothing */
   name: string;
+  /**
+     * The address they sign in with. Only owners and admins get it, and others get null
+     * @nullable
+     */
+  email: string | null;
   role: WorkspaceRole;
   /** May confirm or reject a fix */
   is_qa: boolean;
@@ -1084,6 +1090,34 @@ export type Evidence = {
   reason: string;
 };
 
+/**
+ * A test that failed in every run without the fix and passed in every run with it. The fixer says so, and we did not run it. A test with another result does not belong here
+ */
+export interface ReproductionTest {
+  /**
+     * Where the test is in the project
+     * @maxLength 300
+     */
+  path: string;
+  /**
+     * One line for QA on what the test does and looks at
+     * @maxLength 300
+     */
+  checks: string;
+  /**
+     * How often it ran without the fix. It failed every time
+     * @minimum 3
+     * @maximum 1000
+     */
+  failed_before: number;
+  /**
+     * How often it ran with the fix. It passed every time
+     * @minimum 3
+     * @maximum 1000
+     */
+  passed_after: number;
+}
+
 export interface Handover {
   /** @pattern ^[0-9a-f]{7,64}$ */
   commit?: string;
@@ -1101,6 +1135,7 @@ export interface Handover {
   note: string;
   before: Evidence;
   after: Evidence;
+  test?: ReproductionTest;
 }
 
 export type VerdictResult = typeof VerdictResult[keyof typeof VerdictResult];

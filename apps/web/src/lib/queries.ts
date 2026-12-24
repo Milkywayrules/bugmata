@@ -163,13 +163,25 @@ async function allOf<T>(load: (cursor: string | undefined) => Promise<Part<T>>):
   return entries;
 }
 
+const allSteps = (captureId: string, signal: AbortSignal) =>
+  allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal }));
+
+/** Every step alone, so that a problem with the requests or messages does not matter. */
+export const stepsQuery = (captureId: string) =>
+  queryOptions({
+    queryKey: ["steps", captureId],
+    queryFn: ({ signal }) => allSteps(captureId, signal),
+    // A capture never changes.
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+
 /** Every step, request and message. A report holds only the first ones of each. */
 export const entriesQuery = (captureId: string) =>
   queryOptions({
     queryKey: ["entries", captureId],
     queryFn: async ({ signal }) => {
       const [steps, network, logs] = await Promise.all([
-        allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal })),
+        allSteps(captureId, signal),
         allOf((cursor) => listNetwork(captureId, { cursor, limit: 100 }, { signal })),
         allOf((cursor) => listLogs(captureId, { cursor, limit: 100 }, { signal })),
       ]);

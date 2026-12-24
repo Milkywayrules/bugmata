@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 import {
@@ -10,6 +10,7 @@ import {
   newReport,
   signIn,
   projectOf,
+  test,
 } from "./person.ts";
 
 test("a new person signs in, sees an empty project and signs out", async ({ page }) => {

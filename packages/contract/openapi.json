@@ -304,7 +304,15 @@
             "description": "Id of a person in the workspace"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Chosen by this person, so it proves nothing"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address they sign in with. Only owners and admins get it, and others get null"
           },
           "role": {
             "$ref": "#/components/schemas/WorkspaceRole"
@@ -317,6 +325,7 @@
         "required": [
           "id",
           "name",
+          "email",
           "role",
           "is_qa"
         ]
@@ -2067,6 +2076,9 @@
           },
           "after": {
             "$ref": "#/components/schemas/Evidence"
+          },
+          "test": {
+            "$ref": "#/components/schemas/ReproductionTest"
           }
         },
         "required": [
@@ -2141,6 +2153,40 @@
           }
         ],
         "description": "A capture from our extension, attached images or video, or the reason why there is neither"
+      },
+      "ReproductionTest": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Where the test is in the project"
+          },
+          "checks": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "One line for QA on what the test does and looks at"
+          },
+          "failed_before": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 1000,
+            "description": "How often it ran without the fix. It failed every time"
+          },
+          "passed_after": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 1000,
+            "description": "How often it ran with the fix. It passed every time"
+          }
+        },
+        "required": [
+          "path",
+          "checks",
+          "failed_before",
+          "passed_after"
+        ],
+        "description": "A test that failed in every run without the fix and passed in every run with it. The fixer says so, and we did not run it. A test with another result does not belong here"
       },
       "Verdict": {
         "type": "object",
