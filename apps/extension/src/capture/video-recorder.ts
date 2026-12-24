@@ -241,14 +241,16 @@ export function recordVideo(
   async function comeBack(): Promise<void> {
     const mine = ++returning;
     isReturning = true;
-    if (await isThere()) {
+    // Both looks count, because the wait for the page is between them.
+    let there = await isThere();
+    if (there) {
       await browser.scripting
         .executeScript({ target: { tabId }, injectImmediately: true, func: untilPainted })
         // An error page of the browser takes no scripts.
         .catch(() => timer.wait(1000));
       await timer.wait(PIECE_MS);
+      there = await isThere();
     }
-    const there = await isThere();
     // Something newer is on its way when the numbers differ.
     if (mine !== returning) return;
     isReturning = false;
