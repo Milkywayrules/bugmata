@@ -25,6 +25,7 @@ What this repository does hold are the parts that a plugin cannot provide: the a
 | Skill | Use it for |
 | --- | --- |
 | [usetarsee-align](../.claude/skills/usetarsee-align/SKILL.md) | Bringing everything in line after a change. The owner writes one line, such as "align: we keep reports for 90 days" |
+| [usetarsee-test-content](../.claude/skills/usetarsee-test-content/SKILL.md) | Trying two or three versions of a post, video or text, and reading the result honestly |
 | [usetarsee-write-like-a-human](../.claude/skills/usetarsee-write-like-a-human/SKILL.md) | Every text that people read, in English and Indonesian |
 
 ## Writing our own
