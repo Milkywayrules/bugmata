@@ -609,6 +609,66 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
   ]);
 });
 
+const many = (count: number, make: (at: number) => string) =>
+  Array.from({ length: count }, (_, at) => make(at + 1)).join("");
+
+test("hides what someone picked in a calendar, and nothing in a list", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  // Each has what to click, and the step that it makes.
+  const places: [html: string, click: string, step: string][] = [
+    [
+      many(12, (at) => `<a href="#"><b>Film ${at}</b> <i>${1980 + at}</i></a>`),
+      "a",
+      "click Film 1 1981",
+    ],
+    [
+      `<table>${many(12, (at) => `<tr><td>Car ${at}</td><td>${1980 + at}</td></tr>`)}</table>`,
+      "td",
+      "click Car 1",
+    ],
+    [many(40, (at) => `<button type="button">${at}</button>`), "button", "click 1"],
+    [`<div><div role="slider" tabindex="0" aria-label="Pain"></div>Bar</div>`, "div", "click Bar"],
+    // September has weeks with numbers above 31.
+    [
+      `<table>${many(5, (week) => `<tr><td>${35 + week}</td>${many(7, (day) => (week * 7 + day - 7 > 30 ? "" : `<td>${week * 7 + day - 7}</td>`))}</tr>`)}</table>`,
+      "td:nth-child(3)",
+      "select",
+    ],
+    [many(31, (at) => `<span><b>${at}</b> <i>${100 + at}</i></span> `), "i", "select"],
+    [many(12, (at) => `<button type="button">${2020 + at}</button>`), "button", "select"],
+  ];
+  await shop.evaluate(
+    (all) => {
+      document.body.innerHTML = all
+        .map((html, at) => `<div id="place${at}">${html}</div>`)
+        .join("");
+    },
+    places.map(([html]) => html),
+  );
+  await record(shop);
+  for (const [at, [, click]] of places.entries()) {
+    await shop.locator(`#place${at} ${click}`).first().click();
+  }
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  const made = steps.filter(({ action }) => action !== "navigate");
+  expect(made.map(({ action, name }) => [action, name].filter(Boolean).join(" "))).toEqual(
+    places.map(([, , step]) => step),
+  );
+  expect(made.map(({ at }) => at !== undefined)).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+    false,
+  ]);
+});
+
 test("stops even when the last screenshot cannot be saved", async ({ context, shop }) => {
   await record(shop);
   await shop.getByLabel("I agree").check();

@@ -3,10 +3,18 @@
  * has days, a year has months, and a decade has years. A picked cell is a choice.
  */
 
-const words = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
+/** Arabic, Hindi and others have digits of their own, always ten in a row. */
+const plainDigits = (text: string) =>
+  text.replace(/(?![0-9])\p{Nd}/gu, (digit) => {
+    let value = 0;
+    while (value < 9 && /\p{Nd}/u.test(String.fromCodePoint(digit.codePointAt(0)! - value - 1)))
+      value += 1;
+    return String(value);
+  });
+const plainText = (text: string) => plainDigits(text).replace(/\s+/g, " ").trim();
 /** Without the text of the elements inside it. */
 const ownText = (element: Element) =>
-  words(
+  plainText(
     [...element.childNodes]
       .filter((node) => node.nodeType === Node.TEXT_NODE)
       .map((node) => node.nodeValue)
@@ -73,6 +81,12 @@ function names(): Names {
       String.raw`(?<![\d.])\d{4}([./-])\d{1,2}\2\d{1,2}(?![\d.])`,
       String.raw`\d{4} ?[年년] ?\d{1,2} ?[月월](?: ?\d{1,2} ?[日일])?`,
       String.raw`(?<![\d:])\d{1,2}:\d{2}(?::\d{2})?(?: ?[ap]\.?m\b\.?)?(?![\d:])`,
+      String.raw`(?<![\d:.])\d{1,2} ?[ap]\.?m\b\.?`,
+      // The year is often left out, or short.
+      String.raw`(?<!\p{L})${day}(?:${month})\.? \d{1,2}(?:st|nd|rd|th)?(?!\p{L}|\d)`,
+      String.raw`(?<!\p{L}|\d)${day}\d{1,2}(?:st|nd|rd|th|\.|º)? (?:de |of )?(?:${month})(?!\p{L})\.?`,
+      String.raw`(?<![\d./])\d{1,2}/(?:\d{1,2}/)?(?:\d{2}|\d{4})(?![\d./])`,
+      String.raw`(?<![\d.])\d{4}\. ?\d{1,2}\. ?\d{1,2}\.?(?!\d)`,
     ].join("|"),
     "giu",
   );
@@ -81,7 +95,7 @@ function names(): Names {
   return result;
 }
 
-/** A time, a whole date, or a month with its year. The button of a date field often repeats what was picked. */
+/** Dates and times. The button of a date field often repeats what was picked. */
 export function hideDates(text: string, mask: string): { text: string; count: number } {
   let count = 0;
   const hidden = text.replace(names().date, () => {
@@ -110,16 +124,40 @@ const SKIP = "option,select,input,textarea,[contenteditable]";
 const signature = (element: Element) => `${element.tagName} ${element.parentElement?.tagName}`;
 
 /** The one element in here whose own text is a day, a month or a year. */
-function partOf(cell: Element): { part: Element; kind: Kind } | undefined {
+function partOf(cell: Element): { part: Element; kind: Kind; more: boolean } | undefined {
+  // A row about one day or one year is not a cell.
+  if (cell.matches("tr,[role=row]")) return undefined;
   const inside = cell.getElementsByTagName("*");
   if (inside.length > MOST_IN_A_CELL) return undefined;
   const parts = [cell, ...inside].filter((each) => !each.matches(SKIP));
   for (const kind of KINDS) {
     const found = parts.filter((each) => kind.is(ownText(each)));
-    if (found.length > 0 && new Set(found.map(ownText)).size === 1)
-      return { part: found[0]!, kind };
+    if (found.length === 0 || new Set(found.map(ownText)).size > 1) continue;
+    const others = parts.filter((each) => !found.includes(each)).map(ownText);
+    const rest = hideDates(others.join(" "), "").text;
+    return { part: found[0]!, kind, more: /\p{L}{2}/u.test(rest) };
   }
   return undefined;
+}
+
+/** Page numbers and seats go on after 31. The numbers of the weeks also can, but not one after the other. */
+function goesOn(texts: string[]): boolean {
+  const numbers = texts.filter((text) => /^\d{1,3}$/.test(text)).map(Number);
+  return numbers.some(
+    (number, at) =>
+      number === 31 && numbers[at + 1] === 32 && [33, undefined].includes(numbers[at + 2]),
+  );
+}
+
+/** Whether the elements around it name a month, as those around the days of a calendar do. */
+function isDated(grid: Element): boolean {
+  let around: Element | null = grid;
+  for (let up = 0; around instanceof HTMLElement && around !== document.body && up < 3; up++) {
+    if (around.textContent.length < 20_000 && hideDates(around.innerText, "").count > 0)
+      return true;
+    around = around.parentElement;
+  }
+  return false;
 }
 
 /** The smallest element around this that holds enough cells of the same make. */
@@ -129,10 +167,13 @@ function gridAround(part: Element, kind: Kind): Element | undefined {
     const inside = each.getElementsByTagName(part.tagName);
     if (inside.length > MOST_ELEMENTS) return undefined;
     if (inside.length < kind.least) continue;
-    const texts = [...inside].filter((one) => signature(one) === make).map(ownText);
-    if (new Set(texts.filter(kind.is)).size < kind.least) continue;
-    // Page numbers and seats go on after 31.
-    return texts.some((text) => /^\d{1,3}$/.test(text) && !kind.is(text)) ? undefined : each;
+    const alike = [...inside].filter((one) => signature(one) === make);
+    const cells = alike.filter((one) => kind.is(ownText(one)));
+    if (new Set(cells.map(ownText)).size < kind.least) continue;
+    // A column of a table, with one in each row.
+    const rows = cells.map((one) => one.closest("tr,[role=row]"));
+    if (rows[0] && new Set(rows).size === cells.length) return undefined;
+    return goesOn(alike.map(ownText)) ? undefined : each;
   }
   return undefined;
 }
@@ -144,7 +185,8 @@ export function calendarOf(used: Element, isControl: boolean): Element | undefin
   for (let up = 0; cell && up < 4; up++) {
     const found = partOf(cell);
     const grid = found && gridAround(found.part, found.kind);
-    if (grid) return grid;
+    // Films with their year and songs with their number are lists. A day can have a note.
+    if (grid && (!found.more || (found.kind === KINDS[0] && isDated(grid)))) return grid;
     if (isControl) return undefined;
     cell = cell.parentElement;
   }
@@ -154,6 +196,8 @@ export function calendarOf(used: Element, isControl: boolean): Element | undefin
 /** A calendar that has the keyboard itself, with no cell that has it. */
 export function isCalendar(element: Element): boolean {
   if (element === document.body || element.matches(SKIP)) return false;
+  // A form with a calendar in it is more than a calendar.
+  if (element.querySelector(SKIP)) return false;
   const inside = element.getElementsByTagName("*");
   if (inside.length < 28 || inside.length > MOST_ELEMENTS) return false;
   const first = [...inside].find((each) => !each.matches(SKIP) && KINDS[0]!.is(ownText(each)));

@@ -81,7 +81,9 @@ export function isSecretField(element: Element): boolean {
     /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
       element.getAttribute("autocomplete") ?? "",
     ) ||
-    [element.name, element.id].some((name) => isSecretName(name, element.type))
+    [element.name, element.id, element.ariaLabel ?? ""].some((name) =>
+      isSecretName(name, element.type),
+    )
   );
 }
 
@@ -115,6 +117,22 @@ export function isSecretName(name: string, type = "text"): boolean {
 const CHOICES =
   "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
+
+/**
+ * Whether the place of the mouse says what someone chose. Many sliders and clocks are a
+ * plain bar or face, and the element with the role is beside or inside it.
+ */
+export function placeTells(element: Element): boolean {
+  // On a drawing, the place is all that a report can say.
+  if (element instanceof HTMLCanvasElement) return false;
+  let around: Element | null = element;
+  for (let up = 0; around && up < (isUsable(element) ? 1 : 4); up++) {
+    if (around.matches(PLACES) || around.querySelector(PLACES)) return true;
+    around = around.parentElement;
+  }
+  return false;
+}
+const PLACES = "input[type=range],[role=slider],[role=listbox]";
 
 /** The dropdown that an option of the page's own making belongs to. */
 export function dropdownOf(option: Element): Element {

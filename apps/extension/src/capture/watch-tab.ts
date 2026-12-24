@@ -15,6 +15,7 @@ import {
   isEditable,
   isSecretField,
   isUsable,
+  placeTells,
   rememberPasswords,
   usedElement,
 } from "./element.ts";
@@ -37,6 +38,11 @@ const place = (event: MouseEvent): [number, number] => [
   Math.round(event.clientX),
   Math.round(event.clientY),
 ];
+/** A label passes a click on to its field, and the place stays that of the label. */
+function isInside(element: Element, { clientX, clientY }: MouseEvent): boolean {
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+}
 const fieldValue = (element: Element) =>
   element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
     ? element.value
@@ -209,8 +215,10 @@ export function watchTab(onEnd: () => void): void {
     step(element, {
       action: "click",
       t_ms: Date.now(),
-      ...(!element.matches("input[type=range],[role=slider]") &&
-        (event.clientX || event.clientY) && { at: place(event) }),
+      // A press of Enter also makes a click, at no place.
+      ...((event.clientX || event.clientY) &&
+        !placeTells(element) &&
+        isInside(element, event) && { at: place(event) }),
     });
   }
 
@@ -379,20 +387,16 @@ export function watchTab(onEnd: () => void): void {
       const selection = String(getSelection());
       if (selection && selection !== from.selection) return;
       // The hand slipped a little on a button, which is still a click.
-      const box = from.element.getBoundingClientRect();
-      const inside =
-        event.clientX >= box.left &&
-        event.clientX <= box.right &&
-        event.clientY >= box.top &&
-        event.clientY <= box.bottom;
-      if (inside && isUsable(from.element)) return;
+      if (isUsable(from.element) && isInside(from.element, event)) return;
     }
     dragEnd = event.timeStamp;
     step(from.element, {
       action: "drag",
       t_ms: from.time,
       until_ms: Date.now(),
-      ...(!hidesChoice(from.element) && !calendarAt(from.element) && { at: from.at }),
+      ...(!hidesChoice(from.element) &&
+        !placeTells(from.element) &&
+        !calendarAt(from.element) && { at: from.at }),
     });
   }
 
