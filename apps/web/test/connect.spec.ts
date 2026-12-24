@@ -166,6 +166,8 @@ test("a person with several projects picks one, and can change the account", asy
   await allow(page).click();
   expect((await sent).postDataJSON()).toMatchObject({ project_id: second.id });
   await expect.poll(() => program.answers.length).toBe(1);
+  // The program has its answer before the browser has opened the program's page.
+  await expect(page.getByText("You can close this tab.")).toBeVisible();
 
   await page.goto(program.path);
   await page.getByRole("button", { name: "Use another account" }).click();
