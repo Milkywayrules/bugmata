@@ -89,11 +89,11 @@ flowchart LR
 
 ### Growing in stages
 
-One writer first, more when the boundaries between surfaces are real.
+One writer first, more when the boundaries between surfaces are real. We are in stage 2.
 
 | Stage | Writing at the same time | Moves on when |
 | --- | --- | --- |
-| 0. Now | Research, design and content only | The owner approves the proposals |
+| 0. Research | Research, design and content only | The owner approves the proposals |
 | 1. Foundation | One builder: repository layout, report format, API contract | The contract is merged and has tests |
 | 2. First release | Three builders, one per surface, with Studio and Guard beside them | The owner's QA team uses it |
 | 3. After | As many as review and testing keep up with | |
@@ -174,6 +174,8 @@ The three lanes run all the time, side by side. Nothing waits for a phase to end
 | Decisions waiting for the owner | 3. Others are decided or parked | Protects the owner's time |
 
 Nothing on the platform enforces these limits. The captain follows them.
+
+A change is not finished while another place still says the old thing. Whoever changes a rule, number, name or process runs the `usetarsee-align` skill in the same pull request, before the review. A helper only reports what it finds, and the lead edits. It walks a fixed map of docs, skills, roles, code, GitHub and the console, and the pull request lists a verdict for each area. `scripts/check.sh` fails when a new folder is missing from the map.
 
 An **outcome** is a GitHub milestone, such as "QA can capture and share a bug". A **task** is an issue that fits one pull request. A **spec** is written only when the work is risky, changes a contract, or needs more than about three tasks, and it fits on one page.
 
@@ -274,7 +276,7 @@ A review is one fresh pair of eyes, not proof. In the study we rely on, one pass
 
 An edit after the last review round, even one sentence, is read by a reviewer before the merge. Only that edit is read.
 
-All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. CI is the only real gate, once the protection in section 8 is on. A pull request can still change the checks themselves, so changes to `scripts/` and `.github/` count as risky.
+All threads use the same GitHub account, so a "reviewed" mark is a record that a review happened. It cannot prove who did it. CI is the only real gate. A pull request can still change the checks themselves, so changes to `scripts/` and `.github/` count as risky.
 
 ### Release
 

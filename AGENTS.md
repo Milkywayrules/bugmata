@@ -50,6 +50,7 @@ One TypeScript monorepo on Bun. Each folder has a README, so read it before you 
 | `apps/api` | API, worker and database | AGPL-3.0 |
 | `apps/web` | Web app | AGPL-3.0 |
 | `apps/extension` | Browser extension for Chrome and Firefox | AGPL-3.0 |
+| `apps/practice` | A shop with known bugs, for tests | AGPL-3.0 |
 | `deploy` | Images, a staging setup for tests, and the hosting guide | AGPL-3.0 |
 
 Code under Apache-2.0 must not import code under AGPL-3.0. A check enforces it.
@@ -64,6 +65,8 @@ Code under Apache-2.0 must not import code under AGPL-3.0. A check enforces it.
 The last three need Docker, for the database and storage. In a cloud session, start it with `dockerd` if `docker info` fails.
 
 ## Finishing work
+
+When you change a rule, number, name or process, other places still say the old thing. Run the `usetarsee-align` skill in the same pull request, before the review. The owner can also start it with one line, such as "align: we keep reports for 90 days".
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and pull requests. Run `bash scripts/check.sh` before you push; CI runs it too. For code, also run `scripts/check-code.sh`.
 
