@@ -157,6 +157,6 @@ These points hold for both rounds, unless they name one:
 1. Keep reproduction tests as the core of release 1, as the decision says. The real extension passes the rule.
 2. Do not say that recordings beat a good bug report. Say that QA gets a report an AI can work from by typing one line.
 3. Show the wrong-bug risk in the product: a test counts only after it fails before the fix and passes after it, and the confirm screen puts it beside the original capture so that QA can see whether it is the same bug.
-4. Leave page text out of the capture. The gaps in typing and keys that we found [are fixed](#the-gaps-after-the-fix).
+4. Leave page text out of the capture. The gaps in typing and keys that we found [are fixed](#the-gaps-after-the-fix), except that selecting all still leaves no step.
 5. Run tests one at a time, or allow a repeat, before calling one flaky. In round 1, one of the 48 tests graded in parallel failed there and then passed all 20 runs alone.
 6. Repeat with 10 to 20 bugs from a private app, with reports written by real testers. That would answer the two largest open points above.
