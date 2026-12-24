@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
-import { clientOf, expectAccessible, signIn } from "./person.ts";
+import { clientOf, expectAccessible, signIn, test } from "./person.ts";
 
 const random = () => randomBytes(32).toString("base64url");
 

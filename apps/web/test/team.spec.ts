@@ -1,6 +1,6 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
-import { clientOf, expectAccessible, signIn } from "./person.ts";
+import { clientOf, expectAccessible, signIn, test } from "./person.ts";
 
 const newEmail = () => `${crypto.randomUUID()}@example.test`;
 
