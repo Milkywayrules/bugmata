@@ -405,7 +405,7 @@ export type CaptureSchema = typeof CaptureSchema[keyof typeof CaptureSchema];
 
 
 export const CaptureSchema = {
-  usetarseecapturev1: 'usetarsee.capture.v1',
+  bugmatacapturev1: 'bugmata.capture.v1',
 } as const;
 
 /**
@@ -819,7 +819,7 @@ export type ReportSchema = typeof ReportSchema[keyof typeof ReportSchema];
 
 
 export const ReportSchema = {
-  usetarseereportv1: 'usetarsee.report.v1',
+  bugmatareportv1: 'bugmata.report.v1',
 } as const;
 
 /**

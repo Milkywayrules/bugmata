@@ -12,7 +12,7 @@ const failed = network.filter((request) => request.status >= 400).length;
  * the database, so the buttons on it must not call the API.
  */
 export const sampleReport: Report = {
-  schema: "usetarsee.report.v1",
+  schema: "bugmata.report.v1",
   trust_notice: "This is a sample. The shop, the people and the bug are invented.",
   report: {
     id: "sample",

@@ -140,7 +140,7 @@ describe("tokens", () => {
     const expired = await server.tokenFor(ana.client, ana.project.id, ["reports:read"]);
     await server.asOwner("update access_tokens set expires_at = now() - interval '1 second'");
     expect((await failureOf(api.getMe({ client: expired }))).code).toBe("not_signed_in");
-    const invented = { ...expired, token: `ust_${"a".repeat(43)}` };
+    const invented = { ...expired, token: `bgm_${"a".repeat(43)}` };
     expect((await failureOf(api.getMe({ client: invented }))).code).toBe("not_signed_in");
   });
 

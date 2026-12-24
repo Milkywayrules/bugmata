@@ -5,7 +5,7 @@ import type { Auth } from "./auth.ts";
 import { asPerson, type Database, type Transaction } from "./db/client.ts";
 import { Failure } from "./failure.ts";
 
-const TOKEN_PREFIX = "ust_";
+const TOKEN_PREFIX = "bgm_";
 
 export const newSecret = () =>
   TOKEN_PREFIX + Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
@@ -30,7 +30,7 @@ export const identify = (db: Database, auth: Auth, publicUrl: string) =>
     const find = async (): Promise<Actor | undefined> => {
       const header = c.req.header("authorization");
       if (header !== undefined) {
-        const secret = /^Bearer (ust_[\w-]{43})$/.exec(header)?.[1];
+        const secret = /^Bearer (bgm_[\w-]{43})$/.exec(header)?.[1];
         if (!secret) return undefined;
         const { rows } = await db.execute<{
           id: string;

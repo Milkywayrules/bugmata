@@ -771,7 +771,7 @@
           "schema": {
             "type": "string",
             "enum": [
-              "usetarsee.capture.v1"
+              "bugmata.capture.v1"
             ]
           },
           "kind": {
@@ -1391,7 +1391,7 @@
           "schema": {
             "type": "string",
             "enum": [
-              "usetarsee.report.v1"
+              "bugmata.report.v1"
             ]
           },
           "trust_notice": {

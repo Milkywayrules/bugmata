@@ -24,7 +24,7 @@ if (unknown.length > 0) {
 const ready = (Object.keys(parts) as Part[]).filter((name) => existsSync(parts[name].cwd));
 const chosen = asked.length > 0 ? (asked as Part[]) : ready;
 
-const env = { ...process.env, ...devEnv("usetarsee", folder(".dev/mail")) };
+const env = { ...process.env, ...devEnv("bugmata", folder(".dev/mail")) };
 startServices();
 const migration = Bun.spawnSync(["bun", "src/db/migrate.ts"], {
   cwd: parts.api.cwd,

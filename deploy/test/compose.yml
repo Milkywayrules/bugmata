@@ -32,7 +32,7 @@ services:
     image: bugmata-api:test
     environment:
       <<: *env
-      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
+      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
       AUTH_SECRET: only-for-this-test-only-for-this-test
       MAIL_FROM: bugmata <hello@staging.test>
       SMTP_URL: smtps://mail.staging.test:1025
@@ -44,17 +44,17 @@ services:
     image: bugmata-worker:test
     environment: &worker
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
-      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
-      DATABASE_WORKER_URL: postgres://usetarsee_worker:worker@postgres:5432/usetarsee
-      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
+      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
+      DATABASE_WORKER_URL: postgres://bugmata_worker:worker@postgres:5432/bugmata
+      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
 
   ops:
     <<: *ours
     image: bugmata-ops:test
     environment:
       <<: *env
-      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
       BACKUP_KEY: ${BACKUP_KEY}
       BACKUP_S3_ENDPOINT: https://files.staging.test
       BACKUP_S3_BUCKET: backups
@@ -86,11 +86,11 @@ services:
     volumes: ["${CERTS}:/certs:ro", "./check.ts:/app/apps/api/check/check.ts:ro"]
     environment:
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
 
   postgres:
     image: postgres:18-alpine
-    environment: { POSTGRES_PASSWORD: owner, POSTGRES_DB: usetarsee }
+    environment: { POSTGRES_PASSWORD: owner, POSTGRES_DB: bugmata }
     tmpfs: ["/var/lib/postgresql"]
 
   proxy:

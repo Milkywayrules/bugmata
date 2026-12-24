@@ -13,18 +13,17 @@ The name is **bugmata**: one word, always in lowercase, also at the start of a s
 
 On 24 December 2026 the owner found no conflict in the Indonesian register and in WIPO's Global Brand Database, and the US register had no exact match. This is not legal advice.
 
-## What still has the old name
+## What changes
 
-These names are part of a running setup or of stored data. They change together in one planned step, on an empty database, before anything goes to production:
+Everything, at once: the interface, package names, the command, database roles, the ids of the capture and report formats, the prefix of project tokens (now `bgm_`), the development id of the extension in Firefox, the image names and the GitHub repository. The merged migrations were edited in place, which is safe this one time because nothing is deployed and there is no data to keep. The id of the extension in Chrome comes from a key and stays the same.
 
-- the database roles, the default database name, the storage bucket for development, and the migrations that name the roles
-- the ids of the capture and report formats, and the `ust_` prefix of project tokens
-- the development id of the extension in Firefox
-- the GitHub repository and the addresses of the images
+A development setup starts again with an empty database, storage and sign-in. Nothing was moved from the old names. Whoever ran a development build should remove the old extension.
 
 Older decisions, lessons and dated research keep the old name, because they describe the past.
 
 ## What we rejected
+
+The owner had [passed over Bugmata](2026-12-23-name-usetarsee.md#what-we-rejected) the first time, before the registers were searched.
 
 - **Keeping usetarsee:** the risk would grow with every post and every customer.
 - **Tangkasi, Jejakbug, Reprowl and Reprosee:** the owner did not like them.

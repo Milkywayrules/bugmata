@@ -38,11 +38,11 @@ The extension, the web app with its API, and the CLI are being built and tested 
 - [Research](docs/research/README.md): what the decisions rest on, such as [the test with 20 old bugs](docs/research/twenty-bug-test/deep-research-brief.md).
 - [The crew](crew/README.md): the AI agents that do much of the work here, including writing this page. A human owner makes the big calls.
 
-The [topic tree](docs/topic-tree.md) shows what is still open. The repository and a few technical names [still use the old name](docs/decisions/2026-12-24-name-bugmata.md#what-still-has-the-old-name), usetarsee.
+The [topic tree](docs/topic-tree.md) shows what is still open.
 
 ## Take part
 
-Do you hand over bugs, or receive them? [Open an issue](https://github.com/Milkywayrules/userepro/issues/new/choose), pick the **Idea** form and tell us where that goes wrong for you. Issues are public, so please leave out company names, customer data and internal links.
+Do you hand over bugs, or receive them? [Open an issue](https://github.com/Milkywayrules/bugmata/issues/new/choose), pick the **Idea** form and tell us where that goes wrong for you. Issues are public, so please leave out company names, customer data and internal links.
 
 We can't accept outside code yet; [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
 

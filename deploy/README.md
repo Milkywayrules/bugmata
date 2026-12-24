@@ -61,9 +61,9 @@ Staging and production each get their own domain, database, buckets, keys and se
 | `S3_REGION` | | ✓ | ✓ | | Only if the storage needs one |
 | `PUBLIC_URL` | | ✓ | | ✓ | `https://<domain>` |
 | `HEARTBEAT_URL` | | ✓ | ✓ | ✓ | `https://hc-ping.com/<ping key>` |
-| `DATABASE_URL` | | ✓ | ✓ | | `postgres://usetarsee_app:<password 1>@<host>:5432/<database>` |
-| `DATABASE_WORKER_URL` | | | ✓ | | The same with `usetarsee_worker:<password 2>` |
-| `DATABASE_BACKUP_URL` | | | ✓ | ✓ | The same with `usetarsee_backup:<password 3>` |
+| `DATABASE_URL` | | ✓ | ✓ | | `postgres://bugmata_app:<password 1>@<host>:5432/<database>` |
+| `DATABASE_WORKER_URL` | | | ✓ | | The same with `bugmata_worker:<password 2>` |
+| `DATABASE_BACKUP_URL` | | | ✓ | ✓ | The same with `bugmata_backup:<password 3>` |
 | `DATABASE_ADMIN_URL` | | | ✓ | | The address that Coolify shows for the database |
 | `AUTH_SECRET` | | ✓ | | | 32 random characters or more |
 | `SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `bugmata <hello@<domain>>` |

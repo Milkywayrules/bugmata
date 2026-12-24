@@ -3,7 +3,7 @@ import type { S3File } from "bun";
 import { inTempFolder } from "./backup.ts";
 import { type Counts, countRows, runTool, withClient } from "./postgres.ts";
 
-const ROLES = ["usetarsee_app", "usetarsee_worker", "usetarsee_backup"];
+const ROLES = ["bugmata_app", "bugmata_worker", "bugmata_backup"];
 
 /**
  * Puts a stored backup into an empty database. Run the migration afterwards: it

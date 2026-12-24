@@ -251,7 +251,7 @@ test("the video goes on where it was after a look at a picture", async ({ page }
 /** Counts what goes to the storage, and lets a test break some of it. */
 async function watchStorage(page: Page, answer: (count: number) => Promise<boolean>) {
   let count = 0;
-  await page.route(/\/usetarsee-[^/]+\/.*X-Amz-/, async (route) => {
+  await page.route(/\/bugmata-[^/]+\/.*X-Amz-/, async (route) => {
     if (route.request().method() !== "PUT") return route.continue();
     count += 1;
     return (await answer(count)) ? route.continue() : route.abort();

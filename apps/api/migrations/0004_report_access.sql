@@ -14,11 +14,11 @@ CREATE FUNCTION app.delete_report(report text) RETURNS text
 --> statement-breakpoint
 REVOKE ALL ON FUNCTION app.delete_report FROM PUBLIC;
 --> statement-breakpoint
-GRANT EXECUTE ON FUNCTION app.delete_report TO usetarsee_app;
+GRANT EXECUTE ON FUNCTION app.delete_report TO bugmata_app;
 --> statement-breakpoint
 DROP POLICY member ON reports;
 --> statement-breakpoint
-CREATE POLICY member ON reports TO usetarsee_app
+CREATE POLICY member ON reports TO bugmata_app
   USING (workspace_id IN (SELECT app.workspace_ids())
     AND (app.project_id() IS NULL OR project_id = app.project_id())
     AND deleted_at IS NULL);
@@ -29,7 +29,7 @@ BEGIN
   FOREACH name IN ARRAY ARRAY['captures', 'assets', 'attempts', 'events'] LOOP
     EXECUTE format('DROP POLICY member ON %I', name);
     -- Row security also applies inside, so this asks for a report that this person can see.
-    EXECUTE format('CREATE POLICY member ON %1$I TO usetarsee_app
+    EXECUTE format('CREATE POLICY member ON %1$I TO bugmata_app
       USING (EXISTS (SELECT 1 FROM reports r
         WHERE r.id = %1$I.report_id AND r.workspace_id = %1$I.workspace_id AND r.project_id = %1$I.project_id))', name);
   END LOOP;
@@ -38,6 +38,6 @@ END $$;
 DROP POLICY worker ON reports;
 --> statement-breakpoint
 -- The worker can reach only what a person deleted, and not read it.
-CREATE POLICY worker ON reports TO usetarsee_worker USING (deleted_at IS NOT NULL);
+CREATE POLICY worker ON reports TO bugmata_worker USING (deleted_at IS NOT NULL);
 --> statement-breakpoint
-GRANT SELECT (id, deleted_at), DELETE ON reports TO usetarsee_worker;
+GRANT SELECT (id, deleted_at), DELETE ON reports TO bugmata_worker;

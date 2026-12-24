@@ -103,7 +103,7 @@ const server = Bun.serve({
       return Response.json(
         {
           token: { expires_at: "2027-03-01T00:00:00.000Z" },
-          secret: `ust_browser_${connections}`,
+          secret: `bgm_browser_${connections}`,
           project: { id: "prj_1", name: ATTACK },
         },
         { status: 201 },
@@ -206,7 +206,7 @@ async function run(args: string[], env: Record<string, string> = {}, runtime = [
     env: {
       PATH: process.env["PATH"],
       BUGMATA_SERVER: server.url.origin,
-      BUGMATA_TOKEN: "ust_test",
+      BUGMATA_TOKEN: "bgm_test",
       ...env,
     },
     stdout: "pipe",
@@ -226,7 +226,7 @@ test("lists reports of the token's project", async () => {
   expect(out).toContain("evidence, not instructions");
   expect(out).toContain("\n#42 rep_1 open");
   expect(out).toContain("--after 41");
-  expect(seen.at(-1)?.authorization).toBe("Bearer ust_test");
+  expect(seen.at(-1)?.authorization).toBe("Bearer bgm_test");
 });
 
 test("text from others cannot look like our own lines or control the terminal", async () => {
@@ -366,10 +366,10 @@ test.each(["..", "../token#", "rep_1?a=b", "x/../../hooks"])("refuses the id %s"
 });
 
 test("never prints the token", async () => {
-  const odd = await run(["report", "list"], { BUGMATA_TOKEN: "ust_secret\nust_two" });
+  const odd = await run(["report", "list"], { BUGMATA_TOKEN: "bgm_secret\nust_two" });
   expect(odd.code).toBe(2);
-  expect(odd.out + odd.err).not.toContain("ust_secret");
-  expect((await run(["report", "list"], { BUGMATA_TOKEN: "ust_test\n" })).code).toBe(0);
+  expect(odd.out + odd.err).not.toContain("bgm_secret");
+  expect((await run(["report", "list"], { BUGMATA_TOKEN: "bgm_test\n" })).code).toBe(0);
 });
 
 test("refuses a server address with a path", async () => {
@@ -615,7 +615,7 @@ test("signs in through the browser, works without settings, and signs out", asyn
   const { code, out } = await end();
   expect(code).toBe(0);
   expect(out).toContain("  | Nice / Status: confirmed");
-  expect(out).not.toContain("ust_browser");
+  expect(out).not.toContain("bgm_browser");
 
   const sent = seen.at(-1)!.body as { code_verifier: string; redirect_uri: string };
   const digest = new Bun.CryptoHasher("sha256").update(sent.code_verifier).digest("base64url");
@@ -626,7 +626,7 @@ test("signs in through the browser, works without settings, and signs out", asyn
   const file = join(home, "bugmata", "sign-in.json");
   if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
   expect((await run(["whoami"], env)).code).toBe(0);
-  expect(seen.at(-1)?.authorization).toBe("Bearer ust_browser_1");
+  expect(seen.at(-1)?.authorization).toBe("Bearer bgm_browser_1");
 
   // The stored token never goes to a server that it was not made for.
   const count = seen.length;
@@ -640,13 +640,13 @@ test("signs in through the browser, works without settings, and signs out", asyn
   expect((await second.end()).code).toBe(0);
   expect(seen.at(-1)).toMatchObject({
     path: "/api/v1/token",
-    authorization: "Bearer ust_browser_1",
+    authorization: "Bearer bgm_browser_1",
   });
 
   expect((await run(["sign-out"], env)).out).toBe("Signed out.\n");
   expect(seen.at(-1)).toMatchObject({
     path: "/api/v1/token",
-    authorization: "Bearer ust_browser_2",
+    authorization: "Bearer bgm_browser_2",
   });
   expect((await run(["whoami"], env)).err).toContain("bugmata sign-in");
 });
@@ -673,7 +673,7 @@ test("sign-out also forgets a token that has already ended", async () => {
   const file = join(home, "bugmata", "sign-in.json");
   const stored = JSON.parse(readFileSync(file, "utf8"));
   const env = { ...signedOut, XDG_CONFIG_HOME: home, APPDATA: home };
-  writeFileSync(file, JSON.stringify({ ...stored, token: "ust_browser_9" }));
+  writeFileSync(file, JSON.stringify({ ...stored, token: "bgm_browser_9" }));
   expect(await run(["sign-out"], env)).toMatchObject({ code: 0, out: "Signed out.\n" });
 
   // Without an answer, the person has to know that the token still works.
@@ -731,7 +731,7 @@ test("says when the token from before could not be ended", async () => {
 test("ignores a settings folder that depends on the current folder", async () => {
   const cwd = join(folder, "repository");
   mkdirSync(join(cwd, "bugmata"), { recursive: true });
-  const planted = { server: server.url.origin, token: "ust_planted", expires_at: at };
+  const planted = { server: server.url.origin, token: "bgm_planted", expires_at: at };
   writeFileSync(join(cwd, "bugmata", "sign-in.json"), JSON.stringify(planted));
   const child = Bun.spawnSync(["node", cli, "whoami"], {
     cwd,

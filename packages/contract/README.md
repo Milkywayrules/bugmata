@@ -13,8 +13,8 @@ The one definition of what the extension, API, web app and CLI say to each other
 
 ## Two formats
 
-- **`usetarsee.capture.v1`** is what the extension uploads, already masked: a recording from Start to Stop, or only a screenshot.
-- **`usetarsee.report.v1`** is what a fixer reads: a short first answer. Longer lists have their own calls.
+- **`bugmata.capture.v1`** is what the extension uploads, already masked: a recording from Start to Stop, or only a screenshot.
+- **`bugmata.report.v1`** is what a fixer reads: a short first answer. Longer lists have their own calls.
 
 Everything that a page, QA or a fixer wrote sits under `untrusted`, grouped by who wrote it. An empty list means that nothing happened, and `null` means that nobody recorded it.
 

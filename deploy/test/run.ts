@@ -78,7 +78,7 @@ try {
   const reportId = /report (\S+)$/.exec(seen.trim())![1]!;
 
   const inWorker = await compose("exec", "-T", "worker", "sh", "-c", "cat /proc/1/environ").text();
-  assert.ok(!inWorker.includes("owner@") && inWorker.includes("usetarsee_worker"));
+  assert.ok(!inWorker.includes("owner@") && inWorker.includes("bugmata_worker"));
   step("the worker forgets the password of the owner once the database is up to date");
 
   // The day after a disaster: a new database, the newest backup, the migration.
@@ -103,9 +103,9 @@ try {
   await restore().quiet();
   await compose("run", "--rm", "-T", "migrate-restored").quiet();
   assert.equal((await sql("restored", "select id from reports")).trim(), reportId);
-  assert.equal((await sql("usetarsee", "select count(*) from sessions")).trim(), "1");
+  assert.equal((await sql("bugmata", "select count(*) from sessions")).trim(), "1");
   assert.equal((await sql("restored", "select count(*) from sessions")).trim(), "0");
-  const asApp = await sql("restored", "set role usetarsee_app; select count(*) from reports");
+  const asApp = await sql("restored", "set role bugmata_app; select count(*) from reports");
   assert.equal(asApp.trim().split("\n").at(-1), "0");
   const again = await restore().nothrow().quiet();
   assert.notEqual(again.exitCode, 0);
