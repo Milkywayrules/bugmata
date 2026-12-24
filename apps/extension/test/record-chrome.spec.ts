@@ -822,6 +822,84 @@ test("hides a text that is gone from its field, and names the editor", async ({ 
   expect(all).not.toMatch(/Rina|Budi|"Bi"/);
 });
 
+test("says that a person left a field empty, and not that the page did", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await shop.locator("#area").evaluate((field) => {
+    const copy = (label: string, attributes: Record<string, string>) => {
+      const input = document.createElement("input");
+      input.setAttribute("aria-label", label);
+      for (const [name, value] of Object.entries(attributes)) input.setAttribute(name, value);
+      field.after(input);
+    };
+    copy("Suggested", { "aria-autocomplete": "list" });
+    copy("Picker", { "aria-haspopup": "dialog" });
+    copy("Combo", { role: "combobox" });
+    copy("Spaces", {});
+    // It closes its list of suggestions when the text is gone.
+    const closing = document.createElement("div");
+    closing.contentEditable = "true";
+    closing.setAttribute("role", "textbox");
+    closing.setAttribute("aria-label", "Closing");
+    closing.setAttribute("aria-expanded", "true");
+    closing.textContent = "x";
+    closing.addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+      closing.textContent = "";
+      closing.removeAttribute("aria-expanded");
+    });
+    field.closest("label")!.after(closing);
+    // An editor that takes the keys through a small field and keeps its text elsewhere.
+    const keys = document.createElement("textarea");
+    keys.setAttribute("aria-label", "Keys");
+    keys.addEventListener("keydown", (event) => {
+      if (event.key !== "Backspace") return;
+      event.preventDefault();
+      keys.value = "";
+    });
+    const zero = document.createElement("input");
+    zero.setAttribute("aria-label", "Zero");
+    zero.addEventListener("input", () => (zero.value ||= "0"));
+    document.body.append(keys, zero);
+  });
+  await record(shop);
+  const use = async (label: string, ...keys: string[]) => {
+    await shop.getByLabel(label, { exact: true }).focus();
+    for (const key of keys) await shop.keyboard.press(key);
+    // An editor that handles its keys is read a moment later.
+    await shop.waitForTimeout(80);
+  };
+  const clear = ["a", "b", "ControlOrMeta+a", "Backspace"];
+  await use("Email", "a", "b", "ControlOrMeta+a", "ControlOrMeta+x");
+  await use("Digits", "1", "2", "Backspace", "Backspace");
+  // The text comes back, so the field is not empty.
+  await use("Area", ...clear, "c");
+  await use("Tags", "a", "b", ",");
+  await shop.getByLabel("Notes").evaluate((notes) => (notes.textContent = "x"));
+  // One key too many changes nothing.
+  await use("Notes", "Backspace");
+  await use("Notes", "Backspace", "Backspace");
+  await use("Closing", "Backspace");
+  await use("Spaces", ...clear, "Space");
+  await use("Keys", "a", "b", "Backspace");
+  await use("Zero", "5", "Backspace");
+  await use("Stuck", "a", "Backspace");
+  for (const label of ["Password", "Code", "Card number", "Suggested", "Picker", "Combo"])
+    await use(label, ...clear);
+  const check = await stop(shop);
+  await expect(check.getByText('Typed in "Email" and left it empty').first()).toBeVisible();
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  const typed = steps.filter(({ action }) => action === "type");
+  expect(new Set(typed.map(({ name }) => name)).size).toBe(16);
+  expect(typed.filter((step) => step.left_empty).map(({ name }) => name)).toEqual([
+    "Email",
+    "Digits",
+    "Notes",
+  ]);
+});
+
 test("says once that keys were used where they could give a choice away", async ({ shop }) => {
   await record(shop);
   // Each arrow also scrolls the list, moves the page and puts the choice into the field.

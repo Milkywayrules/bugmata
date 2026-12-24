@@ -15,8 +15,10 @@ import {
   type Found,
   valuesIn,
   isEditable,
+  isEmpty,
   isSecretField,
   isUsable,
+  maySayEmpty,
   movesCursor,
   optionText,
   placeTells,
@@ -70,6 +72,14 @@ function isEdit(event: Event): boolean {
   return (
     event.type === "paste" &&
     (event as ClipboardEvent).clipboardData?.types.includes("text/plain") === true
+  );
+}
+
+/** Whether this deletes text. A field can also be empty because the page took the text out. */
+function isDeletion(event: Event): boolean {
+  if (event instanceof KeyboardEvent) return /^(?:Backspace|Delete)$/.test(event.key);
+  return (
+    event.type === "cut" || (event instanceof InputEvent && event.inputType.startsWith("delete"))
   );
 }
 
@@ -348,6 +358,10 @@ export function watchTab(onEnd: () => void): void {
         before: string;
         /** Those that change the text, whoever carries them out. */
         events: Event[];
+        deletes: boolean;
+        wasEmpty: boolean;
+        /** Asked before the page reacts, because it can close its list of suggestions. */
+        maySay: boolean;
         timer: ReturnType<typeof setTimeout>;
       }
     | undefined;
@@ -363,6 +377,7 @@ export function watchTab(onEnd: () => void): void {
     }
     if (edit && edit.element === element && event.type !== "keydown") {
       if (isEdit(event)) edit.events.push(event);
+      edit.deletes ||= isDeletion(event);
       return;
     }
     finishEdit();
@@ -386,13 +401,16 @@ export function watchTab(onEnd: () => void): void {
       at,
       before: fieldValue(element),
       events: isEdit(event) ? [event] : [],
+      deletes: isDeletion(event),
+      wasEmpty: isEmpty(element),
+      maySay: maySayEmpty(element),
       timer: setTimeout(finishEdit, EDITOR_DRAWS),
     };
   }
 
   function finishEdit(): void {
     if (!edit) return;
-    const { element, at, before, events, timer: waits } = edit;
+    const { element, at, before, events, deletes, wasEmpty, maySay, timer: waits } = edit;
     clearTimeout(waits);
     edit = undefined;
     // Some editors keep their text elsewhere, so a change that they took over counts too.
@@ -402,7 +420,12 @@ export function watchTab(onEnd: () => void): void {
     try {
       if (!isHandled && fieldValue(element) === before) return;
       readAgain(element);
-      onTyping(element, at);
+      // Some editors keep their text elsewhere. Their field was empty all the time, or it is a
+      // `<textarea>` that takes the keys and is emptied after each one.
+      const isKnown =
+        (!wasEmpty || (last?.element === element && last.step.left_empty === true)) &&
+        !(isHandled && element instanceof HTMLTextAreaElement);
+      onTyping(element, at, maySay && deletes && isKnown && isEmpty(element));
     } catch (error) {
       console.debug("usetarsee missed something:", error);
     }
@@ -416,6 +439,8 @@ export function watchTab(onEnd: () => void): void {
     });
 
   function onInput(event: Event): void {
+    // Without a key or another sign of a person before it, the page did this.
+    const byPerson = edit;
     if (edit) clearTimeout(edit.timer);
     edit = undefined;
     const element = usedElement(event);
@@ -425,13 +450,30 @@ export function watchTab(onEnd: () => void): void {
     }
     // The page has not seen this event yet, so the field holds just what the person typed.
     typed.set(element, fieldValue(element), isSecretField(element), { person: true });
-    onTyping(element);
+    const inputType = event instanceof InputEvent ? event.inputType : "";
+    // A page can also delete the text after another key.
+    const isDeleted =
+      byPerson?.element === element &&
+      byPerson.maySay &&
+      (byPerson.deletes || inputType.startsWith("history")) &&
+      !inputType.startsWith("insert");
+    onTyping(element, Date.now(), isDeleted && isEmpty(element));
+    const typing = last;
+    if (!typing?.step.left_empty) return;
+    // Some pages put a text such as "0" back at once.
+    setTimeout(() => {
+      if (last !== typing || isEmpty(element)) return;
+      delete typing.step.left_empty;
+      update({});
+    }, EDITOR_DRAWS);
   }
 
-  function onTyping(element: Element, now = Date.now()): void {
+  function onTyping(element: Element, now = Date.now(), leftEmpty = false): void {
+    const mark = leftEmpty && maySayEmpty(element) && { left_empty: true as const };
     if (last?.element === element && last.step.action === "type") {
       const { keystrokes } = last.step;
-      update({ until_ms: now, ...(keystrokes && { keystrokes: keystrokes + 1 }) });
+      delete last.step.left_empty;
+      update({ until_ms: now, ...(keystrokes && { keystrokes: keystrokes + 1, ...mark }) });
       return;
     }
     const hidden = { ...none(), inputs: 1 };
@@ -444,6 +486,7 @@ export function watchTab(onEnd: () => void): void {
         value: MASKED,
         // On a slider, the number of changes says how far it moved.
         ...(!hidesChoice(element) && !isSecretField(element) && { keystrokes: 1 }),
+        ...mark,
       },
       hidden,
     );

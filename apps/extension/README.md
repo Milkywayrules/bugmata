@@ -76,6 +76,8 @@ Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) c
 
 Many editors handle a key, a cut or a paste themselves, and then the browser sends no `input` event. So [watch-tab.ts](src/capture/watch-tab.ts) also looks at the text a moment after each key that can change it. An editor such as Monaco keeps its text outside the field, and there a key that the editor took over counts as typing. Monaco also says that it has suggestions, so its arrow keys have no name. Tried with Tiptap, Lexical, CodeMirror, Slate, Quill and Monaco.
 
+A typing step also says when the person left the field empty, but not when the page emptied it. Fields where even that tells something have no mark: see [the decision](../../docs/decisions/2026-12-24-a-field-that-was-left-empty.md).
+
 ## Chosen options
 
 A step only says that someone chose, never what. The option travels beside its step, and the background puts it into `storage.session` ([choices.ts](src/capture/choices.ts)). That stays in memory, and code inside a web page cannot read it. On the check page QA can show one option at a time, and only a shown one goes into the report. All of them are deleted when QA submits or deletes the recording, when the next recording starts and when the browser closes. A check page that is still open keeps them until it closes. After a submit that got no answer, the report waits on the disk as QA submitted it, with the shown options, until it arrives or QA deletes it. Days in a calendar cannot be shown yet.

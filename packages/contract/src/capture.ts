@@ -159,7 +159,7 @@ export const stepSchema = z
       .literal(true)
       .optional()
       .describe(
-        "The person left the field empty at the end of this type step. Never there for a password, code or card field, a control with a hidden choice, or a text field with suggestions or a calendar, so a missing mark does not say that text was left. Dropped when the step has no `keystrokes`",
+        "The person left the field empty at the end of this type step. Never there for a password, code or card field, a control with a hidden choice, or a text field that says it has suggestions or a calendar, so a missing mark does not say that text was left. Dropped when the step has no `keystrokes`",
       ),
     url: address.optional().describe("Where a navigate step went, with masked parameters"),
   })

@@ -9,7 +9,7 @@ It adds to [keys and chosen options](2026-12-24-keys-and-chosen-options.md), whe
 
 ## Limits
 
-- **Never for a password, one-time code or card field,** and never for a control with a hidden choice, or a text field with suggestions or a calendar. The server drops the mark for the roles of a hidden choice, and for a step without a number of key presses, which is how password, code and card fields arrive. It cannot recognise a plain text field with suggestions or a calendar, so there only the extension keeps the rule and needs a test for it.
+- **Never for a password, one-time code or card field,** and never for a control with a hidden choice, or a text field that says it has suggestions or a calendar. The server drops the mark for the roles of a hidden choice, and for a step without a number of key presses, which is how password, code and card fields arrive. It cannot recognise a plain text field with suggestions or a calendar, so there only the extension keeps the rule and needs a test for it.
 - **A missing mark says nothing.** The field can still have text, or be one of those.
 - **Only what the person did counts.** When the page empties a field, such as after sending a message, there is no mark.
 

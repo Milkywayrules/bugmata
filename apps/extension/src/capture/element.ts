@@ -161,6 +161,20 @@ export const movesCursor = (element: Element, key: string) =>
   (/^(?:Arrow(?:Left|Right)|Home|End)$/.test(key) ||
     (/^(?:Arrow|Page)(?:Up|Down)$/.test(key) && !(element instanceof HTMLInputElement)));
 
+/** Whether a report may say that this field was left empty. See docs/decisions/. */
+export const maySayEmpty = (element: Element) =>
+  !hidesChoice(element) && !element.matches(HAS_POPUP) && !isSecretField(element);
+/** A space or a line break is text too, and so is a picture in an editor. */
+export function isEmpty(element: Element): boolean {
+  const text = fieldValue(element);
+  if (element.matches("input,textarea")) return text === "";
+  // Editors hold an empty line open with signs that nobody sees.
+  return (
+    text.replace(/[\u200b\ufeff]/g, "").replace(/\n$/, "") === "" &&
+    !element.querySelector("img,picture,video,audio,canvas,svg,table,hr,iframe,input,button")
+  );
+}
+
 /**
  * Whether the place of the mouse says what someone chose. Many sliders and clocks are a
  * plain bar or face, and the element with the role is beside or inside it.
