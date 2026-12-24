@@ -33,8 +33,8 @@ flowchart LR
 
 ## Why
 
-- In [our test with 20 real bugs](../research/twenty-bug-test/deep-research-brief.md), an AI wrote a correct test from each recording, and also from each good written report. So the draft saves copying and mistakes. It is not proof that a recording beats a good report, and we don't say so.
-- In the same test, four of the five misses failed before the fix but were about another bug. Only a run on the fixed build and a look by QA show that.
+- In [our test with 20 real bugs](../research/twenty-bug-test/deep-research-brief.md), an AI wrote a correct test from 19 of 20 recordings of our extension, and from all 20 good written reports. So the draft saves copying and mistakes. It is not proof that a recording beats a good report, and we don't say so.
+- In the same test, a title alone missed five bugs. Four of those tests, and the one missed test from a recording, failed before the fix but were about another bug. Only a run on the fixed build and a look by QA show that.
 - Making the draft costs nothing, and no report goes to an AI service on our side.
 
 ## What we rejected
