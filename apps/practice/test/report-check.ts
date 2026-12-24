@@ -1,5 +1,5 @@
 /** Decides whether a report about a known bug is good enough, and whether it leaks anything. */
-import type { LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract";
+import type { LogEntry, NetworkRequest, Report, Step } from "@bugmata/contract";
 import type { Bug } from "../src/bugs.ts";
 import type { PlantedSecret } from "../src/planted-secrets.ts";
 

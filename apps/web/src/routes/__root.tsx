@@ -3,7 +3,7 @@ import { createRootRouteWithContext, HeadContent, Outlet } from "@tanstack/react
 import { Problem } from "../components/problem.tsx";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({ meta: [{ title: "usetarsee" }] }),
+  head: () => ({ meta: [{ title: "bugmata" }] }),
   component: () => (
     <>
       <HeadContent />

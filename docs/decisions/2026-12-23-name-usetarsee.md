@@ -1,6 +1,6 @@
 # The product is called usetarsee
 
-- Status: accepted
+- Status: replaced by [bugmata](2026-12-24-name-bugmata.md)
 - Decided by: owner
 
 The name is **usetarsee**: one word, always in lowercase, also at the start of a sentence. It is never shortened to its second half. It replaces "UseRepro" from the [founding decisions](2026-12-23-founding-decisions.md#business-and-legal).

@@ -1,8 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, type Request } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { clientOf, expectAccessible, newFixer, newReport, signIn, test } from "./person.ts";
 
 const VIDEO = fileURLToPath(new URL("two-seconds.webm", import.meta.url));
@@ -123,7 +123,7 @@ test("an engineer saves the draft of a test, also for a report with many steps",
   const saved = page.waitForEvent("download");
   await page.getByRole("button", { name: "Save a test draft" }).click();
   const draft = await saved;
-  expect(draft.suggestedFilename()).toBe(`usetarsee-${report.number}.spec.ts`);
+  expect(draft.suggestedFilename()).toBe(`bugmata-${report.number}.spec.ts`);
   const text = await readFile(await draft.path(), "utf8");
   expect(text).toContain('name: "Step 1", exact');
   expect(text).toContain('name: "Step 130", exact');
@@ -737,7 +737,7 @@ test("text around a report id in a link opens nothing", async ({ page }) => {
   }
   await page.goto(`/reports/${report.id}`);
   await page.getByRole("button", { name: "Hand to AI" }).click();
-  await expect(page.getByText(`usetarsee report show ${report.id}`, { exact: true })).toBeVisible();
+  await expect(page.getByText(`bugmata report show ${report.id}`, { exact: true })).toBeVisible();
 });
 
 test("the focus stays when someone else is faster", async ({ page }) => {
@@ -797,7 +797,7 @@ test("a person assigns a teammate, gives a report back, and the history says so"
 
   await page.getByRole("button", { name: "Hand to AI" }).click();
   const ai = page.getByRole("dialog", { name: "Run this where your AI works" });
-  await expect(ai.getByText(`usetarsee report show ${report.id}`)).toBeVisible();
+  await expect(ai.getByText(`bugmata report show ${report.id}`)).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Fix it myself" }).click();

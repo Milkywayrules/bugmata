@@ -6,8 +6,8 @@ import {
   type NewAsset,
   type NetworkRequest,
   type Step,
-} from "@usetarsee/contract";
-import { ApiError, completeAsset, createReport } from "@usetarsee/contract/client";
+} from "@bugmata/contract";
+import { ApiError, completeAsset, createReport } from "@bugmata/contract/client";
 import { clientFor, type Connection, readConnection } from "../lib/connection.ts";
 import type { Hidden } from "./messages.ts";
 import { flatten } from "./picture.ts";

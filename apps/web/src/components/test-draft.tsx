@@ -1,13 +1,13 @@
-import type { Report as FullReport } from "@usetarsee/contract";
-import { draftTest } from "@usetarsee/contract/test-draft";
-import type { Report } from "@usetarsee/contract/client";
+import type { Report as FullReport } from "@bugmata/contract";
+import { draftTest } from "@bugmata/contract/test-draft";
+import type { Report } from "@bugmata/contract/client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@usetarsee/ui/button";
-import { toast } from "@usetarsee/ui/toast";
+import { Button } from "@bugmata/ui/button";
+import { toast } from "@bugmata/ui/toast";
 import { FileCode } from "lucide-react";
 import { stepsQuery } from "../lib/queries.ts";
 
-/** Saves the draft of a Playwright test, as `usetarsee report test` does. */
+/** Saves the draft of a Playwright test, as `bugmata report test` does. */
 export function TestDraftButton({ report }: { report: Report }) {
   const client = useQueryClient();
   const save = async () => {

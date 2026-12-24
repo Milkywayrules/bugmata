@@ -1,4 +1,4 @@
-import { MASKED, type LogEntry, type NetworkRequest, type Step } from "@usetarsee/contract";
+import { MASKED, type LogEntry, type NetworkRequest, type Step } from "@bugmata/contract";
 
 /** One line in the event list, from any part of a capture. */
 export interface Moment {

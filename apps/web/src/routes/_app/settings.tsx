@@ -1,14 +1,14 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Button } from "@usetarsee/ui/button";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
-import { toast } from "@usetarsee/ui/toast";
+import { Button } from "@bugmata/ui/button";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
+import { toast } from "@bugmata/ui/toast";
 import { useState } from "react";
 import { saveName } from "../../lib/auth.ts";
 import { useAction } from "../../lib/action.ts";
 
 export const Route = createFileRoute("/_app/settings")({
-  head: () => ({ meta: [{ title: "Your name · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Your name · bugmata" }] }),
   component: Settings,
 });
 

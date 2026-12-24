@@ -72,7 +72,7 @@ jobs:
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           for part in web api worker ops; do
             for tag in "$part-$GITHUB_SHA" "$part-staging"; do
-              docker tag "usetarsee-$part:test" "$image:$tag"
+              docker tag "bugmata-$part:test" "$image:$tag"
               docker push --quiet "$image:$tag"
             done
           done

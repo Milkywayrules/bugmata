@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { PgBoss } from "pg-boss";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { sql } from "drizzle-orm";
 import { cleanUp } from "../src/jobs.ts";
 import { failureOf, fileOf, newReport, startApi } from "./setup.ts";

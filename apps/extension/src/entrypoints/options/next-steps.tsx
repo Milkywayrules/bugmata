@@ -1,6 +1,6 @@
-import { buttonVariants } from "@usetarsee/ui/button";
-import { cn } from "@usetarsee/ui/cn";
-import { extensionWelcomeText as text } from "@usetarsee/ui/text";
+import { buttonVariants } from "@bugmata/ui/button";
+import { cn } from "@bugmata/ui/cn";
+import { extensionWelcomeText as text } from "@bugmata/ui/text";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";

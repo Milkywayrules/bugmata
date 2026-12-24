@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture, sampleScreenshot } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture, sampleScreenshot } from "@bugmata/contract/samples";
 import { failureOf, fileOf, newReport, startApi } from "./setup.ts";
 
 const server = await startApi();

@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { MAIL_FOLDER } from "./person.ts";
 
-const DATABASE = "usetarsee_web_test";
+const DATABASE = "bugmata_web_test";
 const web = fileURLToPath(new URL("..", import.meta.url));
 const api = fileURLToPath(new URL("../../api", import.meta.url));
 const env = { ...process.env, ...devEnv(DATABASE, MAIL_FOLDER) };

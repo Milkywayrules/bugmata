@@ -1,4 +1,4 @@
-import { saveTour, type Tour } from "@usetarsee/contract/client";
+import { saveTour, type Tour } from "@bugmata/contract/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { meQuery } from "./queries.ts";
 

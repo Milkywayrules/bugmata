@@ -1,4 +1,4 @@
-import type { AccessToken, TokenScope } from "@usetarsee/contract";
+import type { AccessToken, TokenScope } from "@bugmata/contract";
 import { eq } from "drizzle-orm";
 import { hashSecret, newSecret } from "./actor.ts";
 import { lockWorkspace, type Transaction } from "./db/client.ts";

@@ -1,8 +1,8 @@
-# usetarsee
+# bugmata
 
 **The person who found the bug decides when it is fixed.**
 
-usetarsee is an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the fix counts as confirmed.
+bugmata is an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the fix counts as confirmed.
 
 > **Status: we are building the first release.** Its code is in this repository, but there is no release to install yet.
 
@@ -25,7 +25,7 @@ Say a checkout button does nothing on the second click. QA captures it, and some
 - **A web app** where a team reads reports, assigns them and confirms fixes.
 - **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
 
-You will be able to host usetarsee yourself with every core feature. We also plan a hosted version, with a free plan and a paid one for teams.
+You will be able to host bugmata yourself with every core feature. We also plan a hosted version, with a free plan and a paid one for teams.
 
 Planned for the second release: instant replay (the moments just before a bug), connections to Telegram and to issue trackers, and a small read-only MCP server (MCP is a standard way for AI tools to connect to other software).
 
@@ -38,7 +38,7 @@ The extension, the web app with its API, and the CLI are being built and tested 
 - [Research](docs/research/README.md): what the decisions rest on, such as [the test with 20 old bugs](docs/research/twenty-bug-test/deep-research-brief.md).
 - [The crew](crew/README.md): the AI agents that do much of the work here, including writing this page. A human owner makes the big calls.
 
-The [topic tree](docs/topic-tree.md) shows what is still open. The repository still has its old working name, `userepro`.
+The [topic tree](docs/topic-tree.md) shows what is still open. The repository and a few technical names [still use the old name](docs/decisions/2026-12-24-name-bugmata.md#what-still-has-the-old-name), usetarsee.
 
 ## Take part
 

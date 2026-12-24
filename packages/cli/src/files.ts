@@ -7,7 +7,7 @@ import {
   completeAsset,
   getAssetLink,
   type NewFile,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { checkId, Failed, isLocal, isPrivate, UsageError } from "./settings.ts";
 
 const TYPES: Record<string, Pick<NewFile, "kind" | "media_type">> = {

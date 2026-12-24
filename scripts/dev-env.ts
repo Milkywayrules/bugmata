@@ -20,7 +20,7 @@ export function devEnv(databaseName = "usetarsee", mailFolder = ".dev/mail") {
     DATABASE_WORKER_URL: database("usetarsee_worker", databaseName),
     AUTH_SECRET: "development-only-development-only",
     EXTENSION_REDIRECTS: Object.values(EXTENSION_REDIRECTS).join(","),
-    MAIL_FROM: "usetarsee <dev@localhost>",
+    MAIL_FROM: "bugmata <dev@localhost>",
     MAIL_FOLDER: mailFolder,
     S3_ENDPOINT: "http://127.0.0.1:4690",
     S3_BUCKET: "usetarsee-dev",

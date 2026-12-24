@@ -1,4 +1,4 @@
-import type { ReportStatus as Status } from "@usetarsee/contract";
+import type { ReportStatus as Status } from "@bugmata/contract";
 import { CircleCheck, CircleDot, CircleSlash, Terminal, User, UserCheck } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { statusText } from "../text.ts";

@@ -15,10 +15,10 @@ const secret = process.env["NODE_EXTRA_CA_CERTS"];
 const forBuild = secret ? ["--network", "host", "--secret", `id=ca,src=${secret}`] : [];
 for (const target of ["worker", "api", "web", "ops"]) {
   console.log(`Building ${target}`);
-  await $`docker build --quiet ${forBuild} --file deploy/Dockerfile --target ${target} --tag usetarsee-${target}:test .`.quiet();
+  await $`docker build --quiet ${forBuild} --file deploy/Dockerfile --target ${target} --tag bugmata-${target}:test .`.quiet();
 }
 
-const certs = await mkdtemp(`${tmpdir()}/usetarsee-certs-`);
+const certs = await mkdtemp(`${tmpdir()}/bugmata-certs-`);
 await chmod(certs, 0o755);
 const openssl = (...args: string[]) => $`openssl ${args}`.cwd(certs).quiet();
 const newKey = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes"];
@@ -49,7 +49,7 @@ await openssl("x509", "-req", "-in", "server.csr", ...signed);
 // The stand-ins read it as other users.
 await chmod(`${certs}/server.key`, 0o644);
 
-const BACKUP_KEY = (await $`docker run --rm usetarsee-ops:test backup-key`.text()).trim();
+const BACKUP_KEY = (await $`docker run --rm bugmata-ops:test backup-key`.text()).trim();
 const env = { ...process.env, CERTS: certs, BACKUP_KEY };
 const compose = (...args: string[]) =>
   $`docker compose --file deploy/test/compose.yml ${args}`.env(env);

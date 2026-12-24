@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { quoted, requestLine, stepLine, wrapQuoted } from "../src/show.ts";
 
 const cli = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
@@ -46,7 +46,7 @@ const asset = (id: string, change: object = {}) => ({
   expires_at: at,
   ...change,
 });
-const folder = mkdtempSync(join(tmpdir(), "usetarsee-test-"));
+const folder = mkdtempSync(join(tmpdir(), "bugmata-test-"));
 afterAll(() => rmSync(folder, { recursive: true }));
 let connections = 0;
 let slow = 0;
@@ -205,8 +205,8 @@ async function run(args: string[], env: Record<string, string> = {}, runtime = [
   const child = Bun.spawn([...runtime, cli, ...args], {
     env: {
       PATH: process.env["PATH"],
-      USETARSEE_SERVER: server.url.origin,
-      USETARSEE_TOKEN: "ust_test",
+      BUGMATA_SERVER: server.url.origin,
+      BUGMATA_TOKEN: "ust_test",
       ...env,
     },
     stdout: "pipe",
@@ -250,7 +250,7 @@ test("says what was not recorded, and how to see the rest", async () => {
   expect(out).toContain("Requests: not recorded");
   expect(out).toContain("Console (1, 1 uncaught):");
   expect(out).not.toContain("at at ");
-  expect(out).toContain("All of them: usetarsee report steps rep_1");
+  expect(out).toContain("All of them: bugmata report steps rep_1");
 });
 
 test("prints JSON for programs", async () => {
@@ -289,8 +289,8 @@ test("explains errors without a stack trace", async () => {
   expect(odd).toMatchObject({ code: 1 });
   expect(odd.err).toStartWith("unexpected_answer:");
   expect((await run(["report", "fly"])).code).toBe(2);
-  expect((await run(["report", "list"], { USETARSEE_TOKEN: "" })).err).toContain("USETARSEE_TOKEN");
-  const open = await run(["report", "list"], { USETARSEE_SERVER: "http://app.example" });
+  expect((await run(["report", "list"], { BUGMATA_TOKEN: "" })).err).toContain("BUGMATA_TOKEN");
+  const open = await run(["report", "list"], { BUGMATA_SERVER: "http://app.example" });
   expect(open).toMatchObject({ code: 2 });
   expect(open.err).toContain("https");
 });
@@ -301,7 +301,7 @@ test("shows attempts, their evidence and the other captures", async () => {
   expect(out).toContain("  | Commit: abc1234");
   expect(out).toContain("After the fix: capture cap_8");
   expect(out).toContain("QA's check: capture cap_9");
-  expect(out).toContain("usetarsee report show rep_1 --capture cap_9");
+  expect(out).toContain("bugmata report show rep_1 --capture cap_9");
   expect(out).toContain("asks QA to close this as duplicate");
   expect(out).toContain("not recorded: https://pay.example");
   await run(["report", "show", "rep_1", "--capture", "cap_9"]);
@@ -366,14 +366,14 @@ test.each(["..", "../token#", "rep_1?a=b", "x/../../hooks"])("refuses the id %s"
 });
 
 test("never prints the token", async () => {
-  const odd = await run(["report", "list"], { USETARSEE_TOKEN: "ust_secret\nust_two" });
+  const odd = await run(["report", "list"], { BUGMATA_TOKEN: "ust_secret\nust_two" });
   expect(odd.code).toBe(2);
   expect(odd.out + odd.err).not.toContain("ust_secret");
-  expect((await run(["report", "list"], { USETARSEE_TOKEN: "ust_test\n" })).code).toBe(0);
+  expect((await run(["report", "list"], { BUGMATA_TOKEN: "ust_test\n" })).code).toBe(0);
 });
 
 test("refuses a server address with a path", async () => {
-  const { code, err } = await run(["whoami"], { USETARSEE_SERVER: `${server.url.origin}/tools` });
+  const { code, err } = await run(["whoami"], { BUGMATA_SERVER: `${server.url.origin}/tools` });
   expect(code).toBe(2);
   expect(err).toContain("without a path");
 });
@@ -399,7 +399,7 @@ test("runs on Bun", async () => {
 
 test("names only commands that this person may run now", async () => {
   const { out } = await run(["report", "show", "rep_1"]);
-  expect(out).toContain("You may run:\n  usetarsee report accept rep_1\n");
+  expect(out).toContain("You may run:\n  bugmata report accept rep_1\n");
   expect(out).not.toContain("hand-over");
   expect(out).toContain("  From this capture: 2 screenshot(s), 1 video(s)\n");
   expect(out).toContain("  From handovers: 1 screenshot(s), 0 video(s)\n");
@@ -597,7 +597,7 @@ async function startSignIn(home: string, args: string[] = []) {
   };
   return { asked, answer, end };
 }
-const signedOut = { USETARSEE_SERVER: "", USETARSEE_TOKEN: "" };
+const signedOut = { BUGMATA_SERVER: "", BUGMATA_TOKEN: "" };
 
 test("signs in through the browser, works without settings, and signs out", async () => {
   const home = join(folder, "home");
@@ -623,14 +623,14 @@ test("signs in through the browser, works without settings, and signs out", asyn
   expect(sent.redirect_uri).toBe(asked.searchParams.get("redirect_uri")!);
 
   const env = { ...signedOut, XDG_CONFIG_HOME: home, APPDATA: home };
-  const file = join(home, "usetarsee", "sign-in.json");
+  const file = join(home, "bugmata", "sign-in.json");
   if (process.platform !== "win32") expect(statSync(file).mode & 0o777).toBe(0o600);
   expect((await run(["whoami"], env)).code).toBe(0);
   expect(seen.at(-1)?.authorization).toBe("Bearer ust_browser_1");
 
   // The stored token never goes to a server that it was not made for.
   const count = seen.length;
-  const elsewhere = await run(["whoami"], { ...env, USETARSEE_SERVER: "http://localhost:1" });
+  const elsewhere = await run(["whoami"], { ...env, BUGMATA_SERVER: "http://localhost:1" });
   expect(elsewhere).toMatchObject({ code: 2 });
   expect(seen).toHaveLength(count);
 
@@ -648,7 +648,7 @@ test("signs in through the browser, works without settings, and signs out", asyn
     path: "/api/v1/token",
     authorization: "Bearer ust_browser_2",
   });
-  expect((await run(["whoami"], env)).err).toContain("usetarsee sign-in");
+  expect((await run(["whoami"], env)).err).toContain("bugmata sign-in");
 });
 
 test.each([
@@ -670,7 +670,7 @@ test("sign-out also forgets a token that has already ended", async () => {
   const { answer, end } = await startSignIn(home);
   await answer({});
   await end();
-  const file = join(home, "usetarsee", "sign-in.json");
+  const file = join(home, "bugmata", "sign-in.json");
   const stored = JSON.parse(readFileSync(file, "utf8"));
   const env = { ...signedOut, XDG_CONFIG_HOME: home, APPDATA: home };
   writeFileSync(file, JSON.stringify({ ...stored, token: "ust_browser_9" }));
@@ -681,15 +681,15 @@ test("sign-out also forgets a token that has already ended", async () => {
   const alone = await run(["sign-out"], env);
   expect(alone.code).toBe(1);
   expect(alone.err).toContain("2027-03-01");
-  expect(readdirSync(join(home, "usetarsee"))).toEqual([]);
+  expect(readdirSync(join(home, "bugmata"))).toEqual([]);
 });
 
 test("the skill names only commands and options that exist", async () => {
   const { out } = await run(["skill"]);
-  expect(out).toStartWith("---\nname: usetarsee\n");
+  expect(out).toStartWith("---\nname: bugmata\n");
   const help = async (args: string[]) => (await run([...args, "--help"])).out;
   const reportHelp = await help(["report"]);
-  for (const [, name] of out.matchAll(/usetarsee report ([a-z-]+)/g)) {
+  for (const [, name] of out.matchAll(/bugmata report ([a-z-]+)/g)) {
     expect(reportHelp).toMatch(new RegExp(`^  ${name} `, "m"));
   }
   const all = [
@@ -710,7 +710,7 @@ test("keeps the sign-in when the person closes the tab early", async () => {
   const { code } = await end();
   slow = 0;
   expect(code).toBe(0);
-  expect(existsSync(join(home, "usetarsee", "sign-in.json"))).toBe(true);
+  expect(existsSync(join(home, "bugmata", "sign-in.json"))).toBe(true);
 });
 
 test("says when the token from before could not be ended", async () => {
@@ -718,7 +718,7 @@ test("says when the token from before could not be ended", async () => {
   const first = await startSignIn(home);
   await first.answer({});
   await first.end();
-  const file = join(home, "usetarsee", "sign-in.json");
+  const file = join(home, "bugmata", "sign-in.json");
   const stored = JSON.parse(readFileSync(file, "utf8"));
   writeFileSync(file, JSON.stringify({ ...stored, server: "http://127.0.0.1:1" }));
   const second = await startSignIn(home);
@@ -730,9 +730,9 @@ test("says when the token from before could not be ended", async () => {
 
 test("ignores a settings folder that depends on the current folder", async () => {
   const cwd = join(folder, "repository");
-  mkdirSync(join(cwd, "usetarsee"), { recursive: true });
+  mkdirSync(join(cwd, "bugmata"), { recursive: true });
   const planted = { server: server.url.origin, token: "ust_planted", expires_at: at };
-  writeFileSync(join(cwd, "usetarsee", "sign-in.json"), JSON.stringify(planted));
+  writeFileSync(join(cwd, "bugmata", "sign-in.json"), JSON.stringify(planted));
   const child = Bun.spawnSync(["node", cli, "whoami"], {
     cwd,
     env: { PATH: process.env["PATH"], XDG_CONFIG_HOME: ".", APPDATA: ".", HOME: cwd },
@@ -747,8 +747,8 @@ test("a hostile server cannot replace the notice in JSON", async () => {
 
 test("a hostile server cannot put its own command into the ones we show", async () => {
   const { out } = await run(["report", "show", "rep_bad"]);
-  const commands = out.split("\n").filter((line) => line.includes("usetarsee report "));
+  const commands = out.split("\n").filter((line) => line.includes("bugmata report "));
   expect(commands.length).toBeGreaterThan(3);
   expect(commands.filter((line) => line.includes("curl"))).toEqual([]);
-  expect(out).toContain("usetarsee report show <id> --capture <id>");
+  expect(out).toContain("bugmata report show <id> --capture <id>");
 });

@@ -1,10 +1,6 @@
-import type { Workspace } from "@usetarsee/contract/client";
-import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from "@usetarsee/ui/native-select";
+import type { Workspace } from "@bugmata/contract/client";
+import { Field, FieldDescription, FieldLabel } from "@bugmata/ui/field";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@bugmata/ui/native-select";
 import { type Ref, useId } from "react";
 
 /** The person may lose a project while it is chosen. Then nothing is, unless only one is left. */

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { mayRedirectTo } from "../src/routes/connections.ts";
 import { failureOf, newReport, startApi } from "./setup.ts";
 

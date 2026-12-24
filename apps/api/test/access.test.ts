@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { sql } from "drizzle-orm";
 import { asPerson, assertLimitedRole, connect } from "../src/db/client.ts";
 import { captures, reports } from "../src/db/schema.ts";
@@ -80,7 +80,7 @@ describe("another workspace", () => {
         expected: "x",
         actual: "x",
         follows: mine.report.id,
-        capture: { ...(await import("@usetarsee/contract/samples")).sampleCapture } as never,
+        capture: { ...(await import("@bugmata/contract/samples")).sampleCapture } as never,
       },
       { client: eve.client },
     );

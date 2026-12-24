@@ -1,8 +1,8 @@
 // Runs inside the network of compose.yml, see run.ts. It uses the server the way a
 // person does, through the proxy, and then looks behind it.
 import { strict as assert } from "node:assert";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { S3Client } from "bun";
 import { Client } from "pg";
 
@@ -146,7 +146,7 @@ const store = (bucket: string) =>
 const [hourly] = (await store("backups").list({ prefix: "hourly/" })).contents ?? [];
 const sealed = await store("backups").file(hourly!.key).bytes();
 assert.match(new TextDecoder().decode(sealed.slice(0, 21)), /^age-encryption\.org\/v1/);
-assert.ok(!Buffer.from(sealed).includes("usetarsee"));
+assert.ok(!Buffer.from(sealed).includes("bugmata"));
 assert.equal((await store("backups").list({ prefix: "restore-tests/" })).contents?.length, 1);
 assert.equal((await store("copies").list({ prefix: "weekly/" })).contents?.length, 1);
 step("the backup is encrypted, restored once as a test, and copied to a second place");

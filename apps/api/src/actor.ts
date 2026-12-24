@@ -1,4 +1,4 @@
-import type { TokenScope } from "@usetarsee/contract";
+import type { TokenScope } from "@bugmata/contract";
 import { sql } from "drizzle-orm";
 import { createMiddleware } from "hono/factory";
 import type { Auth } from "./auth.ts";

@@ -1,5 +1,5 @@
-import type { Report } from "@usetarsee/contract";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import type { Report } from "@bugmata/contract";
+import { sampleCapture } from "@bugmata/contract/samples";
 
 const QA = "sample_qa";
 const ENGINEER = "sample_engineer";

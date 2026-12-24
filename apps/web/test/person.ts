@@ -2,10 +2,10 @@ import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test as base } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 
-export const MAIL_FOLDER = `${tmpdir()}/usetarsee-web-test-mail`;
+export const MAIL_FOLDER = `${tmpdir()}/bugmata-web-test-mail`;
 
 /**
  * Playwright watches requests only while a page has a route. Chrome can lose a

@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "usetarsee",
+      "name": "bugmata",
       "devDependencies": {
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
@@ -13,11 +13,11 @@
       },
     },
     "apps/api": {
-      "name": "@usetarsee/api",
+      "name": "@bugmata/api",
       "version": "0.0.0",
       "dependencies": {
         "@hono/zod-openapi": "catalog:",
-        "@usetarsee/contract": "workspace:*",
+        "@bugmata/contract": "workspace:*",
         "age-encryption": "0.3.1",
         "aws4fetch": "1.0.20",
         "better-auth": "1.7.31",
@@ -36,11 +36,11 @@
       },
     },
     "apps/extension": {
-      "name": "@usetarsee/extension",
+      "name": "@bugmata/extension",
       "version": "0.0.1",
       "dependencies": {
-        "@usetarsee/contract": "workspace:*",
-        "@usetarsee/ui": "workspace:*",
+        "@bugmata/contract": "workspace:*",
+        "@bugmata/ui": "workspace:*",
         "dom-accessibility-api": "0.7.1",
         "lucide-react": "catalog:",
         "mediabunny": "1.66.8",
@@ -63,24 +63,24 @@
       },
     },
     "apps/practice": {
-      "name": "@usetarsee/practice",
+      "name": "@bugmata/practice",
       "version": "0.0.0",
       "devDependencies": {
         "@playwright/test": "catalog:",
         "@types/bun": "catalog:",
         "@types/selenium-webdriver": "4.35.7",
-        "@usetarsee/contract": "workspace:*",
+        "@bugmata/contract": "workspace:*",
         "selenium-webdriver": "4.55.0",
       },
     },
     "apps/web": {
-      "name": "@usetarsee/web",
+      "name": "@bugmata/web",
       "version": "0.0.0",
       "dependencies": {
         "@tanstack/react-query": "5.108.9",
         "@tanstack/react-router": "1.171.0",
-        "@usetarsee/contract": "workspace:*",
-        "@usetarsee/ui": "workspace:*",
+        "@bugmata/contract": "workspace:*",
+        "@bugmata/ui": "workspace:*",
         "lucide-react": "catalog:",
         "react": "catalog:",
         "react-dom": "catalog:",
@@ -100,19 +100,19 @@
       },
     },
     "packages/cli": {
-      "name": "@usetarsee/cli",
+      "name": "@bugmata/cli",
       "version": "0.0.0",
       "bin": {
-        "usetarsee": "dist/cli.js",
+        "bugmata": "dist/cli.js",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
-        "@usetarsee/contract": "workspace:*",
+        "@bugmata/contract": "workspace:*",
         "commander": "15.1.0",
       },
     },
     "packages/contract": {
-      "name": "@usetarsee/contract",
+      "name": "@bugmata/contract",
       "version": "0.0.0",
       "dependencies": {
         "@hono/zod-openapi": "catalog:",
@@ -125,14 +125,14 @@
       },
     },
     "packages/ui": {
-      "name": "@usetarsee/ui",
+      "name": "@bugmata/ui",
       "version": "0.0.0",
       "dependencies": {
         "@base-ui/react": "catalog:",
         "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.1",
         "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
         "@fontsource-variable/gabarito": "5.3.1",
-        "@usetarsee/contract": "workspace:*",
+        "@bugmata/contract": "workspace:*",
         "class-variance-authority": "0.7.1",
         "clsx": "2.1.1",
         "lucide-react": "catalog:",
@@ -769,19 +769,19 @@
 
     "@typescript/typescript-win32-x64": ["@typescript/typescript-win32-x64@7.1.2", "", { "os": "win32", "cpu": "x64" }, "sha512-SNVdGaIOq1Ju3DwgbFp6ZgO3mLjR2Glav8VZkTVcfl3yrVVnU5XXKHLHzSNuuQzh/eB72A/+ekqeJ3vr8ofvgQ=="],
 
-    "@usetarsee/api": ["@usetarsee/api@workspace:apps/api"],
+    "@bugmata/api": ["@bugmata/api@workspace:apps/api"],
 
-    "@usetarsee/cli": ["@usetarsee/cli@workspace:packages/cli"],
+    "@bugmata/cli": ["@bugmata/cli@workspace:packages/cli"],
 
-    "@usetarsee/contract": ["@usetarsee/contract@workspace:packages/contract"],
+    "@bugmata/contract": ["@bugmata/contract@workspace:packages/contract"],
 
-    "@usetarsee/extension": ["@usetarsee/extension@workspace:apps/extension"],
+    "@bugmata/extension": ["@bugmata/extension@workspace:apps/extension"],
 
-    "@usetarsee/practice": ["@usetarsee/practice@workspace:apps/practice"],
+    "@bugmata/practice": ["@bugmata/practice@workspace:apps/practice"],
 
-    "@usetarsee/ui": ["@usetarsee/ui@workspace:packages/ui"],
+    "@bugmata/ui": ["@bugmata/ui@workspace:packages/ui"],
 
-    "@usetarsee/web": ["@usetarsee/web@workspace:apps/web"],
+    "@bugmata/web": ["@bugmata/web@workspace:apps/web"],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 

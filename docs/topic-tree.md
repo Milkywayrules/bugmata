@@ -1,12 +1,12 @@
 # Topic tree
 
-Everything usetarsee has to decide or build. It starts from the founding brief and adds the topics that the brief did not mention.
+Everything bugmata has to decide or build. It starts from the founding brief and adds the topics that the brief did not mention.
 
 ## Overview
 
 ```mermaid
 mindmap
-  root((usetarsee))
+  root((bugmata))
     1 Product
       Users and loop
       Capture
@@ -239,17 +239,17 @@ flowchart LR
   - 5.3.2 Screen readers and keyboard, including the video player and timeline
   - 5.3.3 ➕ Captions or transcripts for recordings `open`
 - **5.4 Writing** ➕ `open`
-  - 5.4.1 Voice, terms and error messages ([writing skill](../.claude/skills/usetarsee-write-like-a-human/SKILL.md))
+  - 5.4.1 Voice, terms and error messages ([writing skill](../.claude/skills/bugmata-write-like-a-human/SKILL.md))
   - 5.4.2 One glossary for the interface, the CLI and the documentation
 - **5.5 Testing with people** ➕ `open`
   - 5.5.1 Watching real QA users try it
-  - 5.5.2 Collecting feedback inside the product, ideally with usetarsee itself
+  - 5.5.2 Collecting feedback inside the product, ideally with bugmata itself
 
 ## 6. Brand and marketing
 
-- **6.1 Name** ➕ `settled`: [usetarsee](decisions/2026-12-23-name-usetarsee.md)
+- **6.1 Name** ➕ `settled`: [bugmata](decisions/2026-12-24-name-bugmata.md)
   - 6.1.1 Domain
-  - 6.1.2 Trademarks: search the official registers before a public launch `open`
+  - 6.1.2 Trademarks: a first search [found no conflict](decisions/2026-12-24-name-bugmata.md). A lawyer has not looked `open`
   - 6.1.3 Matching names on GitHub, npm, stores and social media
 - **6.2 Identity**
   - 6.2.1 Mascot: [a yellow tarsier](decisions/2026-12-23-tarsier-mascot.md), its own name still open `mascot`

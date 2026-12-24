@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Button } from "@usetarsee/ui/button";
-import { sampleReport, sampleReportWithFix } from "@usetarsee/ui/sample-report";
-import { actionText } from "@usetarsee/ui/text";
+import { Button } from "@bugmata/ui/button";
+import { sampleReport, sampleReportWithFix } from "@bugmata/ui/sample-report";
+import { actionText } from "@bugmata/ui/text";
 import { useState } from "react";
 import { findStatus, ReportView } from "../../components/report-view.tsx";
 
 export const Route = createFileRoute("/_app/sample")({
-  head: () => ({ meta: [{ title: "Sample report · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Sample report · bugmata" }] }),
   component: Sample,
 });
 

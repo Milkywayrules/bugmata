@@ -1,4 +1,4 @@
-import type { CaptureInput } from "@usetarsee/contract";
+import type { CaptureInput } from "@bugmata/contract";
 import { forgetChoices } from "./choices.ts";
 import type { Entry, Intent, LiveState, VideoInfo } from "./messages.ts";
 import type { Mark } from "./picture.ts";
@@ -70,7 +70,7 @@ const reopen = () => {
 };
 function open(): Promise<IDBDatabase> {
   database ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("usetarsee-captures", 1);
+    const request = indexedDB.open("bugmata-captures", 1);
     request.addEventListener("upgradeneeded", () => {
       for (const name of STORES) request.result.createObjectStore(name);
     });

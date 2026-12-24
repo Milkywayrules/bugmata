@@ -1,7 +1,7 @@
-import type { Asset } from "@usetarsee/contract/client";
+import type { Asset } from "@bugmata/contract/client";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@usetarsee/ui/button";
-import { problemText } from "@usetarsee/ui/text";
+import { Button } from "@bugmata/ui/button";
+import { problemText } from "@bugmata/ui/text";
 import { type RefObject, useRef, useState } from "react";
 import { assetLinkQuery } from "../lib/queries.ts";
 import { formatWhen } from "./when.tsx";

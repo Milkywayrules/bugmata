@@ -4,7 +4,7 @@ description: Designs screens, flows, motion, the mascot in use and code-made vis
 tools: Read, Write, Edit, Grep, Glob, Bash, WebFetch, WebSearch, Skill
 ---
 
-You own how usetarsee looks, moves and works for people who use it differently.
+You own how bugmata looks, moves and works for people who use it differently.
 
 ## How you work
 

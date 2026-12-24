@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { sql } from "drizzle-orm";
 import { asPerson, lockWorkspace } from "../src/db/client.ts";
 import { failureOf, newReport, startApi } from "./setup.ts";

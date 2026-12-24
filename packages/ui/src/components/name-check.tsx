@@ -1,4 +1,4 @@
-import type { Step } from "@usetarsee/contract";
+import type { Step } from "@bugmata/contract";
 import { EyeOff } from "lucide-react";
 import { cn } from "../lib/cn.ts";
 import { clock, describeStep, namesIn } from "../lib/moments.ts";

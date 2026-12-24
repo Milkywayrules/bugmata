@@ -1,7 +1,7 @@
 import { meQuery, queryClient } from "./queries.ts";
 
 // Other tabs must not keep showing the person before.
-const tabs = new BroadcastChannel("usetarsee-session");
+const tabs = new BroadcastChannel("bugmata-session");
 tabs.addEventListener("message", () => location.reload());
 
 function personChanged(): void {

@@ -17,7 +17,7 @@ function folder(env: Env): string {
       ? [env["APPDATA"], join(homedir(), "AppData", "Roaming")]
       : [env["XDG_CONFIG_HOME"], join(homedir(), ".config")];
   // A relative path would mean the current folder, which can be a stranger's repository.
-  return join(set && isAbsolute(set) ? set : usual, "usetarsee");
+  return join(set && isAbsolute(set) ? set : usual, "bugmata");
 }
 const fileIn = (env: Env) => join(folder(env), "sign-in.json");
 

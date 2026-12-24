@@ -1,5 +1,5 @@
 ---
-name: usetarsee-align
+name: bugmata-align
 description: Brings everything that depends on a change in line with it, across docs, skills, rules, crew roles, code, names, the console and GitHub. Use when the owner writes "align", "sync everything", "update semuanya", "sesuaikan semua" or asks to update everything after a change, and after every decision or change of a rule, number, name or process.
 ---
 
@@ -31,8 +31,8 @@ List every form of the old thing: the number in digits and words, the old name, 
 Read [references/map.md](references/map.md). Can you reach the private repository? Then read its `map.md` too and walk both. If you can't, say so in the report.
 
 ```bash
-python3 .claude/skills/usetarsee-align/scripts/areas.py check
-python3 .claude/skills/usetarsee-align/scripts/areas.py find "four a week" "4 a week" "empat seminggu"
+python3 .claude/skills/bugmata-align/scripts/areas.py check
+python3 .claude/skills/bugmata-align/scripts/areas.py find "four a week" "4 a week" "empat seminggu"
 ```
 
 `check` fails when a file belongs to no area. Add it to the map first. `find` lists the hits for each area, and only counts them in areas that are history. Add `--history` to see those. For the private repository, add `--root <its folder>`.

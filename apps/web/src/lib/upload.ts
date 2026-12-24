@@ -1,11 +1,11 @@
-import { MAX_FILES, MAX_SCREENSHOT_BYTES, MAX_VIDEO_BYTES, mediaTypeOf } from "@usetarsee/contract";
+import { MAX_FILES, MAX_SCREENSHOT_BYTES, MAX_VIDEO_BYTES, mediaTypeOf } from "@bugmata/contract";
 import {
   addFiles,
   ApiError,
   completeAsset,
   type NewFile,
   type Upload,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 
 /** For the file dialog. The server checks the content of each file. */
 export const ACCEPTED = "image/png,image/jpeg,image/webp,video/mp4,video/webm";

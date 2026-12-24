@@ -66,7 +66,7 @@ Staging and production each get their own domain, database, buckets, keys and se
 | `DATABASE_BACKUP_URL` | | | ✓ | ✓ | The same with `usetarsee_backup:<password 3>` |
 | `DATABASE_ADMIN_URL` | | | ✓ | | The address that Coolify shows for the database |
 | `AUTH_SECRET` | | ✓ | | | 32 random characters or more |
-| `SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `usetarsee <hello@<domain>>` |
+| `SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `bugmata <hello@<domain>>` |
 | `MAIL_PER_DAY` | | ✓ | | | What the mail provider allows in a day |
 | `TRUSTED_IP_HEADER` | | ✓ | | | `x-real-ip`. Coolify's proxy overwrites it, whatever the caller sends |
 | `EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions. Leave it out in production until the first upload to a store, which gives the address. Until then only the CLI can connect |

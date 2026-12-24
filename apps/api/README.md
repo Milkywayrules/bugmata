@@ -12,7 +12,7 @@ flowchart LR
 
 | Path | What it holds |
 | --- | --- |
-| `src/routes/` | One function for each route in `@usetarsee/contract/routes` |
+| `src/routes/` | One function for each route in `@bugmata/contract/routes` |
 | `src/reports/` | How a report is stored, shown and moved on |
 | `src/actor.ts` | The one door to the data. Every route calls `enter` and uses the `run` it returns |
 | `src/auth.ts` | Sessions. Better Auth is used here and in `sign-in.ts`, and nowhere else |

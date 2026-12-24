@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import type { LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract";
+import type { LogEntry, NetworkRequest, Report, Step } from "@bugmata/contract";
 import { PORTS } from "../../../scripts/dev-env.ts";
 
 const server = `localhost:${PORTS.extensionTest}`;

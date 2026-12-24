@@ -1,15 +1,15 @@
-# @usetarsee/contract
+# @bugmata/contract
 
 The one definition of what the extension, API, web app and CLI say to each other. Apache-2.0, so that the CLI can use it. It must not import anything from an AGPL-3.0 folder.
 
 | Import | Holds | Used by |
 | --- | --- | --- |
-| `@usetarsee/contract` | Report format, status flow, limits and text cleaning, as Zod schemas and types | everyone |
-| `@usetarsee/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
-| `@usetarsee/contract/routes` | The route definitions behind `openapi.json` | API only |
-| `@usetarsee/contract/samples` | A small invented capture | tests, Storybook |
-| `@usetarsee/contract/text` | Text cleaning alone, without Zod | CLI |
-| `@usetarsee/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
+| `@bugmata/contract` | Report format, status flow, limits and text cleaning, as Zod schemas and types | everyone |
+| `@bugmata/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
+| `@bugmata/contract/routes` | The route definitions behind `openapi.json` | API only |
+| `@bugmata/contract/samples` | A small invented capture | tests, Storybook |
+| `@bugmata/contract/text` | Text cleaning alone, without Zod | CLI |
+| `@bugmata/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
 
 ## Two formats
 
