@@ -36,6 +36,24 @@ Use Indonesian where people do: coba, cek, jalan (it works), kirim, simpan, baya
 
 In the app, use the word that Indonesian apps already show, such as "Pembayaran berhasil" and not "Terbayar".
 
+## Let it sound spoken
+
+Grammar that is correct in every line is what gives us away. In talk, the feeling sits in small words and in the order of the sentence.
+
+| Word | What it adds | Example |
+| --- | --- | --- |
+| sih | doubt, or a small complaint | Katanya sih udah fix. |
+| kok | surprise, or "I told you so" | Lah, kok error lagi? |
+| lah, loh | caught by surprise | Loh, iya. Nanya terus dia. |
+| kan | you know this already | Kan udah aku bilang. |
+| dong, deh | pushing, or giving in | Cek dulu dong. Ya udah deh. |
+| mah | brushing it off | Halah, loading mah semua juga bilang gitu. |
+
+- **Put the news first and the person last:** "Nanya terus dia" and not "Dia bertanya terus".
+- **Repeat for effect:** nggak dibales-bales, dari tadi muter-muter doang.
+- **Leave out the subject** when everybody knows who it is.
+- **One small word in a sentence is enough.** Three of them sound like an advert that wants to be young.
+
 ## Patterns to remove
 
 - **Mirrored English idioms:** "kata terakhir di tangan manusia" (the last word), "di penghujung hari" (at the end of the day), "membawa ke level berikutnya".
@@ -53,10 +71,12 @@ The first rows come from our own first drafts. Add every correction from the own
 | Before | After | Why |
 | --- | --- | --- |
 | Beres! Udah jalan. | Udah aku fix, coba lagi ya. | This is what people type in chat |
-| Kata terakhir tetap di tangan manusia. | Yang nge-close tetap orang. | English idiom |
+| Kata terakhir tetap di tangan manusia. Later: Yang nge-close tetap orang. | Katanya sih udah fix. | The first is an English idiom. The second is a slogan that nobody would say, and the owner rejected it |
 | Akar masalahnya ketemu! | Ketemu root cause-nya! | People keep the English term |
 | Tes hijau belum tentu bug-nya hilang. | Test-nya ijo semua, soalnya test-nya yang diganti. | Lesson replaced by the situation |
 | Baru fix | Beneran fix | "Baru" also reads as "just now" |
+| Satu yang bikin. Satu lagi nyari rusaknya. | Yang satu ngoding. Yang satu lagi kerjaannya nyinyir. | Mirrored pair, and no opinion |
+| Aku udah minta jawabannya. Sumpah. | Udah nanya, Pak! Nggak dibales-bales! | This is how people complain |
 | siapa yang berhak bilang bug udah beres? | siapa yang boleh nge-close tiket: dev atau QA? | A question that people can answer |
 
 ## Where this comes from
