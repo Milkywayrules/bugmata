@@ -247,7 +247,7 @@ describe("capture", () => {
     expect(acceptsStep({ ...base, action: "type", chosen: "hunter2" })).toBe(false);
   });
 
-  test("the number of presses never gives a hidden choice away", () => {
+  test("a control with a hidden choice loses its press count and the names of moving keys", () => {
     const steps = [
       { t_ms: 1, action: "select", value: "[masked]", keystrokes: 7 },
       { t_ms: 2, action: "key", role: "listbox", key: "ArrowDown", keystrokes: 4 },

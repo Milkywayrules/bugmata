@@ -19,14 +19,14 @@ This changes one part of [what a capture contains](2026-12-23-what-a-capture-con
 The server cannot see whether QA really revealed an option, so these rules live in the extension and need tests there.
 
 - **A choice is one `select` step on the dropdown.** This also holds for dropdowns that a page builds itself, with the roles `combobox`, `listbox` and `option`. The step leaves out the name, place and number of the option, and the name of the dropdown leaves out its current choice.
-- **Controls with a hidden choice** are dropdowns, suggestion lists under a text field, sliders, and fields for a number, date or time.
+- **Controls with a hidden choice** are dropdowns, suggestion lists under a text field, sliders, and fields for a number, date or time, with the calendar that opens from such a field. A day picked there is a choice too, so its name is left out.
 - **The option stays outside the step, in memory.** A step says `[masked]` until QA reveals that option. It is deleted on submit, on discard and at the next recording.
 - **QA sees exactly what is sent,** after the filter for secrets. When the filter leaves nothing, the step says `[masked]`. Hiding the name of a dropdown hides its option too.
 - **One reveal covers one step.** In a list with several choices, it covers everything chosen in that step.
 - **No key while an input method composes a word,** such as for Japanese. There, arrows and Enter pick what is typed.
 - **A key together with Ctrl, Alt or the Command key has no name,** because plain Enter would be wrong for Ctrl+Enter.
 
-A page can build a dropdown from plain elements without any role. The extension cannot recognize those, so the option appears as the name of a click. QA sees it on the check screen, like every other name.
+A page can build a dropdown from plain elements without any role, or from a menu, a tree or a table. The extension cannot tell those from ordinary buttons and rows, so the option appears as the name of a click. QA sees it on the check screen, like every other name.
 
 ## Why
 
