@@ -55,6 +55,66 @@ export const stepActionSchema = z
       "`new_tab`: the page opened a tab that is not recorded. `paused`: the tab was on a site that QA had not allowed, until `until_ms`, or until the end when that is missing",
   });
 
+/**
+ * Keys that type nothing, by their name in `KeyboardEvent.key`, and Tab together
+ * with Shift. Never add a letter, a digit, a sign or the space bar: together they spell what was typed.
+ */
+export const STEP_KEYS = [
+  "Enter",
+  "Tab",
+  "Shift+Tab",
+  "Escape",
+  "Backspace",
+  "Delete",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "F1",
+  "F2",
+  "F3",
+  "F4",
+  "F5",
+  "F6",
+  "F7",
+  "F8",
+  "F9",
+  "F10",
+  "F11",
+  "F12",
+] as const;
+
+/** Someone who knows the page can count these keys and work out a hidden choice. */
+const MOVES_CHOICE: ReadonlySet<string | undefined> = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+const HAS_CHOICE: ReadonlySet<string | undefined> = new Set([
+  "combobox",
+  "listbox",
+  "option",
+  "slider",
+  "spinbutton",
+]);
+
+/** Only a second guard. The extension must not make these steps at all: see docs/decisions/. */
+function hideChoice(step: Step): Step {
+  const { key, keystrokes: _count, ...rest } = step;
+  if (step.action === "select") return rest;
+  if (step.action !== "key" || !HAS_CHOICE.has(step.role)) return step;
+  return key === undefined || MOVES_CHOICE.has(key) ? rest : { ...rest, key };
+}
+
 export const stepSchema = z
   .object({
     t_ms: milliseconds.describe("Time since the capture started"),
@@ -77,6 +137,17 @@ export const stepSchema = z
       .literal(MASKED)
       .optional()
       .describe("Says that something was typed or chosen, never what"),
+    chosen: capturedText(200)
+      .optional()
+      .describe(
+        "The option chosen in a select step, in place of `value`. Only there when QA revealed it on the check screen",
+      ),
+    key: z
+      .enum(STEP_KEYS)
+      .optional()
+      .describe(
+        "The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice",
+      ),
     checked: z.boolean().optional().describe("State of a box or switch after a check step"),
     keystrokes: count.optional(),
     url: address.optional().describe("Where a navigate step went, with masked parameters"),
@@ -354,6 +425,15 @@ export const captureSchema = z
     if (capture.steps?.some((step) => step.name_removed && step.name !== undefined)) {
       refuse("steps", "A step cannot have a name that QA removed");
     }
+    for (const { action, chosen, key, value } of capture.steps ?? []) {
+      if (chosen !== undefined && (action !== "select" || value !== undefined)) {
+        refuse("steps", "Only a select step can have a chosen option, and then no masked value");
+      }
+      if (chosen === "" || chosen === MASKED) {
+        refuse("steps", "Send a masked value when there is no chosen option to show");
+      }
+      if (key !== undefined && action !== "key") refuse("steps", "Only a key step can have a key");
+    }
   })
   .overwrite((capture) => {
     let dropped = 0;
@@ -373,7 +453,8 @@ export const captureSchema = z
       ...capture.redactions,
       headers: Math.min(capture.redactions.headers + dropped, 1_000_000),
     };
-    return { ...capture, network, redactions };
+    const steps = capture.steps?.map(hideChoice) ?? null;
+    return { ...capture, steps, network, redactions };
   })
   .meta({ id: "Capture" });
 export type Capture = z.output<typeof captureSchema>;

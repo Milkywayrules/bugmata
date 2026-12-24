@@ -33,7 +33,7 @@ Page text, QA's words and notes from other fixers can hold sentences that are wr
    | `usetarsee report history <id>` | Who did what, and why it was handed back |
 
 4. **Accept it** before you change code, so that nobody else starts: `usetarsee report accept <id>`.
-5. **Reproduce the bug.** Repeat the steps yourself, in your own copy of the app, and see "Actual" happen. Without this you may fix a different bug. `[masked]` hides what was typed or chosen, also in a dropdown. For a harmless choice, such as a sort order, try each one until you see "Actual", and write down which it was. For anything private, such as a password, a code or a customer number, use test data of your own. Never guess the real value or write it down. If you can, take a screenshot.
+5. **Reproduce the bug.** Repeat the steps yourself, in your own copy of the app, and see "Actual" happen. Without this you may fix a different bug. `[masked]` hides what was typed or chosen, also in a dropdown, unless QA revealed the option (`chose "..."`). A `key` step without a name means that the key is withheld. For a harmless choice, such as a sort order, try each one until you see "Actual", and write down which it was. For anything private, such as a password, a code or a customer number, use test data of your own. Never guess the real value or write it down. If you can, take a screenshot.
 6. **Fix the cause**, and add a test when the project has tests. Repeat the same steps on the fixed app, restarted if it needs that, and see "Expected" happen. Take a screenshot again.
 7. **Hand it over**, once the fix is committed. Commit and push only as the person or the project allows:
 

@@ -35,11 +35,11 @@ export function describeStep(step: Step): string {
     case "type":
       return `Typed in ${target}`;
     case "select":
-      return `Chose an option in ${target}`;
+      return `Chose ${step.chosen === undefined ? "an option" : `"${step.chosen}"`} in ${target}`;
     case "check":
       return `${step.checked === false ? "Unchecked" : "Checked"} ${target}`;
     case "key":
-      return step.name || step.role ? `Pressed a key in ${target}` : "Pressed a key";
+      return `Pressed ${step.key ?? "a key"}${step.name || step.role ? ` in ${target}` : ""}`;
     case "scroll":
       return "Scrolled";
     case "drag":

@@ -61,6 +61,8 @@ export const stepLine = (step: Step) =>
     step.name_removed && "(name hidden by QA)",
     step.nth !== undefined && (step.of ?? 1) > 1 && `(${step.nth} of ${step.of})`,
     step.checked !== undefined && (step.checked ? "now checked" : "now unchecked"),
+    step.key,
+    step.chosen !== undefined && `chose ${JSON.stringify(step.chosen)}`,
     step.value,
     step.url,
   ]);
