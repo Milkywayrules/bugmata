@@ -651,6 +651,11 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
       "img",
       "click Shoes",
     ],
+    [
+      `<div><b>जनवरी 2026</b><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
+      "i",
+      "select",
+    ],
     // The label passes the click on a day or an option on to its field.
     [
       `<label>Birth <input aria-label="Birth" /><i>${many(31, (at) => `<span>${at}.</span> `)}</i></label>`,
@@ -667,6 +672,7 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
   ];
   await shop.evaluate(
     (all) => {
+      document.documentElement.lang = "hi";
       document.body.innerHTML = all
         .map((html, at) => `<div id="place${at}">${html}</div>`)
         .join("");
@@ -694,6 +700,7 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
     false,
     false,
     true,
+    false,
     false,
     false,
     false,

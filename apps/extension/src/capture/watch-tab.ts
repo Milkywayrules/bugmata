@@ -221,12 +221,14 @@ export function watchTab(onEnd: () => void): void {
       chosenAt = String(place(event));
       return onChoice(calendar ? (fieldBehind(calendar) ?? calendar) : dropdownOf(element));
     }
+    const tells = placeTells(element);
+    if (tells) chosenAt = String(place(event));
     step(element, {
       action: "click",
       t_ms: Date.now(),
       // A press of Enter also makes a click, at no place.
       ...((event.clientX || event.clientY) &&
-        !placeTells(element) &&
+        !tells &&
         // A label around a calendar or a list passes the click on a choice on to its field.
         String(place(event)) !== chosenAt && { at: place(event) }),
     });

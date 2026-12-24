@@ -157,11 +157,13 @@ function goesOn(texts: string[]): boolean {
 
 /** "March", "March 2026", "março de 2026" or "2026年3月", and not a whole date, which many lists have. */
 const isMonth = (text: string) =>
+  text.length < 50 &&
   isMonthName(
     text
       // Some languages write a short word next to the year.
       .replace(/(?:(?<!\p{L})(?:de|del|năm) )?(?<!\d)\d{4}(?!\d)(?:[年년]| ?[гр]\.)?/iu, "")
-      .replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, ""),
+      // Names in Hindi and others end in a mark that is no letter.
+      .replace(/^[^\p{L}\p{M}\d]+|[^\p{L}\p{M}\d]+$/gu, ""),
   );
 /** Whether something around it names the month, such as a heading, a button or a dropdown. */
 function isDated(grid: Element): boolean {
