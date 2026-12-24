@@ -652,7 +652,7 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
       "click Shoes",
     ],
     [
-      `<div><b>जनवरी 2026</b><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
+      `<div><b>\u{1F5D3}\uFE0F जनवरी 2026 \u25B6\uFE0F</b><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
       "i",
       "select",
     ],

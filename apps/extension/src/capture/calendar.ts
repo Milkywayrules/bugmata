@@ -162,8 +162,8 @@ const isMonth = (text: string) =>
     text
       // Some languages write a short word next to the year.
       .replace(/(?:(?<!\p{L})(?:de|del|năm) )?(?<!\d)\d{4}(?!\d)(?:[年년]| ?[гр]\.)?/iu, "")
-      // Names in Hindi and others end in a mark that is no letter.
-      .replace(/^[^\p{L}\p{M}\d]+|[^\p{L}\p{M}\d]+$/gu, ""),
+      // Names in Hindi and others end in a mark that is no letter. Emoji have such marks too.
+      .replace(/^[^\p{L}\d]+|[^\p{L}\p{M}\d][^\p{L}\d]*$/gu, ""),
   );
 /** Whether something around it names the month, such as a heading, a button or a dropdown. */
 function isDated(grid: Element): boolean {
