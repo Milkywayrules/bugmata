@@ -87,6 +87,8 @@ function linesFor(step: Step): string[] {
   const target = locator(step);
   switch (step.action) {
     case "click":
+      // A click in the middle would move the slider there.
+      if (step.role === "slider") return linesFor({ ...step, action: "type" });
       return [`await ${target}.click();`];
     case "type": {
       // A slider ignores letters and digits.
@@ -123,10 +125,10 @@ function linesFor(step: Step): string[] {
       return [`await ${place}.press(${key});`];
     }
     case "scroll":
-      return [comment("QA scrolled in", describe(step))];
+      return [comment("QA scrolled, which this draft leaves out, in", describe(step))];
     case "drag":
       return [
-        `await ${target}.dragTo(page.locator(${fillIn("a selector for where it was dropped")}));`,
+        `await ${target}.dragTo(page.locator(${fillIn("a selector for where it was dropped, with a targetPosition when the exact place matters")}));`,
       ];
     case "upload": {
       // The recorder calls the control for files a button. Anything else took a file by dragging.
@@ -152,12 +154,14 @@ function linesFor(step: Step): string[] {
 
 /** A page that opens later than this after a step was probably not opened by it. */
 const CAUSED = 2000;
+const OPENS_PAGES: ReadonlySet<Step["action"]> = new Set(["click", "key", "select", "check"]);
 
 /** The code for all steps, from the page where QA pressed Start. */
 function linesForAll(steps: readonly Step[], start: string): string[] {
   const lines: string[] = [];
   let address = start;
-  let endOfLast: number | undefined;
+  /** When a step ended that can still open a page. It opens one at most. */
+  let cause: number | undefined;
   for (let index = 0; index < steps.length; index++) {
     const step = steps[index]!;
     const next = steps[index + 1];
@@ -171,13 +175,19 @@ function linesForAll(steps: readonly Step[], start: string): string[] {
       // The page has just been opened.
       if (index === 0 && sameAddress) continue;
       lines.push(comment("The page went to", place));
-      const caused = endOfLast !== undefined && step.t_ms - endOfLast < CAUSED;
+      const caused = cause !== undefined && step.t_ms - cause < CAUSED;
+      cause = undefined;
       if (!caused || sameAddress) {
         lines.push(
           `${fillIn("page.reload(), page.goBack() or open() if QA did this, or remove this line if the page did it by itself")};`,
         );
       }
       continue;
+    }
+    // Dragging a slider ends with a click on it, which adds nothing.
+    const last = steps[index - 1];
+    if (step.role === "slider" && step.action === "click" && last?.action === "type") {
+      if (last.role === "slider" && last.name === step.name && last.nth === step.nth) continue;
     }
     if (step.nth && step.of && step.of > 1) {
       lines.push(
@@ -186,11 +196,11 @@ function linesForAll(steps: readonly Step[], start: string): string[] {
     }
     if (step.action === "click" && isSame(step, next) && next!.t_ms - step.t_ms < DOUBLE_CLICK) {
       lines.push(`await ${locator(step)}.dblclick();`);
-      endOfLast = next!.t_ms;
+      cause = next!.t_ms;
       index++;
     } else {
       lines.push(...linesFor(step));
-      endOfLast = step.until_ms ?? step.t_ms;
+      cause = OPENS_PAGES.has(step.action) ? (step.until_ms ?? step.t_ms) : undefined;
     }
   }
   return lines;
@@ -235,6 +245,7 @@ export function draftTest(report: Report, steps: readonly Step[] | null): TestDr
     "// Hidden values are missing on purpose. Use test data of your own, never the real value.",
     "//",
     "// Good to know:",
+    "// - A test is faster than QA. Wait for what QA saw after a step before you start the next one.",
     "// - A field for a date or time needs fill() in place of pressSequentially().",
     "// - selectOption() works for the dropdowns of the browser. Click one that the page builds itself.",
     "// - A step inside a frame looks like any other. Use page.frameLocator() when an element is in one.",

@@ -143,7 +143,9 @@ describe("steps", () => {
   });
 
   test("keep which of several equal elements it was, and the pace of typing", () => {
-    expect(draft({ role: "button", name: "Details", nth: 2, of: 5 })).toContain(".nth(1).click()");
+    const details = draft({ role: "button", name: "Details", nth: 2, of: 5 });
+    expect(details).toContain(".nth(1).click()");
+    expect(details).toContain("// QA used number 2 of 5 like this:");
     expect(
       draft({ action: "type", role: "searchbox", name: "Search", keystrokes: 4, until_ms: 400 }),
     ).toContain("{ delay: 100 }");
@@ -177,7 +179,13 @@ describe("steps", () => {
     const go = { action: "navigate", url: "/lost" } as const;
     expect(draft(go)).toContain('await open("/orders");');
     expect(draft(go)).toContain("page.goBack()");
-    expect(draft(save, { ...go, t_ms: 9000 })).toContain("page.goBack()");
+    expect(draft(save, { ...go, t_ms: 2500 })).toContain("page.goBack()");
+    // Back, after looking around on the page that the click opened.
+    const back = { ...go, url: "https://shop.example/orders", t_ms: 900 };
+    expect(draft(save, { ...go, t_ms: 100 }, back)).toContain("page.goBack()");
+    const open = { ...go, t_ms: 100 };
+    const text = draft(save, open, { action: "scroll", t_ms: 300 }, back);
+    expect(text).toContain("page.goBack()");
     // A reload, also when it comes quickly.
     expect(draft(save, { ...go, url: "https://shop.example/orders" })).toContain("page.goBack()");
   });
@@ -190,8 +198,26 @@ describe("steps", () => {
     expect(draft(key)).toContain('page.keyboard.press("Enter")');
   });
 
+  test("an element whose role takes no name from its text is found by that text", () => {
+    expect(draft({ role: "listitem", name: "Aceh beans" })).toContain(
+      '.or(page.getByRole("listitem").filter({ hasText: "Aceh beans" })).click()',
+    );
+  });
+
+  test("a pause and a new tab stop the test, and the reader learns what else to watch for", () => {
+    expect(draftTest(report(), [step({ action: "paused" })]).to_fill_in).toBe(2);
+    expect(draftTest(report(), [step({ action: "new_tab" })]).to_fill_in).toBe(2);
+    expect(draft()).toContain("// - A field for a date or time");
+    expect(draft()).toContain("// - A step inside a frame");
+  });
+
   test("a slider is moved and not typed in", () => {
-    expect(draft({ action: "type", role: "slider", name: "Volume" })).toContain(".fill(fillIn(");
+    const volume = { role: "slider", name: "Volume" };
+    const dragged = draft({ ...volume, action: "type" }, { ...volume, t_ms: 90 });
+    expect(dragged).toContain(".fill(fillIn(");
+    expect(dragged.match(/Volume/g)).toHaveLength(2);
+    expect(draft(volume)).toContain(".fill(fillIn(");
+    expect(draft(volume)).not.toContain(".click()");
   });
 
   test("a file goes to the control that QA used", () => {
