@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 import { clientOf, expectAccessible, newFixer, newReport, signIn } from "./person.ts";
@@ -227,7 +227,29 @@ const comeBack = (page: Page) =>
     window.dispatchEvent(new Event("visibilitychange"));
   });
 
+/** What the page asked for, and when. A lost answer is hard to explain without it. */
+const requests = new WeakMap<Page, string[]>();
+function recordRequests(page: Page) {
+  const list: string[] = [];
+  requests.set(page, list);
+  const record = (what: string) => (request: Request) => {
+    // Without the query, because an upload address holds a signature.
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/assets/")) return;
+    list.push(`${new Date().toISOString().slice(17, 23)} ${what} ${request.method()} ${pathname}`);
+  };
+  page.on("request", record("asked "));
+  page.on("requestfinished", record("done  "));
+  page.on("requestfailed", record("failed"));
+}
+test.afterEach(({ page }, info) => {
+  const list = requests.get(page);
+  if (!list || info.status === info.expectedStatus) return;
+  console.log(`Requests of "${info.title}":\n${list.slice(-40).join("\n")}`);
+});
+
 async function openHandOver(page: Page) {
+  recordRequests(page);
   await page.goto("/");
   await signIn(page);
   const { report } = await newReport(page);
