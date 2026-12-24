@@ -1,6 +1,6 @@
 # Browser extension
 
-For Chrome 126 and Firefox 140, and newer versions of both. AGPL-3.0. QA will use it to record a bug and send it to a project. This version can only connect the browser to a project.
+For Chrome 126 and Firefox 140, and newer versions of both. AGPL-3.0. QA uses it to record a bug and send it to a project.
 
 ```mermaid
 flowchart LR
@@ -10,6 +10,35 @@ flowchart LR
   S -->|code| T[Project token for 90 days<br/>may only create reports]
   T --> N[Same tab: pin the button,<br/>then record a bug]
 ```
+
+## How a recording goes
+
+```mermaid
+flowchart LR
+  P[Popup] -->|Record| A[Browser asks for<br/>this one site]
+  A --> W[Steps, requests and console<br/>go to the store in the browser]
+  A -->|with video| V[Tab for the video]
+  V --> W
+  W -->|Stop| C[QA checks everything,<br/>covers and removes]
+  C -->|Submit| S[Server and file storage]
+```
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Background | [capture/recorder.ts](src/capture/recorder.ts) | Starts, pauses and stops. It checks each message from a page, because the page could have written it |
+| In the page | [in-page.ts](src/entrypoints/in-page.ts) | Sees requests and console messages, by standing in front of `fetch`, `XMLHttpRequest` and `console` |
+| Beside the page | [capture/watch-tab.ts](src/capture/watch-tab.ts) | Sees steps, and hides secrets before anything leaves the page |
+| Store | [capture/store.ts](src/capture/store.ts) | IndexedDB of the extension, so that a crash or a closed browser loses little |
+| Video | [entrypoints/video](src/entrypoints/video) | One tab in Chrome, one window in Firefox |
+| Check | [entrypoints/check](src/entrypoints/check) | Shows everything, and sends it |
+
+Our scripts run only in allowed sites and only during a recording. On any other site the recording pauses, and a video turns black and silent.
+
+**What it does not see:** requests from workers, `sendBeacon`, `WebSocket` and the loading of images, scripts and pages. Frames from sites that QA did not allow. A page can also notice the recorder and switch off its view of requests and console messages. Whatever happened before QA pressed Record. The report lists worker requests and frames as missing.
+
+**Sending again is safe.** The report is fixed before its first byte leaves, and the server knows it by its id. So a second try never makes a second report.
+
+The shortcuts are Alt+Shift+U for the popup, Alt+Shift+K to record or stop, and Alt+Shift+S for a screenshot. People can change them in the browser.
 
 ## Run it
 
@@ -26,7 +55,7 @@ To load a build by hand, open `chrome://extensions`, turn on developer mode and 
 
 ## Rules
 
-- **Few permissions.** After the installation it can reach no site at all. It asks for one server when a person connects to it, and gives that permission back when they disconnect. A new permission needs a security review, and the build stops until its check in [wxt.config.ts](wxt.config.ts) is changed too.
+- **Few permissions.** After the installation it can reach no site at all. It asks for one server when a person connects to it, and gives that permission back when they disconnect. It asks for each site that they record, and they can take that back in the settings. The [decision](../../docs/decisions/2026-12-23-extension-permissions.md) says what each permission is for. A new one needs a security review, and the build stops until its check in [wxt.config.ts](wxt.config.ts) is changed too.
 - **The token stays out of web pages.** It lies in IndexedDB of the extension. `storage.local` would be open to code that we run inside a web page.
 - **The ids in [ids.ts](ids.ts) are for development and never change.** The stores use [other ids](../../docs/decisions/2026-12-23-extension-ids.md). A sign-in returns to an address that follows from them, and the server accepts only known addresses (`EXTENSION_REDIRECTS`). A server for store users needs the addresses of the store ids, and only those: anyone can build an extension with the ids in this folder.
 - **Test builds are separate.** Only they may reach this machine without asking, because a test cannot press a button in the question of the browser.
@@ -35,10 +64,11 @@ The icons come from [brand/](../../brand/README.md), which has [its own license]
 
 ## Tests
 
-The tests use a real API and a simple page in place of `/connect`. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605.
+The tests use a real API and the built web app, so run `bun run build` in the root first. Playwright drives Chromium. It cannot load an extension in Firefox, so Selenium drives a Firefox in Docker there. They use the ports 4603 to 4605. [chrome.ts](test/chrome.ts) and [firefox.ts](test/firefox.ts) press the buttons in the real popup, which neither tool can do by itself.
+
+A browser driver changes a `<select>` with events that a page could also make, and the recorder ignores those. Use the keyboard in a test.
 
 ## Not here yet
 
-Recording, screenshots, video, removing secrets, the check screen and sending a report. The page `/connect` in the web app is also still missing, so connecting works only in the tests.
-
-Firefox shows what an extension collects when a person installs it. Extend `data_collection_permissions` in [wxt.config.ts](wxt.config.ts) in the same change that adds recording.
+- **License notices.** `mediabunny` is under MPL-2.0 and `dom-accessibility-api` under MIT. Both texts have to be in the package before the first release in a store.
+- **Browser and system details in Firefox.** Mozilla may count them as `technicalAndInteraction`, which people can refuse. Check that before the first release in its store.

@@ -5,5 +5,5 @@
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "types": ["bun", "vite/client", "wxt/vite-builder-env"]
   },
-  "include": ["src", "test", "*.ts"]
+  "include": ["src", "test", "*.ts", ".wxt/wxt.d.ts"]
 }

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>Test shop</title>
+  <style>
+    body {
+      font: 16px sans-serif;
+      margin: 24px;
+    }
+    label,
+    button {
+      display: block;
+      margin: 12px 0;
+    }
+    iframe {
+      height: 40px;
+      width: 300px;
+    }
+  </style>
+  <h1>Checkout</h1>
+  <form>
+    <label>Email <input name="email" type="email" /></label>
+    <label>Password <input name="password" type="password" /></label>
+    <label
+      >Country
+      <select>
+        <option>Norway</option>
+        <option>Peru</option>
+      </select></label
+    >
+    <label><input type="checkbox" /> I agree</label>
+    <button>Pay</button>
+  </form>
+  <div role="gridcell" id="notify" aria-labelledby="notify email2">
+    Notify <input name="days" value="cell-7" /> days
+  </div>
+  <span id="town">Town</span>
+  <button
+    id="place"
+    aria-labelledby="town place"
+    aria-haspopup="listbox"
+    type="button"
+    aria-controls="places"
+  >
+    Lima <span aria-hidden="true">▼</span>
+  </button>
+  <div role="listbox" id="places">
+    <div role="option">Oslo</div>
+    <div role="option" id="choice" tabindex="0">Cusco</div>
+    <div role="option">
+      <label><input type="checkbox" id="tick" /> Quito</label>
+    </div>
+  </div>
+  <button id="customer" type="button">Open Priya Raman</button>
+  <a href="/shop?step=2&session=hunter2hunter2">Next step</a>
+  <a id="away">Help on another site</a>
+  <input id="email2" aria-label="Other" value="cell-8" />
+  <iframe title="Payment" id="payment"></iframe>
+  <script>
+    if (new URLSearchParams(location.search).has("frame")) {
+      const frame = document.createElement("iframe");
+      frame.title = "Shop";
+      frame.src = `${location.origin.replace("127.0.0.1", "localhost")}/shop`;
+      frame.style = "width:600px;height:400px";
+      document.body.append(frame);
+    }
+    // The other name of this machine counts as another site.
+    const other = location.origin.replace("localhost", "127.0.0.1");
+    document.querySelector("#away").href = `${other}/shop`;
+    document.querySelector("#payment").src = `${other}/frame`;
+    console.log("shop is ready", { items: 2 });
+    document.querySelector("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const email = document.querySelector("[name=email]").value;
+      const password = document.querySelector("[name=password]").value;
+      const answer = await fetch(
+        `/shop/pay?email=${encodeURIComponent(email)}&token=tok_9f8e7d6c5b4a39281706`,
+        {
+          method: "POST",
+          headers: {
+            authorization: "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJlc2lnbmF0dXJl",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({ password }),
+        },
+      );
+      console.error(`payment failed for ${email} with ${password}: ${answer.status}`);
+      setTimeout(() => {
+        throw new TypeError("cart.total is not a function");
+      });
+    });
+  </script>
+</html>

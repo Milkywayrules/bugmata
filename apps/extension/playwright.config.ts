@@ -5,6 +5,8 @@ export default defineConfig({
   testDir: "test",
   forbidOnly: !!process.env["CI"],
   timeout: 30_000,
+  // Each test has a browser of its own.
+  fullyParallel: true,
   webServer: {
     command: "bun test/serve.ts",
     url: `http://localhost:${PORTS.extensionTest}/api/health`,

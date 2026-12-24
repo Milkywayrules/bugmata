@@ -3,7 +3,17 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "wxt";
 import { CHROME_KEY, FIREFOX_ID } from "./ids.ts";
 
-const SERVERS = ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"];
+/**
+ * What QA can allow, one site at a time: their server, and each site that they
+ * record. Test sites inside a company often have no https.
+ */
+const SITES = ["https://*/*", "http://*/*"];
+/**
+ * - activeTab: a screenshot of the tab in which QA presses our button.
+ * - identity: the sign-in window.
+ * - scripting: puts the recorder into the pages of an allowed site while QA records.
+ */
+const PERMISSIONS = ["activeTab", "identity", "scripting"];
 
 const forStores = () => process.env["STORE_BUILD"] === "1";
 
@@ -24,18 +34,32 @@ export default defineConfig({
   manifestVersion: 3,
   // The tests get builds of their own, because those may reach this machine.
   outDirTemplate: "{{browser}}-mv{{manifestVersion}}{{modeSuffix}}",
-  zip: { artifactTemplate: "{{browser}}{{modeSuffix}}.zip" },
+  zip: {
+    artifactTemplate: "{{browser}}{{modeSuffix}}.zip",
+    excludeSources: ["test-results/**"],
+  },
   vite: () => ({ plugins: [react(), tailwind()] }),
   manifest: ({ browser, command, mode }) => ({
     name: "usetarsee",
-    permissions: ["identity"],
-    // Asked for one address at a time: the server that this person connects to.
-    optional_host_permissions: SERVERS,
+    permissions: PERMISSIONS,
+    // Never asked for all at once.
+    optional_host_permissions: SITES,
     // No test can press a button in the browser's own permission question.
     ...(mode === "test" && { host_permissions: ["http://localhost/*"] }),
+    commands: {
+      _execute_action: { suggested_key: { default: "Alt+Shift+U" } },
+      record: {
+        suggested_key: { default: "Alt+Shift+K" },
+        description: "Start or stop recording",
+      },
+      screenshot: {
+        suggested_key: { default: "Alt+Shift+S" },
+        description: "Take a screenshot",
+      },
+    },
     icons: { 16: "icon-16.png", 32: "icon-32.png", 48: "icon-48.png", 128: "icon-128.png" },
     content_security_policy: {
-      extension_pages: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src https: http://localhost:* http://127.0.0.1:*${command === "serve" ? " ws://localhost:*" : ""}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+      extension_pages: `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' blob:; media-src blob:; connect-src https: http://localhost:* http://127.0.0.1:*${command === "serve" ? " ws://localhost:*" : ""}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
     ...(browser === "firefox"
       ? {
@@ -43,7 +67,17 @@ export default defineConfig({
             gecko: {
               id: firefoxId(),
               strict_min_version: "140.0",
-              data_collection_permissions: { required: ["authenticationInfo"] },
+              // Shown by Firefox at the installation. Nothing of it goes out before QA
+              // presses Submit. The video can hold a voice, and a screenshot anything.
+              data_collection_permissions: {
+                required: [
+                  "authenticationInfo",
+                  "browsingActivity",
+                  "personallyIdentifyingInfo",
+                  "websiteActivity",
+                  "websiteContent",
+                ],
+              },
             },
           },
         }
@@ -65,7 +99,9 @@ export default defineConfig({
         "web_accessible_resources",
       ].filter((key) => key in others);
       const rights = [permissions, optional_host_permissions, more];
-      if (JSON.stringify(rights) !== JSON.stringify([["identity"], SERVERS, []])) {
+      // Written out once more on purpose: whoever changes the rights has to come here.
+      const reviewed = [["activeTab", "identity", "scripting"], ["https://*/*", "http://*/*"], []];
+      if (JSON.stringify(rights) !== JSON.stringify(reviewed)) {
         throw new Error("The rights of the extension changed. Get a review and update this check.");
       }
     },

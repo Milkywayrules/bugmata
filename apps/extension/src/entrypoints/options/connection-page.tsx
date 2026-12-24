@@ -14,6 +14,7 @@ import {
   onChangeElsewhere,
   readConnection,
 } from "../../lib/connection.ts";
+import { AllowedSites } from "./allowed-sites.tsx";
 import { NextSteps } from "./next-steps.tsx";
 
 export function ConnectionPage() {
@@ -58,6 +59,7 @@ export function ConnectionPage() {
           <NextSteps />
         </>
       )}
+      <AllowedSites />
     </main>
   );
 }
