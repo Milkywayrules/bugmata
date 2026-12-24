@@ -1137,7 +1137,7 @@
               "F11",
               "F12"
             ],
-            "description": "The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice"
+            "description": "The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice"
           },
           "checked": {
             "type": "boolean",

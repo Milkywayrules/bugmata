@@ -561,7 +561,7 @@ export const StepValue = {
 } as const;
 
 /**
- * The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice
+ * The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice
  */
 export type StepKey = typeof StepKey[keyof typeof StepKey];
 
@@ -644,7 +644,7 @@ export interface Step {
      * @maxLength 4000
      */
   chosen?: string;
-  /** The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice */
+  /** The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice */
   key?: StepKey;
   /** State of a box or switch after a check step */
   checked?: boolean;

@@ -56,8 +56,8 @@ export const stepActionSchema = z
   });
 
 /**
- * Keys that type nothing, by their name in `KeyboardEvent.key`. Never add a
- * letter, a digit, a sign or the space bar: together they spell what was typed.
+ * Keys that type nothing, by their name in `KeyboardEvent.key`, and Tab together
+ * with Shift. Never add a letter, a digit, a sign or the space bar: together they spell what was typed.
  */
 export const STEP_KEYS = [
   "Enter",
@@ -87,6 +87,33 @@ export const STEP_KEYS = [
   "F11",
   "F12",
 ] as const;
+
+/** Someone who knows the page can count these keys and work out a hidden choice. */
+const MOVES_CHOICE: ReadonlySet<string | undefined> = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+]);
+const HAS_CHOICE: ReadonlySet<string | undefined> = new Set([
+  "combobox",
+  "listbox",
+  "option",
+  "slider",
+  "spinbutton",
+]);
+
+/** Only a second guard. The extension must not make these steps at all: see docs/decisions/. */
+function hideChoice(step: Step): Step {
+  const { key, keystrokes, ...rest } = step;
+  if (step.action === "select") return rest;
+  if (step.action !== "key" || !HAS_CHOICE.has(step.role)) return step;
+  return key === undefined || MOVES_CHOICE.has(key) ? rest : { ...rest, key };
+}
 
 export const stepSchema = z
   .object({
@@ -119,7 +146,7 @@ export const stepSchema = z
       .enum(STEP_KEYS)
       .optional()
       .describe(
-        "The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice",
+        "The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice",
       ),
     checked: z.boolean().optional().describe("State of a box or switch after a check step"),
     keystrokes: count.optional(),
@@ -402,6 +429,9 @@ export const captureSchema = z
       if (chosen !== undefined && (action !== "select" || value !== undefined)) {
         refuse("steps", "Only a select step can have a chosen option, and then no masked value");
       }
+      if (chosen === "" || chosen === MASKED) {
+        refuse("steps", "Send a masked value when there is no chosen option to show");
+      }
       if (key !== undefined && action !== "key") refuse("steps", "Only a key step can have a key");
     }
   })
@@ -423,7 +453,8 @@ export const captureSchema = z
       ...capture.redactions,
       headers: Math.min(capture.redactions.headers + dropped, 1_000_000),
     };
-    return { ...capture, network, redactions };
+    const steps = capture.steps?.map(hideChoice) ?? null;
+    return { ...capture, steps, network, redactions };
   })
   .meta({ id: "Capture" });
 export type Capture = z.output<typeof captureSchema>;

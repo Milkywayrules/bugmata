@@ -242,7 +242,24 @@ describe("capture", () => {
     expect(acceptsStep({ ...base, chosen: "Month(s)" })).toBe(true);
     expect(acceptsStep({ ...base, value: "[masked]" })).toBe(true);
     expect(acceptsStep({ ...base, chosen: "Month(s)", value: "[masked]" })).toBe(false);
+    expect(acceptsStep({ ...base, chosen: "[masked]" })).toBe(false);
+    expect(acceptsStep({ ...base, chosen: "" })).toBe(false);
     expect(acceptsStep({ ...base, action: "type", chosen: "hunter2" })).toBe(false);
+  });
+
+  test("the number of presses never gives a hidden choice away", () => {
+    const steps = [
+      { t_ms: 1, action: "select", value: "[masked]", keystrokes: 7 },
+      { t_ms: 2, action: "key", role: "listbox", key: "ArrowDown", keystrokes: 4 },
+      { t_ms: 3, action: "key", role: "tab", key: "ArrowRight" },
+      { t_ms: 4, action: "key", role: "combobox", key: "Escape", keystrokes: 2 },
+    ];
+    expect(captureSchema.parse({ ...sampleCapture, steps }).steps).toEqual([
+      { t_ms: 1, action: "select", value: "[masked]" },
+      { t_ms: 2, action: "key", role: "listbox" },
+      { t_ms: 3, action: "key", role: "tab", key: "ArrowRight" },
+      { t_ms: 4, action: "key", role: "combobox", key: "Escape" },
+    ] as never);
   });
 
   test("a step can say that QA hid its name", () => {
