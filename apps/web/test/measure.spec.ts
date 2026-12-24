@@ -335,7 +335,7 @@ for (const always of [false, true]) {
       const list: string[] = [];
       Object.assign(window, { asks: list });
       const real = window.fetch;
-      window.fetch = async (...given) => {
+      const watched = async (...given: Parameters<typeof fetch>) => {
         const what = `${given[1]?.method ?? "GET"} ${String(given[0]).slice(-20)}`;
         list.push(`${Math.round(performance.now())} page asks ${what}`);
         try {
@@ -347,6 +347,7 @@ for (const always of [false, true]) {
           throw error;
         }
       };
+      Object.assign(window, { fetch: watched });
     });
     if (always) await page.route("**/never", (route) => route.abort());
     const { report, files, send } = await openHandOver(page);
