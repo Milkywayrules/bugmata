@@ -152,7 +152,7 @@ describe("steps", () => {
   });
 
   test("a name with a gap is not used to find an element", () => {
-    for (const name of ["Open [masked]", "A very long na…"]) {
+    for (const name of ["Open [masked]", "A very long na…", "Turned \u202e around"]) {
       expect(draft({ role: "button", name })).toContain("page.locator(fillIn(");
     }
     expect(draft({ role: "button", name_removed: true, at: [12, 30] })).toContain(
@@ -218,6 +218,9 @@ describe("steps", () => {
     expect(dragged.match(/Volume/g)).toHaveLength(2);
     expect(draft(volume)).toContain(".fill(fillIn(");
     expect(draft(volume)).not.toContain(".click()");
+    expect(draft(volume, { ...volume, t_ms: 90 })).not.toContain(".dblclick()");
+    const bass = draft({ ...volume, action: "type" }, { ...volume, name: "Bass" });
+    expect(bass).toContain('"Bass"');
   });
 
   test("a file goes to the control that QA used", () => {

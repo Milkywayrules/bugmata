@@ -7,6 +7,7 @@ import {
   ApiError,
   actOnReport,
   type Evidence,
+  type Handover,
   getHistory,
   getMe,
   getReport,
@@ -15,12 +16,14 @@ import {
   listReports,
   listSteps,
   revokeThisToken,
+  type Step,
 } from "@usetarsee/contract/client";
+import { draftTest } from "@usetarsee/contract/test-draft";
 import { visibleJson } from "@usetarsee/contract/text";
 import { Command, Option } from "commander";
 import manifest from "../package.json" with { type: "json" };
 import skill from "../skill/usetarsee/SKILL.md" with { type: "text" };
-import { download, readFile, upload } from "./files.ts";
+import { download, readFile, upload, writeNew } from "./files.ts";
 import { checkId, checkServer, Failed, isToken, readSettings, UsageError } from "./settings.ts";
 import {
   EVIDENCE,
@@ -273,6 +276,53 @@ section("steps", listSteps, stepLine);
 section("requests", listNetwork, requestLine);
 section("logs", listLogs, logLine);
 
+/** A capture holds at most 5,000 steps. A server that sends more pages than that is broken. */
+const MOST_PAGES = 50;
+async function allSteps(captureId: string): Promise<Step[]> {
+  const steps: Step[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MOST_PAGES; page++) {
+    // One after another, because each page says where the next one starts.
+    // oxlint-disable-next-line no-await-in-loop
+    const answer = await listSteps(captureId, { cursor, limit: 100 }, options());
+    steps.push(...answer.untrusted.entries);
+    if (!answer.next_cursor) return steps;
+    cursor = answer.next_cursor;
+  }
+  throw new Failed("The server sent more steps than a report can have.");
+}
+
+report
+  .command("test <id>")
+  .description("write the draft of a Playwright test that repeats the steps")
+  .option("--to <file>", "where to save it (default: usetarsee-<number>.spec.ts in this folder)")
+  .option("--capture <id>", "another capture of this report")
+  .addHelpText(
+    "after",
+    `
+The draft stops at each fillIn(), where something is hidden, missing or yours to
+decide. It counts only after it failed every time without the fix and passed
+every time with it. This command runs nothing.`,
+  )
+  .action(async (id: string, { to, capture }: { to?: string; capture?: string }) => {
+    const answer = await getReport(checkId(id), { capture_id: capture }, options());
+    const recorded = answer.untrusted.page.steps !== null;
+    const steps = recorded ? await allSteps(checkId(answer.capture.id)) : null;
+    const draft = draftTest(answer as Parameters<typeof draftTest>[0], steps);
+    const file = to ?? draft.file_name;
+    writeNew(file, draft.text);
+    print(
+      { file, to_fill_in: draft.to_fill_in },
+      [
+        `Saved a draft: ${file}`,
+        `Names and comments in it come from the page and QA (${EVIDENCE}).`,
+        `Places to fill in: ${draft.to_fill_in}. Search for fillIn( and use test data of your own.`,
+        "It can show private names from the page. Take them out before you commit it.",
+        "Then run it on your own copy of the app, without the fix and with it. It has to fail every time, and then pass every time.",
+      ].join("\n"),
+    );
+  });
+
 report
   .command("history <id>")
   .description("list who did what and why, such as a reason for handing back")
@@ -358,6 +408,43 @@ function checkSide(name: string, { capture, files, reason }: Side): void {
     );
   }
 }
+type TestFlags = {
+  testFile?: string;
+  testChecks?: string;
+  testFailedBefore?: string;
+  testPassedAfter?: string;
+};
+function checkTest(given: TestFlags): Handover["test"] {
+  const { testFile, testChecks, testFailedBefore, testPassedAfter } = given;
+  const all = [testFile, testChecks, testFailedBefore, testPassedAfter];
+  if (all.every((flag) => flag === undefined)) return undefined;
+  if (all.includes(undefined)) {
+    throw new UsageError(
+      "For a test, give all four: --test-file, --test-checks, --test-failed-before and --test-passed-after.",
+    );
+  }
+  for (const text of [testFile!, testChecks!]) {
+    if (text.trim() === "" || text.length > 300 || /[\r\n]/.test(text)) {
+      throw new UsageError(
+        "--test-file and --test-checks must be one line of 1 to 300 characters.",
+      );
+    }
+  }
+  const [failed_before, passed_after] = [testFailedBefore!, testPassedAfter!].map((runs) => {
+    if (!/^\d{1,4}$/.test(runs) || Number(runs) < 3 || Number(runs) > 1000) {
+      throw new UsageError(
+        "A test counts only when it failed in every run without the fix and passed in every run with it, at least 3 runs each. Otherwise leave it out, and say in the note what happened.",
+      );
+    }
+    return Number(runs);
+  });
+  return {
+    path: testFile!,
+    checks: testChecks!,
+    failed_before: failed_before!,
+    passed_after: passed_after!,
+  };
+}
 const collect = (value: string, earlier: string[] = []) => [...earlier, value];
 
 report
@@ -373,6 +460,10 @@ report
   .option("--after-file <path>", "image or video after the fix (repeatable)", collect)
   .option("--after-capture <id>", "capture of the same steps after the fix")
   .option("--without-after <reason>", "why there is nothing from after the fix")
+  .option("--test-file <path>", "where the test for this bug is in the project")
+  .option("--test-checks <text>", "one line for QA on what the test does and looks at")
+  .option("--test-failed-before <runs>", "runs without the fix, when all of them failed")
+  .option("--test-passed-after <runs>", "runs with the fix, when all of them passed")
   .addHelpText(
     "after",
     `
@@ -407,6 +498,7 @@ files as they are, so make sure that they show nothing private.`,
     if (given.commit && !/^[0-9a-f]{7,64}$/.test(given.commit)) {
       throw new UsageError("--commit must be 7 to 64 characters from 0-9 and a-f.");
     }
+    const test = checkTest(given);
     for (const { capture } of [sides.before, sides.after]) if (capture) checkId(capture);
     const files = {
       before: (sides.before.files ?? []).map(readFile),
@@ -432,6 +524,7 @@ files as they are, so make sure that they show nothing private.`,
       test_url: given.testUrl,
       before: await evidence("before"),
       after: await evidence("after"),
+      ...(test && { test }),
     };
     await act(id, { action: "hand_over", handover }, "QA checks it now, in the web app.");
   });

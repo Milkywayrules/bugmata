@@ -105,13 +105,16 @@ export const historyLine = (entry: HistoryEntry) =>
     entry.from !== entry.to && `-> ${plain(entry.to)}`,
   ]) + noteLines(entry.untrusted.note);
 
+/** People and AIs copy the commands that we show into a shell, so an odd id has no place there. */
+const idInCommand = (id: string) => (/^[\w-]{1,64}$/.test(id) ? id : "<id>");
+
 /** The commands for what this person may do now, or what the report waits for. */
 function nextLines(report: Report["report"]): string[] {
-  const id = plain(report.id);
+  const id = idInCommand(report.id);
   const commands = [
     ...(report.possible_actions.includes("accept") ? [`usetarsee report accept ${id}`] : []),
     ...(report.possible_actions.includes("hand_over")
-      ? [`usetarsee report hand-over ${id} --help`]
+      ? [`usetarsee report test ${id}`, `usetarsee report hand-over ${id} --help`]
       : []),
     ...(report.possible_actions.includes("hand_back")
       ? [`usetarsee report hand-back ${id} --reason "<why>"`]
@@ -137,13 +140,13 @@ function fileLines(report: Report): string[] {
   const files = [...report.capture.assets, ...report.files];
   if (files.length === 0) return [];
   const { assets } = report.capture;
-  const id = plain(report.report.id);
+  const id = idInCommand(report.report.id);
   const original = report.capture.role === "original";
   return [
     "Files:",
     ...(assets.length > 0 ? [countLine(assets, "this capture")] : []),
     ...(report.files.length > 0 ? [countLine(report.files, "handovers")] : []),
-    `  Get them: usetarsee report files ${id}${original ? "" : ` --capture ${plain(report.capture.id)}`}`,
+    `  Get them: usetarsee report files ${id}${original ? "" : ` --capture ${idInCommand(report.capture.id)}`}`,
   ];
 }
 
@@ -178,9 +181,9 @@ export function showReport(report: Report): string {
   const { untrusted, environment, capture, summary } = report;
   const { page, qa } = untrusted;
   const facts = report.report;
-  const id = plain(facts.id);
+  const id = idInCommand(facts.id);
   const all = (name: string) =>
-    `usetarsee report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${plain(capture.id)}`}`;
+    `usetarsee report ${name} ${id}${capture.role === "original" ? "" : ` --capture ${idInCommand(capture.id)}`}`;
   const proposal = untrusted.close_proposal;
   const attempts = untrusted.attempts.flatMap((attempt) => [
     `Attempt ${plain(attempt.number)}${attempt.fixer.via_token ? ", with a token" : ""}: ${plain(attempt.verdict?.result ?? "waits for QA")}`,
@@ -195,13 +198,20 @@ export function showReport(report: Report): string {
     ).flatMap(([label, place]) => (place ? [quoted(`${label}: ${place}`)] : [])),
     ...evidenceLines("Before", attempt.handover.before),
     ...evidenceLines("After", attempt.handover.after),
+    ...(attempt.handover.test
+      ? [
+          `  A test that the fixer ran: failed ${plain(attempt.handover.test.failed_before)} of ${plain(attempt.handover.test.failed_before)} before the fix, passed ${plain(attempt.handover.test.passed_after)} of ${plain(attempt.handover.test.passed_after)} after it`,
+          quoted(`Test: ${attempt.handover.test.path}`),
+          quoted(`Checks: ${attempt.handover.test.checks}`),
+        ]
+      : []),
     ...(attempt.verdict?.recheck_capture_id
       ? [`  QA's check: capture ${plain(attempt.verdict.recheck_capture_id)}`]
       : []),
     ...(attempt.verdict?.note ? ["  From QA:", quoted(attempt.verdict.note)] : []),
   ]);
   return [
-    `Report #${plain(facts.number)} (${id})`,
+    `Report #${plain(facts.number)} (${plain(facts.id)})`,
     `Status: ${plain(facts.status)}${facts.blocked ? `, ${plain(facts.blocked)}` : ""}`,
     ...(facts.assignee
       ? [
@@ -213,7 +223,7 @@ export function showReport(report: Report): string {
     `This capture: ${plain(capture.id)} (${plain(capture.role)})`,
     ...report.other_captures.map(
       (other) =>
-        `Other capture: ${plain(other.role)}, usetarsee report show ${id} --capture ${plain(other.id)}`,
+        `Other capture: ${plain(other.role)}, usetarsee report show ${id} --capture ${idInCommand(other.id)}`,
     ),
     "",
     ...(proposal
