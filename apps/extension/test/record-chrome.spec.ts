@@ -103,10 +103,10 @@ const storedUntil = (video: Page) =>
   video.evaluate(async () => {
     const open = indexedDB.open("usetarsee-captures");
     await new Promise((resolve) => open.addEventListener("success", resolve));
-    const read = open.result.transaction(["live", "video"]);
-    const live = read.objectStore("live").get("current");
-    const last = read.objectStore("video").openCursor(null, "prev");
-    await new Promise((resolve) => read.addEventListener("complete", resolve));
+    const saved = open.result.transaction(["live", "video"]);
+    const live = saved.objectStore("live").get("current");
+    const last = saved.objectStore("video").openCursor(null, "prev");
+    await new Promise((resolve) => saved.addEventListener("complete", resolve));
     open.result.close();
     return live.result.videoInfo.startedAt + (last.result?.value.to ?? 0);
   });
@@ -176,8 +176,8 @@ test("a video never shows a site that QA did not allow", async ({ context, shop 
       await new Promise((resolve) => setTimeout(resolve, 20));
     }
   });
-  await paintBlue(shop);
-  await shop.waitForTimeout(1500);
+  const blueAgain = await paintBlue(shop);
+  await expect.poll(() => storedUntil(video)).toBeGreaterThan(blueAgain + 500);
   // Until then a window or the screen can still show the other site. No test can record those.
   const starts = await video.evaluate(() => (globalThis as never as { starts: number[] }).starts);
   expect(starts.at(-1)).toBeGreaterThan(painted);
