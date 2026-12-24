@@ -613,7 +613,8 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   expect(calls).toBe(1);
   // The name of a cell also says what is in the field inside it.
   await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
-  // A dropdown that the page made itself.
+  // A dropdown that the page made itself. Nothing scrolls with this height.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
   await shop.locator("#place").focus();
   await shop.keyboard.press("ArrowDown");
   await shop.keyboard.press("ArrowDown");
@@ -630,7 +631,10 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
   await expect(list).not.toContainText(/Lima|Cusco|Oslo|Quito|checkbox/);
-  await expect(list.getByRole("listitem").filter({ hasText: "Town [masked]" })).toHaveCount(3);
+  // Three choices, and the last arrow, which chose nothing.
+  const town = list.getByRole("listitem").filter({ hasText: "Town [masked]" });
+  await expect(town).toHaveCount(4);
+  await expect(town.last()).toContainText("Pressed a key");
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });
 
@@ -693,17 +697,21 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "key",
     "type Email 1",
     "key Email ArrowLeft",
+    "key Email",
     "type Email 2",
     "key Email Escape",
     "key Email Tab",
     "type Digits 1",
+    "key Digits",
     "key Digits Escape",
     "type Password",
     "type Code",
     "type Card number",
+    "key Day",
     "key Day Escape",
     "select Day",
     "select",
+    "key",
     "key Escape",
     "select",
     "select",
@@ -812,6 +820,109 @@ test("hides a text that is gone from its field, and names the editor", async ({ 
     "draft: [masked]",
   ]);
   expect(all).not.toMatch(/Rina|Budi|"Bi"/);
+});
+
+test("says once that keys were used where they could give a choice away", async ({ shop }) => {
+  await record(shop);
+  // Each arrow also scrolls the list, moves the page and puts the choice into the field.
+  await shop.getByLabel("Digits").evaluate((field: HTMLInputElement) => {
+    field.setAttribute("role", "combobox");
+    let at = 0;
+    field.addEventListener("keydown", (event) => {
+      if (!event.key.startsWith("Arrow")) return;
+      event.preventDefault();
+      at += 1;
+      field.select();
+      document.execCommand("insertText", false, `choice ${at}`);
+      history.replaceState(null, "", `/shop/${at}`);
+      window.scrollTo(0, at * 40);
+    });
+  });
+  await shop.getByLabel("Digits").focus();
+  for (let press = 0; press < 4; press++) {
+    await shop.keyboard.press("ArrowDown");
+    await shop.waitForTimeout(100);
+  }
+  await shop.keyboard.press("Tab");
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  const inField = steps.filter(({ name }) => name === "Digits");
+  expect(inField.filter(({ action, key }) => action === "key" && !key)).toHaveLength(1);
+  expect(inField.at(-1)).toMatchObject({ action: "key", key: "Tab" });
+  expect(inField.some(({ keystrokes }) => keystrokes !== undefined)).toBe(false);
+});
+
+test("does not count the keys when the page draws a new control for each", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await shop.evaluate(() => {
+    // Days that are buttons, in a month that is drawn again with every key.
+    const month = document.createElement("div");
+    month.id = "month";
+    document.body.prepend(month);
+    let at = 14;
+    const draw = () => {
+      const days = Array.from({ length: 31 }, (_, day) => `<button>${day + 1}</button>`);
+      month.innerHTML = `<div role="grid">${days.join("")}</div>`;
+      month.querySelectorAll("button")[at]!.focus();
+    };
+    month.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight") return;
+      at += 1;
+      draw();
+    });
+    // A list inside a component, which its options cannot reach.
+    const list = document.createElement("div");
+    list.id = "component";
+    list.innerHTML = ["Flu", "Gout", "Mumps", "Rabies"]
+      .map((name) => `<div role="option" tabindex="0">${name}</div>`)
+      .join("");
+    list.attachShadow({ mode: "open" }).innerHTML = '<div role="listbox"><slot></slot></div>';
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown")
+        ((event.target as Element).nextElementSibling as HTMLElement).focus();
+    });
+    document.body.prepend(list);
+    const plans = document.createElement("div");
+    plans.innerHTML = ["Basic", "Team"]
+      .map((name) => `<div role="radio" tabindex="0">${name}</div>`)
+      .join("");
+    plans.addEventListener("keydown", () => (plans.lastElementChild as HTMLElement).focus());
+    document.body.prepend(plans);
+    draw();
+  });
+  await record(shop);
+  const press = async (key: string, times: number) => {
+    for (let at = 0; at < times; at++) {
+      await shop.keyboard.press(key);
+      // As slow as a person, so that the choice comes long after the first key.
+      await shop.waitForTimeout(150);
+    }
+  };
+  await shop.locator("#month button").nth(14).focus();
+  await press("ArrowRight", 3);
+  await press("Enter", 1);
+  await shop.locator("#component [role=option]").first().focus();
+  await press("ArrowDown", 3);
+  await press("Tab", 1);
+  // A choice with the mouse says nothing about the keys that another control got.
+  await shop.locator("#component [role=option]").first().focus();
+  await press("ArrowDown", 1);
+  await shop.locator("#month button").nth(3).click();
+  // The names of radio buttons are in a report, so each one has its step.
+  await shop.getByRole("radio", { name: "Basic" }).focus();
+  await press("ArrowDown", 1);
+  await press("Space", 1);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(
+    steps.map(({ action, name, key }) => [action, name, key].filter(Boolean).join(" ")),
+  ).toEqual(["select", "key", "key Tab", "key", "select", "key Basic", "key Team"]);
+  expect(all).not.toMatch(/Gout|Mumps|Rabies/);
 });
 
 const many = (count: number, make: (at: number) => string) =>

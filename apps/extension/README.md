@@ -74,7 +74,7 @@ Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) c
 
 ## Rich text editors
 
-Many editors handle a key, a cut or a paste themselves, and then the browser sends no `input` event. So [watch-tab.ts](src/capture/watch-tab.ts) also looks at the text a moment after each key that can change it. An editor such as Monaco keeps its text outside the field, and there a key that the editor took over counts as typing. Monaco also says that it has suggestions, so its arrow keys leave no step. Tried with Tiptap, Lexical, CodeMirror, Slate, Quill and Monaco.
+Many editors handle a key, a cut or a paste themselves, and then the browser sends no `input` event. So [watch-tab.ts](src/capture/watch-tab.ts) also looks at the text a moment after each key that can change it. An editor such as Monaco keeps its text outside the field, and there a key that the editor took over counts as typing. Monaco also says that it has suggestions, so its arrow keys have no name. Tried with Tiptap, Lexical, CodeMirror, Slate, Quill and Monaco.
 
 ## Chosen options
 

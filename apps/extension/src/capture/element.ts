@@ -143,6 +143,11 @@ export function isSecretName(name: string, type = "text"): boolean {
 const CHOICES =
   "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
+/** The browser's own controls, which send an event for each choice. */
+export const reportsChoice = (element: Element) =>
+  element.matches(
+    "select,input:is([type=range],[type=radio],[type=number],[type=date],[type=time],[type=datetime-local],[type=month],[type=week],[type=color])",
+  );
 /** A text field with suggestions or a calendar, where arrows can move the choice and not the cursor. */
 const HAS_POPUP =
   "[aria-autocomplete=list],[aria-autocomplete=both],[aria-activedescendant],[aria-expanded],[aria-controls],[aria-owns],[aria-haspopup]:not([aria-haspopup=false])";
