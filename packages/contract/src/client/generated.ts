@@ -659,6 +659,8 @@ export interface Step {
      * @maximum 1000000
      */
   keystrokes?: number;
+  /** The person left the field empty at the end of this type step. Never there for a password, code or card field, or a control with a hidden choice, so a missing mark does not say that text was left */
+  left_empty?: true;
   /**
      * Where a navigate step went, with masked parameters
      * @maxLength 40000
