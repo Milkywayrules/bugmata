@@ -97,6 +97,12 @@ export const sampleReportWithFix: Report = {
           note: "Clearing an order now also works when it has a coupon.",
           before: { kind: "none", reason: "This is a sample, so there is no recording." },
           after: { kind: "none", reason: "This is a sample, so there is no recording." },
+          test: {
+            path: "e2e/clear-order.spec.ts",
+            checks: "Uses a coupon, presses Clear order and looks for an empty order.",
+            failed_before: 3,
+            passed_after: 3,
+          },
         },
         verdict: null,
       },

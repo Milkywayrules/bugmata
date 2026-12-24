@@ -7,6 +7,7 @@ import { Actions } from "../../components/actions.tsx";
 import { CopyButton } from "../../components/copy-button.tsx";
 import { HandToAi } from "../../components/hand-to-ai.tsx";
 import { History } from "../../components/history.tsx";
+import { TestDraftButton } from "../../components/test-draft.tsx";
 import { ReportView } from "../../components/report-view.tsx";
 import { openReport, reportQuery } from "../../lib/queries.ts";
 
@@ -48,6 +49,7 @@ function ReportPage() {
       }
       fixActions={
         <Actions report={data} only={["accept", "allow_attempt", "hand_back", "assign"]}>
+          {can.includes("hand_over") && <TestDraftButton report={data} />}
           {can.includes("accept") && <HandToAi reportId={data.report.id} />}
           {can.includes("hand_over") && (
             <Link

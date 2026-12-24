@@ -70,6 +70,16 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await send.click();
   await expect(page.getByRole("alert")).toContainText("Add a place to try it");
   await page.getByLabel("Commit").fill("ABC1234");
+  await page.getByLabel("I have a test like that").check();
+  await expectAccessible(page);
+  await page.getByLabel("What does it check?").fill("Clears the order and looks for a total of 0");
+  await page.getByLabel("Where is the test?").fill("e2e/clear.spec.ts");
+  await page.getByLabel("Runs before the fix").fill("2");
+  await page.getByLabel("Runs after the fix").fill("5");
+  await send.click();
+  // Fewer than three runs prove nothing, so the browser keeps the form here.
+  await expect(page.getByLabel("Runs before the fix")).toBeFocused();
+  await page.getByLabel("Runs before the fix").fill("3");
   await send.click();
 
   await expect(page.getByText("Handed over. QA compares before and after next")).toBeVisible();
@@ -81,6 +91,11 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await expect(page.getByText("We have not checked or cleaned them")).toBeVisible();
   await expect(page.getByText("1 failed request and 1 uncaught error")).toBeVisible();
   await expect(page.getByText("abc1234")).toBeVisible();
+  await expect(page.getByText("“Clears the order and looks for a total of 0”")).toBeVisible();
+  await expect(page.getByText("It failed 3 of 3 times before the fix")).toContainText(
+    "passed 5 of 5 times after it",
+  );
+  await expect(page.getByText("The fixer ran this test, and we did not")).toBeVisible();
   await expectAccessible(page);
   await page.emulateMedia({ colorScheme: "dark" });
   await expectAccessible(page);
@@ -89,6 +104,31 @@ test("an engineer takes a report, hands over files, and QA compares and confirms
   await expect(page.locator("#report-status")).toBeFocused();
   await expect(page.getByText("You said it is fixed")).toBeVisible();
   await expect(page.getByRole("button", { name: "Still broken" })).toBeHidden();
+});
+
+test("an engineer saves the draft of a test, also for a report with many steps", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  const steps = Array.from({ length: 130 }, (_, index) => ({
+    t_ms: index * 1000,
+    action: "click" as const,
+    role: "button",
+    name: `Step ${index + 1}`,
+  }));
+  const { report } = await newReport(page, "Many steps", { steps });
+  await page.goto(`/reports/${report.id}`);
+  await page.getByRole("button", { name: "Fix it myself" }).click();
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save a test draft" }).click();
+  const draft = await saved;
+  expect(draft.suggestedFilename()).toBe(`usetarsee-${report.number}.spec.ts`);
+  const text = await readFile(await draft.path(), "utf8");
+  expect(text).toContain('name: "Step 1", exact');
+  expect(text).toContain('name: "Step 130", exact');
+  await expect(page.getByText("Fill in 2 places before you run it")).toBeVisible();
+  await expectAccessible(page);
 });
 
 test("a wrong file is refused before anything is sent, and the text stays", async ({ page }) => {
@@ -475,6 +515,36 @@ test("the page never mixes up two tries without an answer", async ({ page }) => 
   const { untrusted } = await api.getReport(report.id, undefined, { client: clientOf(page) });
   expect(untrusted.attempts).toHaveLength(1);
   expect(untrusted.attempts[0]?.handover.pull_request_url).toBe("https://shop.example/pull/2");
+});
+
+test("a changed test counts as another try, but a space around it does not", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const address = `**/reports/${report.id}`;
+  const alert = page.getByRole("alert");
+  const waiting = { timeout: 15_000 };
+  await files.setInputFiles(picture);
+  await page.getByLabel("I have a test like that").check();
+  await page.getByLabel("What does it check?").fill("Opens the second order");
+  await page.getByLabel("Where is the test?").fill("e2e/orders.spec.ts");
+  await page.getByLabel("Runs before the fix").fill("3");
+  await page.getByLabel("Runs after the fix").fill("3");
+  await page.route("**/actions", async (route) => {
+    await route.fetch();
+    await route.abort();
+  });
+  await page.route(address, (route) => route.abort());
+  await send.click();
+  await expect(alert).toContainText("We don't know if your fix arrived", waiting);
+  await page.unroute(address);
+  await page.getByLabel("Runs after the fix").fill("5");
+  await send.click();
+  await expect(alert).toContainText("A fix from you had already arrived");
+  await page.getByLabel("Runs after the fix").fill("3");
+  await page.getByLabel("Where is the test?").fill("e2e/orders.spec.ts ");
+  // Now the server answers, and refuses a second handover.
+  await page.unroute("**/actions");
+  await send.click();
+  await expect(page.locator("#report-status")).toBeFocused();
 });
 
 test("a fix that QA turned down does not count as this one", async ({ page }) => {
