@@ -107,7 +107,11 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   });
   const invite = page.getByRole("button", { name: "Invite", exact: true });
   await page.getByLabel("Email").fill(email);
+  // Everyone starts with the same name, so two workspaces would look alike.
+  await page.getByLabel("Name of this workspace").fill("Shop");
   await invite.click();
+  await expect(page.getByRole("heading", { name: "Team of Shop" })).toBeVisible();
+  await expect(page.getByLabel("Name of this workspace")).toBeHidden();
   await expect(page.getByText("No email went out")).toBeVisible();
   await expect(page.getByText(`Ask ${email} to sign in`)).toBeVisible();
 
@@ -116,6 +120,12 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   await expect(guest.getByText("No invitations")).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Invitations", exact: true })).toBeFocused();
 
+  await page.getByLabel("Email").fill(email);
+  await invite.click();
+  await expect(page.getByLabel("Email")).toHaveValue("");
+  await expect(page.getByText("No email went out")).toBeVisible();
+  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
+  await expect(page.getByText("No email went out")).toBeHidden();
   await page.unrouteAll();
   await page.getByLabel("Email").fill(email);
   await invite.click();
@@ -149,6 +159,7 @@ test("the last owner can't leave, and a refused invitation says why", async ({ p
   await page.keyboard.press("Escape");
 
   await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Name of this workspace").fill("Shop");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("already in the workspace");
 });
@@ -181,4 +192,180 @@ test("a person gives themselves a name, and leaves a workspace of somebody else"
   await expect(guest).toHaveURL(/\/projects\//);
   await expect(guest).not.toHaveURL(new RegExp(workspaces[0]!.projects[0]!.id));
   await expect(guest.locator("#main")).toBeFocused();
+});
+
+/** Lets a guest into the workspace of this page through the API, with a name. */
+async function join(page: Page, guest: Page, name: string, role: "admin" | "member" = "member") {
+  const client = clientOf(guest);
+  const { person } = await api.getMe({ client });
+  const { workspaces } = await api.getMe({ client: clientOf(page) });
+  const workspace = workspaces[0]!.id;
+  const { id } = await api.createInvitation(
+    workspace,
+    { email: person.email, role },
+    { client: clientOf(page) },
+  );
+  await api.acceptInvitation(id, { client });
+  const saved = await guest.request.post("/api/auth/update-user", {
+    data: { name },
+    headers: { origin: new URL(guest.url()).origin },
+  });
+  expect(saved.status()).toBe(200);
+  return { workspace, member: person.id };
+}
+
+test("a role that somebody else gave meanwhile stays, also when this page is old", async ({
+  page,
+  browser,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const guest = await another(browser, newEmail());
+  const { workspace, member } = await join(page, guest, "Budi");
+  await page.goto(`/team/${workspace}`);
+  const change = page.getByRole("button", { name: "Change role: Budi" });
+  await change.click();
+  await api.updateMember(workspace, member, { role: "admin" }, { client });
+  await page.getByRole("dialog").getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(change).toBeFocused();
+  await expect(page.getByRole("list", { name: "People" })).toContainText("BudiAdmin, checks fixes");
+
+  // Nothing changed, so nothing is sent.
+  let sent = 0;
+  await page.route("**/members/*", (route) => {
+    sent += 1;
+    return route.continue();
+  });
+  await change.click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(change).toBeFocused();
+  expect(sent).toBe(0);
+
+  // A dialog stays until its answer is there, so that nobody misses a refusal.
+  await page.getByRole("button", { name: "Remove: Budi" }).click();
+  await api.removeMember(workspace, member, { client });
+  const slow = Promise.withResolvers<void>();
+  await page.route("**/members/*", async (route) => {
+    await slow.promise;
+    await route.continue();
+  });
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByRole("button", { name: "Remove" }).click();
+  await page.keyboard.press("Escape");
+  slow.resolve();
+  await expect(dialog.getByRole("alert")).toContainText("no such member");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByRole("list", { name: "People" })).not.toContainText("Budi");
+  await expect(page.getByRole("heading", { name: "People" })).toBeFocused();
+});
+
+test("a page follows when somebody loses their role or their place", async ({ page, browser }) => {
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const guest = await another(browser, newEmail());
+  const { workspace, member } = await join(page, guest, "Budi", "admin");
+  await api.renameWorkspace(workspace, { name: "Shop" }, { client });
+  await guest.goto(`/team/${workspace}`);
+  await guest.getByLabel("Email").fill(newEmail());
+  await api.updateMember(workspace, member, { role: "member" }, { client });
+  await guest.getByRole("button", { name: "Invite", exact: true }).click();
+  await expect(guest.getByText("Only an owner or admin can invite people").first()).toBeVisible();
+  await expect(guest.getByLabel("Email")).toBeHidden();
+  await expect(guest.getByRole("button", { name: "Rename" })).toBeHidden();
+  await expect(guest.getByRole("heading", { name: "Team of Shop" })).toBeFocused();
+
+  await guest.getByRole("button", { name: "Leave" }).click();
+  await api.removeMember(workspace, member, { client });
+  await guest.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+  await expect(guest.getByText("There is nothing here")).toBeVisible();
+  await expect(guest.getByRole("navigation", { name: "Projects" })).not.toContainText("Shop");
+  await expect(guest.getByRole("heading", { name: "There is nothing here" })).toBeFocused();
+});
+
+test("coming back to the tab also shows a new role", async ({ page, browser }) => {
+  await page.goto("/");
+  await signIn(page);
+  const guest = await another(browser, newEmail());
+  const { workspace, member } = await join(page, guest, "Budi");
+  await guest.goto(`/team/${workspace}`);
+  await expect(guest.getByRole("button", { name: "Leave" })).toBeVisible();
+  await api.updateMember(workspace, member, { role: "admin" }, { client: clientOf(page) });
+  await guest.evaluate(() => {
+    const later = Date.now() + 120_000;
+    Date.now = () => later;
+    window.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect(guest.getByLabel("Email")).toBeVisible();
+});
+
+test("an invitation that is already gone says so and keeps the focus", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail();
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const { workspaces } = await api.getMe({ client });
+  const workspace = workspaces[0]!.id;
+  const invite = () => api.createInvitation(workspace, { email }, { client });
+  const first = await invite();
+  const guest = await another(browser, email, "/invitations");
+  await guest.getByLabel("Your name").fill("Budi");
+  await openTeam(page);
+  const takeBack = page.getByRole("button", { name: `Take back the invitation for ${email}` });
+  await expect(takeBack).toBeVisible();
+  await api.revokeInvitation(workspace, first.id, { client });
+  await guest.getByRole("button", { name: "Accept" }).click();
+  await expect(guest.getByRole("alert")).toContainText("no such invitation");
+  await expect(guest.getByRole("heading", { name: "Invitations", exact: true })).toBeFocused();
+  // The name counts all the same.
+  await expect(guest.getByRole("banner").getByRole("button", { name: "Budi" })).toBeVisible();
+
+  await takeBack.click();
+  await expect(page.getByText("That did not work").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Invite someone" })).toBeFocused();
+});
+
+test("joining and leaving count when the next question gets no answer", async ({
+  page,
+  browser,
+}) => {
+  const email = newEmail();
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const { workspaces } = await api.getMe({ client });
+  const workspace = workspaces[0]!.id;
+  await api.renameWorkspace(workspace, { name: "Shop" }, { client });
+  await api.createInvitation(workspace, { email }, { client });
+  const guest = await another(browser, email, "/invitations");
+  await guest.getByLabel("Your name").fill("Budi");
+  const breakMe = () =>
+    guest.route("**/api/v1/me", (route) => route.fulfill({ status: 404, json: {} }));
+  const accepted = guest.waitForResponse("**/accept");
+  await guest.route("**/accept", async (route) => {
+    const answer = await route.fetch();
+    await breakMe();
+    await route.fulfill({ response: answer });
+  });
+  await guest.getByRole("button", { name: "Accept" }).click();
+  await accepted;
+  await expect(guest.getByText("You are in the team now")).toBeVisible();
+  await expect(guest.getByText("This page could not load")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
+  await guest.unrouteAll();
+  await guest.getByRole("button", { name: "Try again" }).click();
+  await expect(guest.getByRole("heading", { name: "Team of Shop" })).toBeVisible();
+
+  await guest.getByRole("button", { name: "Leave" }).click();
+  await breakMe();
+  await guest.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+  await expect(guest.getByText("You left the workspace")).toBeVisible();
+  await expect(guest.getByText("This page could not load")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
+  await expect(guest.getByRole("alertdialog")).toBeHidden();
 });

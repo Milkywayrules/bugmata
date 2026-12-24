@@ -13,9 +13,10 @@ import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
 import { Input } from "@usetarsee/ui/input";
 import { toast } from "@usetarsee/ui/toast";
 import { useRef, useState } from "react";
-import { describeRole } from "../../components/roles.tsx";
+import { describeRole, roleText } from "../../components/roles.tsx";
 import { formatWhen } from "../../components/when.tsx";
 import { saveName } from "../../lib/auth.ts";
+import { useKeepFocus } from "../../lib/keep-focus.ts";
 import { meQuery, receivedQuery } from "../../lib/queries.ts";
 
 /** The mail of an invitation leads here. Its address is in apps/api. */
@@ -33,6 +34,7 @@ function Invitations() {
   const heading = useRef<HTMLHeadingElement>(null);
   const nameField = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
+  const keepFocus = useKeepFocus(heading);
   const isNameless = !me.person.name;
 
   const answer = useMutation({
@@ -48,12 +50,14 @@ function Invitations() {
     onSuccess: async (workspaceId) => {
       if (!workspaceId) {
         toast.add({ title: "Invitation declined" });
-        heading.current?.focus();
         return;
       }
-      const now = await client.fetchQuery({ ...meQuery, staleTime: 0 });
-      const joined = now?.workspaces.find(({ id }) => id === workspaceId);
       toast.add({ title: "You are in the team now" });
+      // This never fails. Without an answer the next page asks again, and says so.
+      await client.invalidateQueries({ queryKey: meQuery.queryKey });
+      const joined = client
+        .getQueryData(meQuery.queryKey)
+        ?.workspaces.find(({ id }) => id === workspaceId);
       const project = joined?.projects[0];
       await (project
         ? router.navigate({ to: "/projects/$projectId", params: { projectId: project.id } })
@@ -70,7 +74,7 @@ function Invitations() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-2xl space-y-6" onFocus={keepFocus}>
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
         Invitations
       </h1>
@@ -139,7 +143,7 @@ function Received({
   const facts = [
     ["From", invited_by.email],
     ["Name they chose", invited_by.name || "None"],
-    ["Workspace", workspace],
+    ["Workspace name they chose", workspace],
     ["You would be", describeRole({ role, is_qa })],
     ["Works until", formatWhen(expires_at)],
   ] as const;
@@ -156,7 +160,10 @@ function Received({
             </div>
           ))}
         </dl>
-        <p>Only accept if you know this email address. The team will see your name.</p>
+        <p>
+          {roleText[role].may} The team sees your name and what you report there.{" "}
+          <strong>Only accept if you know this email address.</strong>
+        </p>
         <div className="flex flex-wrap gap-2">
           <Button
             disabled={pending}

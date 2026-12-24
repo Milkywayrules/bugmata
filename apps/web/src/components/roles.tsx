@@ -5,7 +5,10 @@ import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
 import { useId } from "react";
 
 export const roleText: Record<WorkspaceRole, { name: string; may: string }> = {
-  owner: { name: "Owner", may: "Can do everything, also change other owners and admins." },
+  owner: {
+    name: "Owner",
+    may: "Can do everything, also change or remove other owners and admins.",
+  },
   admin: { name: "Admin", may: "Invites and removes members, and renames the workspace." },
   member: { name: "Member", may: "Reports bugs and fixes them." },
 };

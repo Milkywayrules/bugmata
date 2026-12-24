@@ -38,12 +38,19 @@ function Shell() {
 
   // Asks again when the person comes back to this tab. Somebody else may have
   // signed in on this computer, and their name must not stay hidden.
-  const received = useQuery(receivedQuery).data?.invitations.length ?? 0;
   const now = useQuery(meQuery).data;
   const changed = now !== undefined && now?.person.id !== me.person.id;
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);
+  // Somebody else can also change what this person may do. The pages read that from
+  // the route, which would keep the old answer.
+  const isOld = now !== undefined && now !== me;
+  useEffect(() => {
+    if (!isOld || changed) return;
+    void router.invalidate();
+  }, [isOld, changed, router]);
+  const received = useQuery(receivedQuery).data?.invitations.length ?? 0;
 
   // A tour that is open must not wait on the next page. Its page is gone by then,
   // so the focus goes back to Help from here.
@@ -88,7 +95,10 @@ function Shell() {
               >
                 {project.name}
                 {me.workspaces.length > 1 && (
-                  <span className="text-muted-foreground"> in {workspace.name}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    in <bdi>{workspace.name}</bdi>
+                  </span>
                 )}
               </Link>
             )),
@@ -119,7 +129,9 @@ function Shell() {
                 }
               >
                 <Users aria-hidden />
-                <span className="min-w-0 truncate">Team of {workspace.name}</span>
+                <span className="min-w-0 truncate">
+                  Team of <bdi>{workspace.name}</bdi>
+                </span>
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem onClick={() => router.navigate({ to: "/invitations" })}>
