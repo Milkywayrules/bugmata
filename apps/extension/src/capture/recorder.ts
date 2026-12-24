@@ -12,6 +12,7 @@ import { cutText, visibleText } from "@usetarsee/contract/text";
 import { type Browser, browser } from "wxt/browser";
 import { readConnection } from "../lib/connection.ts";
 import { browserName, systemName } from "./browser-name.ts";
+import { forgetChoices, keepChoices } from "./choices.ts";
 import { cleanAddress, cleanText } from "./clean.ts";
 import type {
   Answer,
@@ -191,6 +192,7 @@ export async function start(tabId: number): Promise<Live> {
     environment,
     frames: [],
   };
+  await forgetChoices();
   // First the note that we record, because the scripts ask for it at once.
   await saveLive(live);
   try {
@@ -271,6 +273,7 @@ export async function greet(sender: Browser.runtime.MessageSender): Promise<Hell
 }
 
 const SCHEMAS = { step: stepSchema, request: requestSchema.omit({ id: true }), log: logSchema };
+const chosenSchema = stepSchema.shape.chosen;
 const isCount = (value: unknown) => Number.isInteger(value) && (value as number) >= 0;
 
 /** The page could have sent this instead of our script, so nothing in it is taken as it is. */
@@ -281,7 +284,18 @@ function checked(entry: Entry): Entry[] {
   const { headers, inputs, urls, secrets } = entry.hidden ?? {};
   if (![headers, inputs, urls, secrets].every(isCount)) return [];
   const { key, kind } = entry;
-  return [{ key, kind, data: data.data, hidden: { headers, inputs, urls, secrets } } as Entry];
+  // Only the check page may put the option into a step.
+  if (kind === "step" && (data.data as Step).chosen !== undefined) return [];
+  const chosen = kind === "step" ? chosenSchema.safeParse(entry.chosen).data : undefined;
+  return [
+    {
+      key,
+      kind,
+      data: data.data,
+      hidden: { headers, inputs, urls, secrets },
+      ...(chosen && { chosen }),
+    } as Entry,
+  ];
 }
 
 export async function take(
@@ -298,7 +312,18 @@ export async function take(
   const site = siteOf(sender.origin) ?? siteOf(sender.url) ?? siteOf(sender.tab.url);
   if (!site || !(await allowedSites()).includes(site)) return;
   const entries = message.entries.slice(0, 5000).flatMap(checked);
-  if (entries.length) await saveEntries(live.id, entries);
+  if (entries.length) {
+    // Without the option, a report is still a report.
+    await keepChoices(live.id, entries).catch(console.error);
+    await saveEntries(
+      live.id,
+      entries.map((entry) => {
+        if (entry.kind !== "step") return entry;
+        const { chosen: _, ...others } = entry;
+        return others;
+      }),
+    );
+  }
   const origins = message.frames.map((frame) => URL.parse(frame)?.origin).filter((each) => !!each);
   const frames = [...new Set([...live.frames, ...(origins as string[])])].slice(0, 50);
   if (frames.length > live.frames.length) await saveLive({ ...live, frames });
@@ -356,6 +381,7 @@ export async function addScreenshot(): Promise<Live> {
 const emptyRest = {
   words: { title: "", expected: "", actual: "" },
   hiddenNames: [],
+  revealed: [],
   titleHidden: false,
   out: { entries: [], shots: [], video: false, sound: false },
 } satisfies Partial<Draft>;

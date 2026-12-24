@@ -72,8 +72,11 @@ A browser driver changes a `<select>` with events that a page could also make, a
 
 Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) counts their cells: 28 days, 12 months or 9 years of the same make. A picked cell is a choice without a name. Buttons near it, lists of films with their year, page numbers that go on after 31, and dropdowns keep theirs. Exactly 28 to 31 numbered buttons, or 9 links that are only years, look like a calendar and lose their names. So does a numbered list that long with a month near it. Whole dates and times are hidden in every name, because the button of a date field often repeats what was picked.
 
+## Chosen options
+
+A step only says that someone chose, never what. The option travels beside its step, and the background puts it into `storage.session` ([choices.ts](src/capture/choices.ts)). That stays in memory, and code inside a web page cannot read it. On the check page QA can show one option at a time, and only a shown one goes into the report. All of them are deleted when QA submits or deletes the recording, when the next recording starts and when the browser closes. Days in a calendar cannot be shown yet.
+
 ## Not here yet
 
-- **The chosen option.** QA cannot reveal it yet, so a report only says that someone chose. The rules are in [the decision](../../docs/decisions/2026-12-24-keys-and-chosen-options.md).
 - **License notices.** `mediabunny` is under MPL-2.0 and `dom-accessibility-api` under MIT. Both texts have to be in the package before the first release in a store.
 - **Browser and system details in Firefox.** Mozilla may count them as `technicalAndInteraction`, which people can refuse. Check that before the first release in its store.

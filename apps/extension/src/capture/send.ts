@@ -34,11 +34,26 @@ const NEVER = [
   "worker_requests",
 ] as const;
 
+/** The options that QA can reveal, by the key of the step. */
+export type Choices = ReadonlyMap<string, string>;
+
+/** A step as the report will hold it. Hiding the name of a dropdown hides its option too. */
+export function stepOf(step: Step, nameHidden: boolean, chosen: string | undefined): Step {
+  if (nameHidden && step.name !== undefined) {
+    const { name: _, ...others } = step;
+    return { ...others, name_removed: true };
+  }
+  if (!chosen || step.action !== "select") return step;
+  const { value: _, ...others } = step;
+  return { ...others, chosen };
+}
+
 /** Everything that the report will hold, without the files. It is also what the check page shows. */
-export function captureOf(draft: Draft, assets: NewAsset[]): CaptureInput {
+export function captureOf(draft: Draft, assets: NewAsset[], choices: Choices): CaptureInput {
   const { capture, entries, out } = draft;
   const video = out.video ? undefined : draft.video;
   const hidden = new Set(draft.hiddenNames);
+  const revealed = new Set(draft.revealed);
   const gone = new Set(out.entries);
   const removed = {
     steps: 0,
@@ -66,9 +81,10 @@ export function captureOf(draft: Draft, assets: NewAsset[]): CaptureInput {
     if (entry.kind === "log") logs.push(entry.data);
     if (entry.kind === "request") network.push({ ...entry.data, id: network.length + 1 });
     if (entry.kind === "step") {
-      const { name, ...others } = entry.data;
-      const hide = name !== undefined && hidden.has(entry.key);
-      steps.push(hide ? { ...others, name_removed: true } : entry.data);
+      const chosen = revealed.has(entry.key) ? choices.get(entry.key) : undefined;
+      const step = stepOf(entry.data, hidden.has(entry.key), chosen);
+      if (step.chosen && !step.chosen.includes(MASKED) && count.inputs > 0) redactions.inputs -= 1;
+      steps.push(step);
     }
   }
   redactions.urls += capture.page.url.split(MASKED).length - 1;
@@ -111,7 +127,7 @@ async function fileOf(shot: Shot, last: number): Promise<{ blob: Blob; asset: Ne
 }
 
 /** Fixes what will be sent, with the boxes burned into the pictures. */
-async function seal(draft: Draft, connection: Connection): Promise<Draft> {
+async function seal(draft: Draft, choices: Choices, connection: Connection): Promise<Draft> {
   const files: Blob[] = [];
   const assets: NewAsset[] = [];
   for (const shot of await listShots(draft.id)) {
@@ -138,7 +154,7 @@ async function seal(draft: Draft, connection: Connection): Promise<Draft> {
       page_sound: page_sound && !sound,
     });
   }
-  const capture = captureOf(draft, assets);
+  const capture = captureOf(draft, assets, choices);
   const checked = captureSchema.safeParse(capture);
   if (!checked.success) {
     console.error(checked.error);
@@ -168,7 +184,7 @@ export type OnProgress = (share: number) => void;
  * Sends a draft, and can be repeated until it works. The server knows a capture
  * by its id, so it never makes two reports of one.
  */
-export async function send(draft: Draft, onProgress: OnProgress): Promise<Sent> {
+export async function send(draft: Draft, choices: Choices, onProgress: OnProgress): Promise<Sent> {
   const connection = await readConnection();
   if (!connection) {
     throw new Problem("This browser is no longer connected. Connect it again, then submit.");
@@ -176,7 +192,7 @@ export async function send(draft: Draft, onProgress: OnProgress): Promise<Sent> 
   if (draft.sent && draft.sent.projectId !== connection.project.id) {
     throw new Problem("You started to submit this to another project. Connect to that one again.");
   }
-  const sealed = draft.sent ? draft : await seal(draft, connection);
+  const sealed = draft.sent ? draft : await seal(draft, choices, connection);
   // Before the first byte leaves. From here on the server may have it.
   if (!draft.sent) await saveDraft(sealed);
   const client = clientFor(connection);

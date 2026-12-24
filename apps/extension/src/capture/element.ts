@@ -215,6 +215,11 @@ export function valuesIn(element: Element): string[] {
 
 const words = (text: string | null) => (text ?? "").replace(/\s+/g, " ").trim();
 
+/** What someone chose, in words. It never goes into a step by itself. */
+export const optionText = (options: Iterable<Element>) =>
+  [...options]
+    .map((option) => (option instanceof HTMLOptionElement ? option.label : nameOf(option)))
+    .join(", ");
 function nameOf(element: Element): string {
   const name = words(computeAccessibleName(element));
   if (name || isEditable(element) || element instanceof HTMLSelectElement) return name;
