@@ -329,37 +329,63 @@ test("a handover whose answer got lost still counts, and a bad address names its
   await expect(link).toHaveAttribute("href", "https://shop.example/fix?a=1");
 });
 
-test("a lost answer is not judged by what the page asked before", async ({ page }) => {
-  const { report, files, send } = await openHandOver(page);
-  await files.setInputFiles(picture);
-  const asked = Promise.withResolvers<void>();
-  const slow = Promise.withResolvers<void>();
-  await page.route(
-    `**/reports/${report.id}`,
-    async (route) => {
-      const old = await route.fetch();
-      asked.resolve();
-      await slow.promise;
-      // The page may have stopped waiting for it.
-      await route.fulfill({ response: old }).catch(() => {});
-    },
-    { times: 1 },
-  );
-  await comeBack(page);
-  await asked.promise;
-  await page.route(
-    "**/actions",
-    async (route) => {
-      expect((await route.fetch()).status()).toBe(200);
-      await route.abort();
-      setTimeout(slow.resolve, 300);
-    },
-    { times: 1 },
-  );
-  note(page, "CLICK");
-  await send.click();
-  await expect(page.locator("#report-status")).toBeFocused();
-});
+for (const always of [false, true]) {
+  test(`lost answer, interception ${always ? "always on" : "comes and goes"}`, async ({ page }) => {
+    await page.addInitScript(() => {
+      const list: string[] = [];
+      Object.assign(window, { asks: list });
+      const real = window.fetch;
+      window.fetch = async (...given) => {
+        const what = `${given[1]?.method ?? "GET"} ${String(given[0]).slice(-20)}`;
+        list.push(`${Math.round(performance.now())} page asks ${what}`);
+        try {
+          const answer = await real(...given);
+          list.push(`${Math.round(performance.now())} page got ${answer.status} ${what}`);
+          return answer;
+        } catch (error) {
+          list.push(`${Math.round(performance.now())} page lost ${what} ${String(error)}`);
+          throw error;
+        }
+      };
+    });
+    if (always) await page.route("**/never", (route) => route.abort());
+    const { report, files, send } = await openHandOver(page);
+    await files.setInputFiles(picture);
+    const asked = Promise.withResolvers<void>();
+    const slow = Promise.withResolvers<void>();
+    await page.route(
+      `**/reports/${report.id}`,
+      async (route) => {
+        const old = await route.fetch();
+        asked.resolve();
+        await slow.promise;
+        // The page may have stopped waiting for it.
+        await route.fulfill({ response: old }).catch(() => {});
+      },
+      { times: 1 },
+    );
+    await comeBack(page);
+    await asked.promise;
+    await page.route(
+      "**/actions",
+      async (route) => {
+        expect((await route.fetch()).status()).toBe(200);
+        await route.abort();
+        setTimeout(slow.resolve, 300);
+      },
+      { times: 1 },
+    );
+    note(page, "CLICK");
+    await send.click();
+    await expect(page.locator("#report-status"))
+      .toBeFocused()
+      .catch(async (error: unknown) => {
+        const asks = await page.evaluate(() => (window as unknown as { asks: string[] }).asks);
+        process.stdout.write(`PAGE ${asks.slice(-12).join("\nPAGE ")}\n`);
+        throw error;
+      });
+  });
+}
 
 test("a handover that nobody could check is sent again as it was", async ({ page }) => {
   const { report, send } = await openHandOver(page);
