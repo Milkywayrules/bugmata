@@ -75,6 +75,13 @@
     </tr>
   </table>
   <label>Card number <input id="card" /></label>
+  <!-- Handles each key itself, as rich text editors do, so there is no `input` event. -->
+  <div id="notes" role="textbox" aria-label="Notes" contenteditable></div>
+  <label>Digits <input id="digits" /></label>
+  <label>Tags <input id="tags" /></label>
+  <label>Area <input id="area" /></label>
+  <!-- Broken: it takes the text over and never shows it. -->
+  <div id="stuck" role="textbox" aria-label="Stuck" contenteditable></div>
   <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
@@ -130,6 +137,50 @@
       setTimeout(() => {
         throw new TypeError("cart.total is not a function");
       });
+    });
+    const notes = document.querySelector("#notes");
+    const setNotes = (text) => {
+      notes.textContent = text;
+      getSelection().selectAllChildren(notes);
+      getSelection().collapseToEnd();
+    };
+    notes.addEventListener("keydown", (event) => {
+      if (event.key !== "Backspace") return;
+      event.preventDefault();
+      setNotes(notes.textContent.slice(0, -1));
+      console.error(`draft: ${notes.textContent}`);
+    });
+    notes.addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+      if (event.data) setNotes(notes.textContent + event.data);
+    });
+    notes.addEventListener("paste", (event) => {
+      event.preventDefault();
+      setNotes(notes.textContent + event.clipboardData.getData("text/plain"));
+    });
+    // A comma ends a tag, and the field is empty before the page says or sends anything.
+    const tags = document.querySelector("#tags");
+    tags.addEventListener("keydown", (event) => {
+      if (event.key !== ",") return;
+      event.preventDefault();
+      const tag = tags.value;
+      tags.value = "";
+      console.error(`tag: ${tag}`);
+      setTimeout(() => console.error(`saved: ${tag}`), 300);
+    });
+    // It tidies what someone typed, and then says what they typed.
+    const area = document.querySelector("#area");
+    area.addEventListener("blur", () => {
+      const typed = area.value;
+      area.value = typed.replace(/^(.{4})/, "$1 ");
+      console.error("tidied");
+      console.error(`area: ${typed}`);
+    });
+    document.querySelector("#stuck").addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+    });
+    document.querySelector("#digits").addEventListener("keydown", (event) => {
+      if (/^[a-z]$/.test(event.key)) event.preventDefault();
     });
   </script>
 </html>

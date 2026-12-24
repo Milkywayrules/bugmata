@@ -643,7 +643,12 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
   await shop.locator("h1").click();
   await keys("PageDown", "q", "Control+Enter");
   await shop.getByLabel("Email").focus();
-  await keys("a", "ArrowLeft", "b", "Backspace", "Escape", "Tab");
+  await keys("a", "ArrowLeft", "ArrowDown", "b", "Backspace", "Escape", "Tab");
+  // With suggestions, the arrows could tell which one was picked.
+  await shop.locator("#digits").evaluate((field) => (field.ariaAutoComplete = "list"));
+  await shop.locator("#digits").focus();
+  await keys("5", "ArrowLeft", "End", "Escape");
+  await shop.getByLabel("Password").focus();
   // This is the password now, where nothing may say how long it is.
   await keys("h", "u", "ArrowLeft", "Escape", "Shift+Tab");
   await shop.getByLabel("Password").evaluate((field) => field.setAttribute("type", "text"));
@@ -686,9 +691,13 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "key PageDown",
     "key",
     "key",
-    "type Email 3",
+    "type Email 1",
+    "key Email ArrowLeft",
+    "type Email 2",
     "key Email Escape",
     "key Email Tab",
+    "type Digits 1",
+    "key Digits Escape",
     "type Password",
     "type Code",
     "type Card number",
@@ -707,6 +716,102 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "type Year",
     "click Refund 1",
   ]);
+});
+
+test("records typing in an editor that handles the keys itself", async ({ shop }) => {
+  await record(shop);
+  const notes = shop.getByLabel("Notes");
+  const agree = shop.getByLabel("I agree");
+  await notes.click();
+  await shop.keyboard.type("Rina Putri");
+  await agree.check();
+  await notes.press("Backspace");
+  await agree.uncheck();
+  // Copying changes nothing.
+  for (const key of ["ControlOrMeta+a", "ControlOrMeta+c", "ArrowUp", "End", "ControlOrMeta+v"]) {
+    await notes.press(key);
+  }
+  await agree.check();
+  // Here the page only refuses the letters.
+  await shop.getByLabel("Digits").focus();
+  await shop.keyboard.type("ab");
+  await agree.uncheck();
+  await shop.keyboard.press("Tab");
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, logs, all } = await arrived(check);
+  expect(
+    steps
+      .filter(({ action }) => action === "type" || action === "check")
+      .map(({ action, name, keystrokes }) => [action, name, keystrokes].filter(Boolean).join(" ")),
+  ).toEqual([
+    "type Notes 10",
+    "check I agree",
+    "type Notes 1",
+    "check I agree",
+    "type Notes 1",
+    "check I agree",
+    "check I agree",
+  ]);
+  expect(steps.filter(({ name, key }) => name === "Notes" && key).map(({ key }) => key)).toEqual([
+    "ArrowUp",
+    "End",
+  ]);
+  expect(logs).toMatchObject([{ text: "draft: [masked]" }]);
+  // What a key caused never comes before it.
+  const deleted = steps.filter(({ action }) => action === "type")[1]!;
+  expect(deleted.t_ms).toBeLessThanOrEqual(logs[0]!.t_ms);
+  expect(all).not.toContain("Rina");
+});
+
+test("hides a text that is gone from its field, and names the editor", async ({ shop }) => {
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await record(shop);
+  await shop.getByLabel("Tags").focus();
+  const saved = shop.waitForEvent("console", (message) => message.text().startsWith("saved"));
+  await shop.keyboard.type("Rina Putri,");
+  await saved;
+  await shop.getByLabel("Area").focus();
+  await shop.keyboard.type("SW1A1AA");
+  await shop.getByLabel("Stuck").focus();
+  await shop.keyboard.type("abc");
+  await shop.keyboard.press("ControlOrMeta+b");
+  // Cut and paste happen on the link, and the editor is around it.
+  const notes = shop.getByLabel("Notes");
+  await notes.evaluate((editor) => {
+    editor.innerHTML = 'hi <a href="#">Budi</a> yo';
+    editor.addEventListener("cut", (event) => {
+      event.preventDefault();
+      getSelection()!.deleteFromDocument();
+    });
+  });
+  await notes.focus();
+  await notes.evaluate((editor) => {
+    const text = editor.querySelector("a")!.firstChild!;
+    getSelection()!.setBaseAndExtent(text, 1, text, 3);
+  });
+  await shop.keyboard.press("ControlOrMeta+x");
+  await shop.waitForTimeout(100);
+  await shop.keyboard.press("Backspace");
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, logs, all } = await arrived(check);
+  expect(
+    steps
+      .filter(({ action }) => action === "type")
+      .map(({ name, keystrokes }) => `${name} ${keystrokes}`),
+  ).toEqual(["Tags 11", "Area 7", "Stuck 3", "Notes 2"]);
+  expect(logs.map(({ text }) => text)).toEqual([
+    "tag: [masked]",
+    "saved: [masked]",
+    "tidied",
+    "area: [masked]",
+    "draft: [masked]",
+  ]);
+  expect(all).not.toMatch(/Rina|Budi|"Bi"/);
 });
 
 const many = (count: number, make: (at: number) => string) =>

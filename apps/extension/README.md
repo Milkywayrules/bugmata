@@ -72,6 +72,10 @@ A browser driver changes a `<select>` with events that a page could also make, a
 
 Calendars have no role of their own, so [calendar.ts](src/capture/calendar.ts) counts their cells: 28 days, 12 months or 9 years of the same make. A picked cell is a choice without a name. Buttons near it, lists of films with their year, page numbers that go on after 31, and dropdowns keep theirs. Exactly 28 to 31 numbered buttons, or 9 links that are only years, look like a calendar and lose their names. So does a numbered list that long with a month near it. Whole dates and times are hidden in every name, because the button of a date field often repeats what was picked.
 
+## Rich text editors
+
+Many editors handle a key, a cut or a paste themselves, and then the browser sends no `input` event. So [watch-tab.ts](src/capture/watch-tab.ts) also looks at the text a moment after each key that can change it. An editor such as Monaco keeps its text outside the field, and there a key that the editor took over counts as typing. Monaco also says that it has suggestions, so its arrow keys leave no step. Tried with Tiptap, Lexical, CodeMirror, Slate, Quill and Monaco.
+
 ## Chosen options
 
 A step only says that someone chose, never what. The option travels beside its step, and the background puts it into `storage.session` ([choices.ts](src/capture/choices.ts)). That stays in memory, and code inside a web page cannot read it. On the check page QA can show one option at a time, and only a shown one goes into the report. All of them are deleted when QA submits or deletes the recording, when the next recording starts and when the browser closes. A check page that is still open keeps them until it closes. After a submit that got no answer, the report waits on the disk as QA submitted it, with the shown options, until it arrives or QA deletes it. Days in a calendar cannot be shown yet.

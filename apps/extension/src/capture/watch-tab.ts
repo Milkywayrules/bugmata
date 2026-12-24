@@ -8,19 +8,22 @@ import {
   activeOption,
   describeElement,
   dropdownOf,
+  editorOf,
   fieldBehind,
+  fieldValue,
   hidesChoice,
   type Found,
   valuesIn,
   isEditable,
   isSecretField,
   isUsable,
+  movesCursor,
   optionText,
   placeTells,
   rememberPasswords,
   usedElement,
 } from "./element.ts";
-import { leavesValue, nameOfKey } from "./keys.ts";
+import { isEditShortcut, isTextKey, leavesValue, mayEdit, nameOfKey } from "./keys.ts";
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
@@ -29,6 +32,10 @@ const DRAG_PIXELS = 10;
 const SCROLL_PAUSE = 1000;
 /** A scroll that comes later than this after a person did something is the page's own. */
 const BY_HAND = 1000;
+/** An editor that handles a key itself has drawn the change by then. */
+const EDITOR_DRAWS = 50;
+/** Until then an editor may still draw the text, and the page can already log it. */
+const EDITOR_SETTLES = 2000;
 /** The report takes no longer option. */
 const MOST_CHOSEN = 200;
 
@@ -50,10 +57,20 @@ function isInside(element: Element, { clientX, clientY }: MouseEvent): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
   return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
 }
-const fieldValue = (element: Element) =>
-  element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement
-    ? element.value
-    : (element.textContent ?? "");
+
+/** Whether this can only be meant to change the text of a field. */
+function isEdit(event: Event): boolean {
+  if (event instanceof KeyboardEvent) return isTextKey(event) || isEditShortcut(event);
+  if (event.type === "cut") return true;
+  // Enter has a step of its own, and a format such as bold is no text.
+  if (event instanceof InputEvent)
+    return /^(?:insert(?!Paragraph|LineBreak)|delete|history)/.test(event.inputType);
+  // An image can be a file to upload.
+  return (
+    event.type === "paste" &&
+    (event as ClipboardEvent).clipboardData?.types.includes("text/plain") === true
+  );
+}
 
 const isText = (value: unknown) => typeof value === "string";
 const areHeaders = (value: unknown) =>
@@ -285,18 +302,98 @@ export function watchTab(onEnd: () => void): void {
     );
   }
 
+  /**
+   * Rich text editors often handle a key, a paste or a cut themselves and cancel it. The
+   * browser then never says that the text changed, so we look at the field a moment later.
+   */
+  let edit:
+    | {
+        element: HTMLElement;
+        at: number;
+        before: string;
+        /** Those that change the text, whoever carries them out. */
+        events: Event[];
+        timer: ReturnType<typeof setTimeout>;
+      }
+    | undefined;
+
+  let edited: { element: HTMLElement; at: number; key: string | undefined } | undefined;
+
+  function onEdit(event: Event): void {
+    const used = usedElement(event);
+    const element = used && editorOf(used);
+    if (event.type === "paste" && element && isEditable(element)) {
+      const text = (event as ClipboardEvent).clipboardData?.getData("text/plain");
+      if (text) typed.keep(text, isSecretField(element));
+    }
+    if (edit && edit.element === element && event.type !== "keydown") {
+      if (isEdit(event)) edit.events.push(event);
+      return;
+    }
+    finishEdit();
+    if (!element || !isEditable(element) || element.matches("input:read-only,textarea:read-only"))
+      return;
+    // Enter has a step of its own.
+    if (event instanceof InputEvent && /^insert(?:Paragraph|LineBreak)$/.test(event.inputType))
+      return;
+    // So have Tab and others, and arrows can move a hidden choice.
+    if (event instanceof KeyboardEvent && !isTextKey(event) && !mayEdit(event)) return;
+    const at = Date.now();
+    const key =
+      event instanceof KeyboardEvent
+        ? event.key
+        : event instanceof InputEvent
+          ? (event.data ?? undefined)
+          : undefined;
+    edited = { element, at, key };
+    edit = {
+      element,
+      at,
+      before: fieldValue(element),
+      events: isEdit(event) ? [event] : [],
+      timer: setTimeout(finishEdit, EDITOR_DRAWS),
+    };
+  }
+
+  function finishEdit(): void {
+    if (!edit) return;
+    const { element, at, before, events, timer: waits } = edit;
+    clearTimeout(waits);
+    edit = undefined;
+    // Some editors keep their text elsewhere, so a change that they took over counts too.
+    // An `<input>` keeps its own, and there the page may only have refused a key.
+    const isHandled =
+      !(element instanceof HTMLInputElement) && events.some((event) => event.defaultPrevented);
+    try {
+      if (!isHandled && fieldValue(element) === before) return;
+      readAgain(element);
+      onTyping(element, at);
+    } catch (error) {
+      console.debug("usetarsee missed something:", error);
+    }
+  }
+
+  /** After a change that the browser did not tell us about. */
+  const readAgain = (element: Element) =>
+    typed.set(element, fieldValue(element), isSecretField(element), {
+      person: false,
+      key: edited?.key,
+    });
+
   function onInput(event: Event): void {
+    if (edit) clearTimeout(edit.timer);
+    edit = undefined;
     const element = usedElement(event);
     if (!element || !isEditable(element)) {
       if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
       return;
     }
-    typed.set(element, fieldValue(element), isSecretField(element));
+    // The page has not seen this event yet, so the field holds just what the person typed.
+    typed.set(element, fieldValue(element), isSecretField(element), { person: true });
     onTyping(element);
   }
 
-  function onTyping(element: Element): void {
-    const now = Date.now();
+  function onTyping(element: Element, now = Date.now()): void {
     if (last?.element === element && last.step.action === "type") {
       const { keystrokes } = last.step;
       update({ until_ms: now, ...(keystrokes && { keystrokes: keystrokes + 1 }) });
@@ -396,6 +493,7 @@ export function watchTab(onEnd: () => void): void {
     if (isTyped || hidesChoice(element)) {
       // Enter with another key held down can send a form, so it counts without its name.
       if (leavesValue(key) || event.key === "Enter") return step(element, fields);
+      if (isTyped && key && movesCursor(element, key)) return step(element, fields);
       // The number of presses gives the choice away. The browser's own controls also
       // report the choice, and for the others one step says that keys were used.
       if (isTyped || element instanceof HTMLInputElement) return;
@@ -489,6 +587,8 @@ export function watchTab(onEnd: () => void): void {
       return;
     }
     if (!isWell(message)) return;
+    // The page may name the new text before we looked at it.
+    if (edited && now - edited.at < EDITOR_SETTLES) readAgain(edited.element);
     if (message.type === "moved") return onMoved(now, message.replaced);
     if (message.type === "log") return onLog(message, now);
     if (message.type === "request") {
@@ -590,6 +690,7 @@ export function watchTab(onEnd: () => void): void {
     if (message.type === "are_you_there" && isTop) reply(true);
     if (message.type === "finish_tab") {
       try {
+        finishEdit();
         send();
       } finally {
         end();
@@ -613,6 +714,10 @@ export function watchTab(onEnd: () => void): void {
   for (const name of ["pointerdown", "keydown", "focusin"]) listen(window, name, rememberPasswords);
   listen(window, FROM_PAGE, onPageMessage);
   listen(window, "click", onClick);
+  // Before the other listeners, so that the steps stay in their order.
+  for (const name of ["keydown", "beforeinput", "paste", "cut", "drop"])
+    listen(window, name, onEdit);
+  listen(window, "pointerdown", finishEdit);
   listen(window, "input", onInput);
   listen(window, "change", onChange);
   listen(window, "keydown", onKey);
@@ -630,7 +735,10 @@ export function watchTab(onEnd: () => void): void {
   listen(window, "popstate", () => onMoved(Date.now()));
   listen(window, "hashchange", () => onMoved(Date.now(), true));
   listen(window, "load", () => send());
-  listen(window, "pagehide", () => send());
+  listen(window, "pagehide", () => {
+    finishEdit();
+    send();
+  });
   listen(window, "pageshow", (event: PageTransitionEvent) => {
     if (!event.persisted) return;
     // The page was only asleep. The recording may be over since then.

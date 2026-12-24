@@ -110,7 +110,9 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
   let count = 0;
   let result = text;
   // A page can put anything into a field, also half of a character, or a whole book.
-  const whole = values.map((value) => value.slice(0, 5000).toWellFormed());
+  const whole = values
+    .filter(({ length }) => length <= text.length)
+    .map((value) => value.slice(0, 5000).toWellFormed());
   for (const value of whole.toSorted((a, b) => b.length - a.length)) {
     const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
     for (const form of forms) {
@@ -156,29 +158,73 @@ export function hideFields(name: string, values: string[]): { text: string; coun
   };
 }
 
+/** Short words are left out. Otherwise "test" in a field would hide half of the page. */
+function isWorth({ value, secret }: { value: string; secret: boolean }): boolean {
+  const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
+  return value.length >= least && value.length <= 5000;
+}
+
+/** What is gone from a text, as a number of letters, and what is new in it. */
+function changeOf(before: string, after: string): { gone: number; added: string } {
+  const most = Math.min(before.length, after.length);
+  let same = 0;
+  while (same < most && before[same] === after[same]) same++;
+  let end = 0;
+  while (end < most - same && before.at(-1 - end) === after.at(-1 - end)) end++;
+  return { gone: before.length - same - end, added: after.slice(same, after.length - end) };
+}
+
+/**
+ * Who changed a field: the person, as the browser says, or perhaps the page. An editor that
+ * handles keys itself looks like the page, so the last key tells the two apart.
+ */
+export type ChangedBy = { person: true } | { person: false; key?: string | undefined };
+
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
-  #values = new Map<object, { value: string; secret: boolean }>();
+  #values = new Map<object, { value: string; secret: boolean; byPerson: boolean }>();
+  /** What a field held before it was emptied or changed at once. The page can still send or log that. */
+  #earlier = new Set<string>();
 
-  set(field: object, value: string, secret: boolean): void {
+  set(field: object, text: string, secret: boolean, by: ChangedBy): void {
+    const value = text.trim();
+    const before = this.#values.get(field);
+    const isSame = before?.value === value;
+    if (before && !isSame) {
+      const { gone, added } = changeOf(before.value, value);
+      const isTyping =
+        gone <= 1 &&
+        (by.person ||
+          // The browser told us what the person typed, so this is the page's own change.
+          (!before.byPerson && (added === by.key || /^[\p{L}\p{M}\p{N}\s]?$/u.test(added))));
+      if (!isTyping) this.keep(before.value, before.secret);
+      // A comma can end a tag, and the page sends the tag without it.
+      if (!isTyping && !by.person)
+        this.keep(before.value.replace(/[^\p{L}\p{M}\p{N}]+$/u, ""), before.secret);
+    }
     // The last value of each field is enough, and a page can have endless fields.
     this.#values.delete(field);
-    this.#values.set(field, { value: value.trim(), secret });
+    this.#values.set(field, {
+      value,
+      // Its label can be gone already when the page sends it.
+      secret: secret || before?.secret === true,
+      byPerson: by.person || (isSame && before.byPerson),
+    });
     if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
   }
 
-  /** Short words are left out. Otherwise "test" in a field would hide half of the page. */
-  #worth(): string[] {
-    return [...this.#values.values()]
-      .filter(({ value, secret }) => {
-        const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
-        return value.length >= least && value.length <= 5000;
-      })
-      .map(({ value }) => value);
+  /** Hides a text that is in no field, or not anymore. */
+  keep(value: string, secret: boolean): void {
+    const text = value.trim();
+    if (!isWorth({ value: text, secret })) return;
+    this.#earlier.delete(text);
+    this.#earlier.add(text);
+    if (this.#earlier.size > 200) this.#earlier.delete(this.#earlier.values().next().value!);
   }
 
   hideIn(text: string): { text: string; count: number } {
-    return hideAll(text, this.#worth());
+    const values = [...this.#values.values()].filter(isWorth).map(({ value }) => value);
+    return hideAll(text, [...new Set([...values, ...this.#earlier])]);
   }
 }
 

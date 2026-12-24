@@ -151,10 +151,12 @@ test.each([
 test("hides what was typed, wherever the page shows it again", () => {
   const typed = new TypedValues();
   const [name, note, password, word] = [{}, {}, {}, {}];
-  typed.set(name, "Siti Rahma", false);
-  typed.set(note, "gate 8842", false);
-  typed.set(password, "abc", true);
-  typed.set(word, "test", false);
+  const person = { person: true } as const;
+  const page = { person: false } as const;
+  typed.set(name, "Siti Rahma", false, person);
+  typed.set(note, "gate 8842", false, person);
+  typed.set(password, "abc", true, person);
+  typed.set(word, "test", false, person);
   expect(cleanText("Delete siti rahma?", typed).text).toBe("Delete [masked]?");
   expect(cleanAddress("https://x.example/n/gate%208842", typed).text).toBe(
     "https://x.example/n/[masked]",
@@ -162,9 +164,57 @@ test("hides what was typed, wherever the page shows it again", () => {
   expect(cleanText("you sent abc", typed).text).toBe("you sent [masked]");
   // Too short and too common to be worth hiding.
   expect(cleanText("Run test", typed).text).toBe("Run test");
-  // Only the last value of a field counts.
-  typed.set(name, "Budi Santoso", false);
-  expect(cleanText("Siti Rahma", typed).text).toBe("Siti Rahma");
+  // A page can clear a field first and send its text later.
+  typed.set(name, "Budi Santoso", false, person);
+  typed.set(name, "", false, page);
+  expect(cleanText("Siti Rahma, Budi Santoso", typed).text).toBe("[masked], [masked]");
+  // The label that said what it is can leave the page first.
+  typed.set(password, "abc", false, page);
+  expect(cleanText("you sent abc", typed).text).toBe("you sent [masked]");
+});
+
+test.each([
+  ["Dewi Lestari", "Dewi Lestari×"],
+  ["Dewi Lestari", "Dewi Lestarix"],
+  ["Agus Salim", "Agus Salim,"],
+  ["8500", "$8,500"],
+  ["8,500", "8500"],
+  ["8500", "8500g"],
+  ["SW1A1AA", "SW1A 1AA"],
+])("still hides %s when the page makes it %s", (before, after) => {
+  const typed = new TypedValues();
+  const field = {};
+  typed.set(field, before, false, { person: true });
+  // Read twice, because each message of the page does that.
+  typed.set(field, before, false, { person: false });
+  typed.set(field, after, false, { person: false });
+  expect(cleanText(before, typed).text).toBe("[masked]");
+});
+
+test("hides a tag without the comma that ended it", () => {
+  const typed = new TypedValues();
+  const field = {};
+  typed.set(field, "Rina Putri,", false, { person: true });
+  typed.set(field, "", false, { person: false });
+  expect(cleanText("added Rina Putri", typed).text).toBe("added [masked]");
+});
+
+test.each([true, false])("does not hide each part of a text (typed by a person: %s)", (person) => {
+  const typed = new TypedValues();
+  const type = (field: object, text: string) => {
+    for (let at = 1; at <= text.length; at++)
+      typed.set(
+        field,
+        text.slice(0, at),
+        false,
+        person ? { person } : { person, key: text[at - 1] },
+      );
+  };
+  type({}, "support@shop.example");
+  type({}, "2026-12-24");
+  expect(cleanText("Contact support", typed).text).toBe("Contact support");
+  expect(cleanText("2026-11 failed", typed).text).toBe("2026-11 failed");
+  expect(cleanText("on 2026-12-24", typed).text).toBe("on [masked]");
 });
 
 test("counts what it hid", () => {

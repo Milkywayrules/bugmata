@@ -99,19 +99,26 @@ test("asks for a site, records a bug there and sends it", async () => {
   await allowSite(driver);
   await expectBadge("REC");
   await driver.findElement(By.css("select")).sendKeys(Key.ARROW_DOWN);
+  // An editor that handles the keys itself.
+  await driver.findElement(By.id("notes")).sendKeys("Rina Putri", Key.BACK_SPACE);
   await makeTheBugHappen();
   await openPopup(driver);
   await stop();
   await find(driver, button("Submit"));
   const text = await driver.findElement(By.css("body")).getText();
-  for (const secret of [...SECRETS, "Peru"]) expect(text).not.toContain(secret);
+  for (const secret of [...SECRETS, "Peru", "Rina Putr"]) expect(text).not.toContain(secret);
   await driver.findElement(By.xpath(`//button[contains(., "Show option")]`)).click();
   await find(driver, By.xpath(`//li[contains(., 'Chose "Peru"')]`));
 
   const { report, steps, requests, logs, all } = await submit();
-  for (const secret of SECRETS) expect(all).not.toContain(secret);
-  expect(steps.map(({ action, name }) => `${action} ${name}`)).toEqual([
+  for (const secret of [...SECRETS, "Rina Putr"]) expect(all).not.toContain(secret);
+  // Selenium scrolls to some fields by itself, and that can split a step in two.
+  const names = steps
+    .filter(({ action }) => action !== "scroll")
+    .map(({ action, name }) => `${action} ${name}`);
+  expect(names.filter((name, at) => name !== names[at - 1])).toEqual([
     "select Country",
+    "type Notes",
     "type Email",
     "type Password",
     "check I agree",
@@ -121,6 +128,7 @@ test("asks for a site, records a bug there and sends it", async () => {
   expect(steps[0]).toMatchObject({ chosen: "Peru" });
   expect(requests).toMatchObject([{ method: "POST", status: 500 }]);
   expect(logs).toMatchObject([
+    { kind: "error", text: "draft: [masked]" },
     { kind: "error", text: "payment failed for [masked] with [masked]: 500" },
     { kind: "exception", text: "TypeError: cart.total is not a function" },
   ]);

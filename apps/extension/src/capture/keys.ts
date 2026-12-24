@@ -15,6 +15,23 @@ export function nameOfKey(event: Press): Step["key"] {
   return event.key as Step["key"];
 }
 
-/** In a text field, the other keys are a part of typing, and in a choice they move it. */
+/** Whether a key changes the text of a field, unless another key makes it a shortcut. */
+export const isTextKey = ({ key, ctrlKey, altKey, metaKey }: Press): boolean =>
+  !ctrlKey &&
+  !altKey &&
+  !metaKey &&
+  ([...key].length === 1 || key === "Backspace" || key === "Delete");
+
+/** Undo, paste, or a sign typed with Alt. Select all and copy change nothing. */
+export const mayEdit = ({ key, ctrlKey, altKey, metaKey }: Press): boolean =>
+  (ctrlKey || altKey || metaKey) && /^(?:.|Backspace|Delete)$/u.test(key) && !/^[ac]$/i.test(key);
+
+/** Undo, redo, cut and paste. With Shift, some editors use the others for a format. */
+export const isEditShortcut = (press: Press): boolean =>
+  (press.ctrlKey || press.metaKey) &&
+  !press.altKey &&
+  (press.shiftKey ? /^z$/i : /^[xvyz]$/i).test(press.key);
+
+/** In a control with a hidden choice, the other keys can move it. */
 export const leavesValue = (key: Step["key"]): boolean =>
   key !== undefined && /^(?:Enter|Escape|(?:Shift\+)?Tab|F\d+)$/.test(key);
