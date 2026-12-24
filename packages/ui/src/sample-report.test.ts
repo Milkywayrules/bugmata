@@ -52,3 +52,15 @@ test("a hidden name does not look like an element without one", () => {
   expect(describeStep(step)).toBe("Clicked a button without a name");
   expect(describeStep({ ...step, name_removed: true })).toBe("Clicked a button whose name QA hid");
 });
+
+test("names a pressed key and a revealed option", () => {
+  const key = { t_ms: 0, action: "key" as const };
+  expect(describeStep({ ...key, key: "Escape" })).toBe("Pressed Escape");
+  expect(describeStep({ ...key, key: "Tab", name: "Coupon" })).toBe('Pressed Tab in "Coupon"');
+  expect(describeStep({ ...key, role: "textbox" })).toBe(
+    "Pressed a key in a textbox without a name",
+  );
+  const select = { t_ms: 0, action: "select" as const, name: "Repeat" };
+  expect(describeStep(select)).toBe('Chose an option in "Repeat"');
+  expect(describeStep({ ...select, chosen: "Month(s)" })).toBe('Chose "Month(s)" in "Repeat"');
+});

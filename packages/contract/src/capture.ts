@@ -55,6 +55,39 @@ export const stepActionSchema = z
       "`new_tab`: the page opened a tab that is not recorded. `paused`: the tab was on a site that QA had not allowed, until `until_ms`, or until the end when that is missing",
   });
 
+/**
+ * Keys that type nothing, by their name in `KeyboardEvent.key`. Never add a
+ * letter, a digit, a sign or the space bar: together they spell what was typed.
+ */
+export const STEP_KEYS = [
+  "Enter",
+  "Tab",
+  "Shift+Tab",
+  "Escape",
+  "Backspace",
+  "Delete",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Home",
+  "End",
+  "PageUp",
+  "PageDown",
+  "F1",
+  "F2",
+  "F3",
+  "F4",
+  "F5",
+  "F6",
+  "F7",
+  "F8",
+  "F9",
+  "F10",
+  "F11",
+  "F12",
+] as const;
+
 export const stepSchema = z
   .object({
     t_ms: milliseconds.describe("Time since the capture started"),
@@ -77,6 +110,17 @@ export const stepSchema = z
       .literal(MASKED)
       .optional()
       .describe("Says that something was typed or chosen, never what"),
+    chosen: capturedText(200)
+      .optional()
+      .describe(
+        "The option chosen in a select step, in place of `value`. Only there when QA revealed it on the check screen",
+      ),
+    key: z
+      .enum(STEP_KEYS)
+      .optional()
+      .describe(
+        "The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice",
+      ),
     checked: z.boolean().optional().describe("State of a box or switch after a check step"),
     keystrokes: count.optional(),
     url: address.optional().describe("Where a navigate step went, with masked parameters"),
@@ -353,6 +397,12 @@ export const captureSchema = z
     }
     if (capture.steps?.some((step) => step.name_removed && step.name !== undefined)) {
       refuse("steps", "A step cannot have a name that QA removed");
+    }
+    for (const { action, chosen, key, value } of capture.steps ?? []) {
+      if (chosen !== undefined && (action !== "select" || value !== undefined)) {
+        refuse("steps", "Only a select step can have a chosen option, and then no masked value");
+      }
+      if (key !== undefined && action !== "key") refuse("steps", "Only a key step can have a key");
     }
   })
   .overwrite((capture) => {

@@ -560,6 +560,41 @@ export const StepValue = {
   '[masked]': '[masked]',
 } as const;
 
+/**
+ * The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice
+ */
+export type StepKey = typeof StepKey[keyof typeof StepKey];
+
+
+export const StepKey = {
+  Enter: 'Enter',
+  Tab: 'Tab',
+  'Shift+Tab': 'Shift+Tab',
+  Escape: 'Escape',
+  Backspace: 'Backspace',
+  Delete: 'Delete',
+  ArrowUp: 'ArrowUp',
+  ArrowDown: 'ArrowDown',
+  ArrowLeft: 'ArrowLeft',
+  ArrowRight: 'ArrowRight',
+  Home: 'Home',
+  End: 'End',
+  PageUp: 'PageUp',
+  PageDown: 'PageDown',
+  F1: 'F1',
+  F2: 'F2',
+  F3: 'F3',
+  F4: 'F4',
+  F5: 'F5',
+  F6: 'F6',
+  F7: 'F7',
+  F8: 'F8',
+  F9: 'F9',
+  F10: 'F10',
+  F11: 'F11',
+  F12: 'F12',
+} as const;
+
 export interface Step {
   /**
      * Time since the capture started
@@ -604,6 +639,13 @@ export interface Step {
   at?: [number, number];
   /** Says that something was typed or chosen, never what */
   value?: StepValue;
+  /**
+     * The option chosen in a select step, in place of `value`. Only there when QA revealed it on the check screen
+     * @maxLength 4000
+     */
+  chosen?: string;
+  /** The key of a key step. Missing for a key that types something, in a password field, and where it would give away a hidden choice */
+  key?: StepKey;
   /** State of a box or switch after a check step */
   checked?: boolean;
   /**

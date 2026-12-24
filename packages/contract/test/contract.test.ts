@@ -19,6 +19,8 @@ const person = { viaToken: false, isQa: true, canWork: true, isAssignee: true, i
 const fresh = { stillBrokenCount: 0, attemptAllowed: false, closeProposed: false };
 const agent = { ...person, viaToken: true };
 
+const acceptsStep = (step: object) => acceptsCapture({ ...sampleCapture, steps: [step] });
+
 const parseEnvironment = (change: object) =>
   captureSchema.safeParse({
     ...sampleCapture,
@@ -224,6 +226,23 @@ describe("capture", () => {
     });
     expect(JSON.stringify(capture)).not.toMatch(/s3cret|sid=/);
     expect(capture.redactions.headers).toBe(sampleCapture.redactions.headers + 4);
+  });
+
+  test("a key step names only keys that type nothing", () => {
+    const base = { t_ms: 1, action: "key" };
+    expect(acceptsStep({ ...base, key: "Escape" })).toBe(true);
+    expect(acceptsStep(base)).toBe(true);
+    for (const key of ["a", "7", " ", "?", "Unidentified"])
+      expect(acceptsStep({ ...base, key })).toBe(false);
+    expect(acceptsStep({ ...base, action: "type", key: "Tab" })).toBe(false);
+  });
+
+  test("a chosen option takes the place of the masked value, and only in a select step", () => {
+    const base = { t_ms: 1, action: "select" };
+    expect(acceptsStep({ ...base, chosen: "Month(s)" })).toBe(true);
+    expect(acceptsStep({ ...base, value: "[masked]" })).toBe(true);
+    expect(acceptsStep({ ...base, chosen: "Month(s)", value: "[masked]" })).toBe(false);
+    expect(acceptsStep({ ...base, action: "type", chosen: "hunter2" })).toBe(false);
   });
 
   test("a step can say that QA hid its name", () => {
