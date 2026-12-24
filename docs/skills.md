@@ -20,6 +20,13 @@ If a session lacks them, install them in Claude Code:
 
 What this repository does hold are the parts that a plugin cannot provide: the always-on rules in `.claude/rules/` and the git hooks in `.github/verasic-governance/hooks/`. Refresh them from verasic-skills after it changes.
 
+## Our own
+
+| Skill | Use it for |
+| --- | --- |
+| [usetarsee-align](../.claude/skills/usetarsee-align/SKILL.md) | Bringing everything in line after a change. The owner writes one line, such as "align: we keep reports for 90 days" |
+| [usetarsee-write-like-a-human](../.claude/skills/usetarsee-write-like-a-human/SKILL.md) | Every text that people read, in English and Indonesian |
+
 ## Writing our own
 
 Write a skill when the same multi-step procedure has come up more than once, or when a mistake keeps returning and a written procedure would prevent it. A fact belongs in documentation, and something a script can enforce belongs in a hook or in `scripts/check.sh`.

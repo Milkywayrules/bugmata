@@ -60,18 +60,9 @@ mindmap
 
 ```mermaid
 flowchart LR
-  subgraph Now[Research tracks running in parallel]
-    R[rivals]
-    S[stack]
-    D[design]
-    C[crew]
-    M[mascot]
-    G[growth]
-  end
-  Now --> P[Proposals to the owner]
-  P --> B[Build the first release]
-  O[open topics] -. picked up before<br/>they block something .-> P
-  O -.-> B
+  R[Research tracks] --> P[Plan approved<br/>by the owner]
+  P --> B[Now: build the<br/>first release]
+  O[open topics] -. picked up before<br/>they block something .-> B
 ```
 
 ## How to read the labels
@@ -125,8 +116,8 @@ flowchart LR
   - 1.5.3 ➕ The report format: documented, versioned and small enough for a model's context `settled`: [the contract](../packages/contract/README.md)
   - 1.5.4 ➕ Turning a report into an automated test `settled` for release 1: [a draft that the fixer finishes](decisions/2026-12-24-reproduction-tests.md)
   - 1.5.5 ➕ Hostile text inside a report that tries to instruct the AI (prompt injection) `open`
-  - 1.5.6 ➕ Reporting back: how the fixer says "fixed in this commit", in the web app or the CLI `open`
-  - 1.5.7 ➕ The engineer's side in the web app: accept a report, work on it and hand it back `open`
+  - 1.5.6 ➕ Reporting back: how the fixer says "fixed in this commit", in the web app or the CLI `settled`: [the hand-over](../packages/contract/README.md#status)
+  - 1.5.7 ➕ The engineer's side in the web app: accept a report, work on it and hand it back `settled`: [the web app](../apps/web/README.md)
 - **1.6 Sharing and teams** `rivals`
   - 1.6.1 Private by default, share by link, expiry
   - 1.6.2 Workspaces, roles and invitations
@@ -173,7 +164,7 @@ flowchart LR
   - 2.6.1 Unit, integration and end-to-end tests, including the extension in real browsers `stack`
   - 2.6.2 Continuous integration that needs no private machine `stack`
   - 2.6.3 ➕ Speed budgets for pages, capture and API `open`
-  - 2.6.4 ➕ Test pages with known bugs, to prove that capture works `open`
+  - 2.6.4 ➕ Test pages with known bugs, to prove that capture works `settled`: [the practice app](../apps/practice/README.md)
 
 ## 3. Infrastructure
 
@@ -339,7 +330,7 @@ flowchart LR
   - 9.5.1 [Skills](skills.md) and rules
   - 9.5.2 [Contribution rules](../CONTRIBUTING.md), templates, hooks and checks
   - 9.5.3 [Versioning](versioning.md) at three levels
-  - 9.5.4 ➕ Enforced protection of `main` on GitHub `open`
+  - 9.5.4 ➕ Enforced protection of `main` on GitHub `settled`: a pull request and the check `ci` are required
 - **9.6 Continuity** ➕ `open`
   - 9.6.1 Who holds the accounts for the domain, stores, email and storage
   - 9.6.2 How the owner gets back in if an account is lost
@@ -350,7 +341,7 @@ Nobody covers these yet. The order follows what each one would block.
 
 | When | Topics | Why then |
 | --- | --- | --- |
-| **While building** | Prompt injection (1.5.5), reporting back (1.5.6), the engineer's side (1.5.7), secrets in video (4.3.3), bad conditions (1.3.8), test pages (2.6.4), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8), protection of `main` (9.5.4) | They are part of the first release's quality. |
+| **While building** | Prompt injection (1.5.5), secrets in video (4.3.3), bad conditions (1.3.8), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8) | They are part of the first release's quality. |
 | **Before the QA team uses it** | Backups (3.4), logs and alerts (3.3), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
 | **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |

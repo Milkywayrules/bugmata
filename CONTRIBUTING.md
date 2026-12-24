@@ -20,9 +20,10 @@ flowchart LR
 1. Run `bash scripts/setup.sh` once per clone to turn on the git hooks.
 2. Branch from `main` and name the branch `<type>/<short-topic>`, such as `feat/console-capture`. Branches that Claude Code names itself (`claude/...`) are fine too.
 3. Keep one topic per branch, so that branches can merge in any order.
-4. Run `bash scripts/check.sh`, and `bash scripts/check-code.sh` when you changed code. Then push.
-5. Open a pull request and fill in the template.
-6. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.
+4. If you changed a rule, number, name or process, bring everything that depends on it in line with the [align skill](.claude/skills/usetarsee-align/SKILL.md).
+5. Run `bash scripts/check.sh`, and `bash scripts/check-code.sh` when you changed code. Then push.
+6. Open a pull request and fill in the template.
+7. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.
 
 The captain owns pull requests. The crew [merges its own reviewed work](docs/decisions/2026-12-23-crew-merges-reviewed-work.md), and the owner sees a pull request only when it is escalated.
 
@@ -42,7 +43,7 @@ Mark a breaking change with `!`, such as `feat(cli)!: rename the export command`
 
 They live in `.github/verasic-governance/hooks/` and are copies from [verasic-skills](https://github.com/Milkywayrules/verasic-skills). Fix a problem there first, then copy the new version here. We point git at that folder instead of using lefthook, so that a fresh cloud container needs no install step.
 
-In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block of the local hook. Once `main` is protected on GitHub, the owner also has to turn the ruleset off first. Say why in the next pull request.
+In an emergency, `VERASIC_GOVERNANCE_BYPASS=1 git push origin main` skips the push block of the local hook. GitHub protects `main` too, so the owner also has to turn the ruleset off first. Say why in the next pull request.
 
 ## Versions and releases
 

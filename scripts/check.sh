@@ -127,6 +127,13 @@ check_crew() {
   node --test scripts/build-crew.test.mjs >/dev/null || fail "the tests of scripts/build-crew.mjs fail. Run: node --test scripts/build-crew.test.mjs"
 }
 
+# Every file belongs to an area of the map, so that a change reaches all of them.
+check_areas() {
+  local skill=".claude/skills/usetarsee-align/scripts"
+  python3 "$skill/areas.py" check || failed=1
+  python3 "$skill/areas_test.py" >/dev/null 2>&1 || fail "the tests of areas.py fail. Run: python3 $skill/areas_test.py"
+}
+
 # Commits are public, so an author or committer may only use a no-reply address.
 # The address itself is not printed, because the logs of CI are public too.
 check_people() {
@@ -152,6 +159,7 @@ fi
 
 check_shell
 check_files
+check_areas
 check_crew
 [[ -z "$base" ]] || check_commits "$base"
 check_people "${base:+$base..}HEAD"
