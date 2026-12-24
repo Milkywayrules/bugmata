@@ -111,11 +111,13 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
     onAPIError: { throw: true },
     logger: {
       // Its own messages hold whole queries, with addresses and session tokens.
-      log: (level, _message, ...details) => {
-        const why = details.map(reasonOf).find(Boolean);
+      log: (level, message, ...details) => {
         if (level === "debug") return;
+        const failed = details.map(reasonOf).find(Boolean);
+        // Many of these mean that PUBLIC_URL is not the real address.
+        const why = failed ?? (message.startsWith("Invalid origin") ? "origin" : undefined);
         // Without an error behind it, someone only sent a wrong request. No reason to call us.
-        const calm = level === "error" && !why ? "warn" : level;
+        const calm = level === "error" && !failed ? "warn" : level;
         log({ level: calm, what: "sign-in", ...(why && { why }) });
       },
     },

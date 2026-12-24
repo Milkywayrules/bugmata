@@ -3,6 +3,7 @@ import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { readApiConfig, readWorkerConfig } from "../src/config.ts";
+import { takeErrors } from "../src/log.ts";
 import { failureOf, startApi } from "./setup.ts";
 
 const server = await startApi();
@@ -289,8 +290,10 @@ test("sign-out ends the session, or says that it did not", async () => {
     server.post("/api/auth/sign-out", {}, { cookie: mine.cookie(), ...headers });
   const stillIn = async () => (await api.getMe({ client })).person.email === email;
 
-  // Another site cannot do it for someone.
+  // Another site cannot do it for someone, and cannot make us raise an alert.
+  takeErrors();
   expect((await signOut({ origin: "https://other.test" })).status).toBe(403);
+  expect(takeErrors()).toBeUndefined();
   expect(await stillIn()).toBeTrue();
 
   await server.asOwner(`
