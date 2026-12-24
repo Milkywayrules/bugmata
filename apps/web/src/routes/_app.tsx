@@ -9,11 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
 import { emptyText } from "@usetarsee/ui/text";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Mail, UserRound, Users } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
-import { meQuery } from "../lib/queries.ts";
+import { meQuery, receivedQuery } from "../lib/queries.ts";
 import { closeTour, openTour, useTourMemory } from "../lib/tour.ts";
 
 /** Everything below this needs a person who is signed in. */
@@ -43,6 +43,13 @@ function Shell() {
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);
+  // Somebody else can also change what this person may do. The pages read that from
+  // the route, which would keep the old answer.
+  useEffect(() => {
+    if (now === undefined || now === me || changed) return;
+    void router.invalidate();
+  }, [now, me, changed, router]);
+  const received = useQuery(receivedQuery).data?.invitations.length ?? 0;
 
   // A tour that is open must not wait on the next page. Its page is gone by then,
   // so the focus goes back to Help from here.
@@ -73,7 +80,10 @@ function Shell() {
         <Link to="/" className="font-heading text-lg font-semibold">
           usetarsee
         </Link>
-        <nav aria-label="Projects" className="flex flex-1 flex-wrap gap-1">
+        <nav
+          aria-label="Projects"
+          className="order-last flex basis-full flex-wrap gap-1 sm:order-none sm:flex-1 sm:basis-auto"
+        >
           {me.workspaces.flatMap((workspace) =>
             workspace.projects.map((project) => (
               <Link
@@ -83,17 +93,54 @@ function Shell() {
                 className="aria-[current=page]:bg-background rounded-md px-3 py-1.5 text-sm aria-[current=page]:font-medium"
               >
                 {project.name}
+                {me.workspaces.length > 1 && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    in <bdi>{workspace.name}</bdi>
+                  </span>
+                )}
               </Link>
             )),
           )}
         </nav>
-        <Help ref={help} />
+        {received > 0 && (
+          <Link to="/invitations" className="text-link text-sm font-bold underline">
+            {received === 1 ? "1 invitation" : `${received} invitations`}
+          </Link>
+        )}
+        <div className="ml-auto sm:ml-0">
+          <Help ref={help} />
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>
             <span className="max-w-48 truncate">{me.person.name || me.person.email}</span>
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-56">
+            {me.workspaces.map((workspace) => (
+              <DropdownMenuItem
+                key={workspace.id}
+                onClick={() =>
+                  router.navigate({
+                    to: "/team/$workspaceId",
+                    params: { workspaceId: workspace.id },
+                  })
+                }
+              >
+                <Users aria-hidden />
+                <span className="min-w-0 truncate">
+                  Team of <bdi>{workspace.name}</bdi>
+                </span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onClick={() => router.navigate({ to: "/invitations" })}>
+              <Mail aria-hidden />
+              Invitations
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.navigate({ to: "/settings" })}>
+              <UserRound aria-hidden />
+              Your name
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => leave.mutate()}>
               <LogOut aria-hidden />
               Sign out

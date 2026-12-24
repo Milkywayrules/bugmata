@@ -11,7 +11,7 @@ function personChanged(): void {
   tabs.postMessage("changed");
 }
 
-// Better Auth answers these three calls. Nothing else in the app knows about it.
+// Better Auth answers these calls. Nothing else in the app knows about it.
 async function call(path: string, body: object): Promise<void> {
   let response: Response;
   try {
@@ -30,6 +30,7 @@ async function call(path: string, body: object): Promise<void> {
     throw new Error("The email could not be sent. Check the address, or try again later.");
   }
   if (response.status >= 500) throw new Error("Something went wrong on our side. Try again.");
+  if (path === "update-user") throw new Error("This name does not work. Try another one.");
   if (path === "sign-out") throw new Error("Signing out did not work. Try again.");
   throw new Error(
     path === "sign-in/email-otp"
@@ -49,4 +50,10 @@ export async function signIn(email: string, code: string): Promise<void> {
 export async function signOut(): Promise<void> {
   await call("sign-out", {});
   personChanged();
+}
+
+/** The name that teammates and invited people see. */
+export async function saveName(name: string): Promise<void> {
+  await call("update-user", { name });
+  await queryClient.invalidateQueries({ queryKey: ["me"] });
 }

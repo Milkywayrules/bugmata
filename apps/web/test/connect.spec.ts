@@ -175,3 +175,25 @@ test("a person with several projects picks one, and can change the account", asy
   await expect(page.getByText("My first project")).toBeVisible();
   program.stop();
 });
+
+test("a person in two workspaces has to pick the project", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const me = await api.getMe({ client: clientOf(page) });
+  const other = structuredClone(me.workspaces[0]!);
+  other.id = "wsp_other";
+  other.name = "Somebody else";
+  other.projects[0]!.id = "prj_other";
+  await page.route("**/api/v1/me", (route) =>
+    route.fulfill({ json: { ...me, workspaces: [other, ...me.workspaces] } }),
+  );
+  const program = await startProgram();
+  await page.goto(program.path);
+  await allow(page).click();
+  await expect(page.getByLabel("Project")).toBeFocused();
+  await page.getByLabel("Project").selectOption(me.workspaces[0]!.projects[0]!.id);
+  await allow(page).click();
+  await expect.poll(() => program.answers.length).toBe(1);
+  expect(program.answers[0]!.get("code")).toBeTruthy();
+  program.stop();
+});
