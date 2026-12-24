@@ -1,4 +1,4 @@
-import type { CaptureInput, Step } from "@usetarsee/contract";
+import type { CaptureInput } from "@usetarsee/contract";
 import type { Entry, Intent, LiveState, VideoInfo } from "./messages.ts";
 import type { Mark } from "./picture.ts";
 
@@ -18,8 +18,6 @@ export interface Live extends LiveState {
   frames: string[];
   videoInfo?: VideoInfo;
 }
-
-export type RecordedStep = Step & { key: string };
 
 /** A capture that QA looks at, and that is not on the server yet. */
 export interface Draft {

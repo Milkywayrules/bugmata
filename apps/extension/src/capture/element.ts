@@ -15,7 +15,10 @@ export interface Found {
 /** The element that an event is about: the button, and not the icon inside it. */
 export function usedElement(event: Event): Element | undefined {
   const path = event.composedPath().filter((each): each is Element => each instanceof Element);
-  return path.find((element) => element.matches(USABLE)) ?? path[0];
+  const used = path.find((element) => element.matches(USABLE)) ?? path[0];
+  // Everything in an option says what someone chose, such as a checkbox or its label.
+  const option = path.find((element) => element.matches("[role=option]"));
+  return option && !(used && isEditable(used)) ? option : used;
 }
 
 const NOT_TEXT = new Set([

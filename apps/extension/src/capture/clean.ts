@@ -56,10 +56,17 @@ const ADDRESS_AND_REST = new RegExp(
 );
 /** A value there. The brackets and quotes at its end stay. */
 const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]*[^&#)\]}'",;:.]/g;
+/**
+ * `?name=x` and `&name=x` wherever they are left. No rule finds every address that a
+ * page writes in its own way, and these are values also without one.
+ */
+const VALUE_ANYWHERE =
+  /([?&#][^\s=&#?"'<>`]{1,64}=)(?!\[masked\])[^\s&#"<>`]*[^\s&#"<>`)\]}',;:.]/g;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS =
+  // A quote belongs to the path in `/it's` and in `/items(name='x')`, and not in `'/a','b'`.
   // oxlint-disable-next-line no-control-regex -- our own mark, see cleanText
-  /(?<=^|[\s"'`(=])(\/(?:[^\s"'`<>?\u0000]|(?<=\w)'(?=\w)){0,2000}\?[^\s"'`<>)]+)([^\s"<>`]{0,5000})/g;
+  /(?<=^|[\s"'`(=])(\/(?:[^\s"'`<>?\u0000]|(?<=[\p{L}\p{N}])'(?=[\p{L}\p{N}])|(?<=[(=])'|'(?=\)|,\w{1,40}=')){0,2000}\?[^\s"'`<>)]+)([^\s"<>`]{0,5000})/gu;
 const LONG_WORD = /[\w+/=-]{20,}/g;
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -321,7 +328,8 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
   const without = text
     .replaceAll("\u0000", "\ufffd")
     .replace(ADDRESS_AND_REST, keepBoth)
-    .replace(SHORT_ADDRESS, keepBoth);
+    .replace(SHORT_ADDRESS, keepBoth)
+    .replace(VALUE_ANYWHERE, hideValue);
   // An address can hold the mark of an earlier one.
   const restore = (part: string): string =>
     // oxlint-disable-next-line no-control-regex -- our own mark, which no text from outside can hold

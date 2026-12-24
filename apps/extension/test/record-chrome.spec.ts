@@ -414,11 +414,14 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   await shop.locator("#choice").press("Enter");
   await shop.locator("#notify").click({ position: { x: 5, y: 10 } });
   await shop.locator("#tick").click();
+  // The checkbox still has the focus.
+  await shop.keyboard.press("Escape");
+  await shop.keyboard.press("ArrowDown");
   const check = await stop(shop);
   const list = check.getByRole("list", { name: "Everything that was recorded" });
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
-  await expect(list).not.toContainText(/Lima|Cusco|Oslo|Quito|Pressed/);
+  await expect(list).not.toContainText(/Lima|Cusco|Oslo|Quito|checkbox/);
   await expect(list.getByRole("listitem").filter({ hasText: "Town [masked]" })).toHaveCount(3);
   expect(await shop.evaluate(() => Object.hasOwn(history, "pushState"))).toBe(false);
 });

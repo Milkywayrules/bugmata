@@ -185,9 +185,7 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    // Some lists show a checkbox in each option.
-    const option = element.closest("[role=option]");
-    if (option) return onChoice(option);
+    if (element.matches("[role=option]")) return onChoice(element);
     step(element, {
       action: "click",
       t_ms: Date.now(),
@@ -241,8 +239,8 @@ export function watchTab(onEnd: () => void): void {
 
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
-    const option = element instanceof Element && element.closest("[role=option]");
-    if (option) return onChoice(option);
+    const used = usedElement(event);
+    if (used?.matches("[role=option]")) return onChoice(used);
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
