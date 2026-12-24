@@ -9,6 +9,7 @@
     "./client": "./src/client/index.ts",
     "./routes": "./src/routes.ts",
     "./samples": "./src/samples.ts",
+    "./test-draft": "./src/test-draft.ts",
     "./text": "./src/text.ts",
     "./openapi.json": "./openapi.json"
   },

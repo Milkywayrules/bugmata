@@ -154,6 +154,24 @@ export const evidenceSchema = z
   });
 export type Evidence = z.output<typeof evidenceSchema>;
 
+/** Fewer runs would not tell a bug that comes and goes from one that is fixed. */
+export const MIN_TEST_RUNS = 3;
+const testRuns = z.int().min(MIN_TEST_RUNS).max(1000);
+
+export const reproductionTestSchema = z
+  .object({
+    path: writtenText(300).describe("Where the test is in the project"),
+    checks: writtenText(300).describe("One line for QA on what the test does and looks at"),
+    failed_before: testRuns.describe("How often it ran without the fix. It failed every time"),
+    passed_after: testRuns.describe("How often it ran with the fix. It passed every time"),
+  })
+  .meta({
+    id: "ReproductionTest",
+    description:
+      "A test that failed in every run without the fix and passed in every run with it. The fixer says so, and we did not run it. A test with another result does not belong here",
+  });
+export type ReproductionTest = z.output<typeof reproductionTestSchema>;
+
 export const handoverSchema = z
   .object({
     commit: z
@@ -165,6 +183,7 @@ export const handoverSchema = z
     note: note.describe("One line on what changed"),
     before: evidenceSchema,
     after: evidenceSchema,
+    test: reproductionTestSchema.optional(),
   })
   .superRefine((handover, context) => {
     if (!handover.commit && !handover.pull_request_url && !handover.test_url) {
