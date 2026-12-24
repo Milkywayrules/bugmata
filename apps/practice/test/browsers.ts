@@ -29,9 +29,12 @@ function find(names: string[]): string | undefined {
 const major = (program?: string) =>
   program && / (\d+)\./.exec(execFileSync(program, ["--version"], { encoding: "utf8" }))?.[1];
 
-/** Branded Chrome loads no extension from a folder, so this is the browser that Playwright downloads. */
+/**
+ * Branded Chrome loads no extension from a folder, so this is the browser that Playwright downloads.
+ * GitHub sets CHROME_BIN to the branded one, so that is not used.
+ */
 function chromePrograms() {
-  const app = process.env.CHROME_BIN ?? find([chromium.executablePath()]);
+  const app = find([chromium.executablePath()]);
   const driver = process.env.CHROMEDRIVER_BIN ?? find(["chromedriver"]);
   // A driver works only with its own version. Without one, Selenium downloads it.
   return { app, driver: app && major(driver) === major(app) ? driver : undefined };

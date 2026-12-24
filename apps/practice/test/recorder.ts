@@ -68,6 +68,13 @@ function inChrome(): Recorder {
   };
 }
 
+async function waitForBadge(driver: WebDriver, text: string) {
+  const isThere = async () => (await firefox.badge(driver)) === text;
+  if (await driver.wait(isThere, 20_000).catch(() => false)) return;
+  const [badge, popup] = [await firefox.badge(driver), await firefox.popupText(driver)];
+  throw new Error(`The badge is "${badge}" and not "${text}". The popup says: ${popup}`);
+}
+
 function inFirefox(): Recorder {
   return {
     extension: { path: built("firefox-test.zip") },
@@ -90,16 +97,14 @@ function inFirefox(): Recorder {
     async start(driver) {
       await firefox.openPopup(driver);
       await firefox.pressInPopup(driver, "Record");
-      const isOn = async () => (await firefox.badge(driver)) === "REC";
-      await driver.wait(isOn, 10_000, "it does not record");
+      await waitForBadge(driver, "REC");
     },
     async submit(driver, words) {
       const own = await driver.getWindowHandle();
       await firefox.openPopup(driver);
       await firefox.pressInPopup(driver, "Stop and check");
       // The last screenshot needs the tab in front, and WebDriver goes through all tabs.
-      const isOff = async () => (await firefox.badge(driver)) === "";
-      await driver.wait(isOff, 10_000, "it does not stop");
+      await waitForBadge(driver, "");
       await firefox.goToTab(driver, "/check.html");
       await (await firefox.find(driver, By.id("title"))).sendKeys(words.title);
       await driver.findElement(By.id("expected")).sendKeys(words.expected);

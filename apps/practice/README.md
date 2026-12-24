@@ -51,7 +51,7 @@ The loop test needs `bun scripts/dev-services.ts`, `bun run build` and `bun run 
 
 It looks for the made-up secrets in the text of the report that the server gives back, and not in its pictures. The server hides secrets in addresses once more, so this does not show that the browser alone hid them. The tests of the extension do. It does not record video. [recorder.ts](test/recorder.ts) presses the buttons of the extension, and [product.ts](test/product.ts) does everything else.
 
-The browser tests need Firefox, `geckodriver` and the Chromium of Playwright, from `bunx playwright install chromium`. Branded Chrome cannot load an extension this way. When there is no `chromedriver` of the same version, Selenium downloads one. To use other programs, set `CHROME_BIN`, `CHROMEDRIVER_BIN`, `FIREFOX_BIN` and `GECKODRIVER_BIN`. In CI a missing browser is a failure. We use Selenium and not Playwright here, because Playwright cannot load an extension in Firefox. They run on Node, because Selenium did not start under Bun 1.4.5 in our container.
+The browser tests need Firefox, `geckodriver` and the Chromium of Playwright, from `bunx playwright install chromium`. Branded Chrome cannot load an extension this way. When there is no `chromedriver` of the same version, Selenium downloads one. To use other programs, set `CHROMEDRIVER_BIN`, `FIREFOX_BIN` and `GECKODRIVER_BIN`. In CI a missing browser is a failure. We use Selenium and not Playwright here, because Playwright cannot load an extension in Firefox. They run on Node, because Selenium did not start under Bun 1.4.5 in our container.
 
 ## Adding a bug
 

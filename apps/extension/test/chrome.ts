@@ -121,7 +121,7 @@ export async function openPopup(page: Page): Promise<Popup> {
     text,
     async press(name) {
       const one = `[...document.querySelectorAll("button,label")].find((each) =>
-        each.innerText.trim() === ${JSON.stringify(name)})`;
+        each.innerText.trim() === ${JSON.stringify(name)} && each.ariaDisabled !== "true")`;
       await expect.poll(() => run(`!!${one}`), { message: `no "${name}"` }).toBe(true);
       await run(`${one}.click()`);
     },
