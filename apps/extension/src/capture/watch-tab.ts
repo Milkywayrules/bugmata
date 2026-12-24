@@ -7,13 +7,16 @@ import {
   activeOption,
   describeElement,
   dropdownOf,
+  fieldBehind,
   hidesChoice,
   type Found,
   valuesIn,
   isEditable,
+  isSecretField,
   isUsable,
   usedElement,
 } from "./element.ts";
+import { leavesValue, nameOfKey } from "./keys.ts";
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
@@ -185,7 +188,9 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    if (element.matches("[role=option]")) return onChoice(element);
+    if (element.matches("[role=option]")) return onChoice(dropdownOf(element));
+    const field = fieldBehind(element);
+    if (field) return onChoice(field);
     step(element, {
       action: "click",
       t_ms: Date.now(),
@@ -195,8 +200,7 @@ export function watchTab(onEnd: () => void): void {
   }
 
   /** The report says that someone chose, and on which dropdown, but not what. */
-  function onChoice(option: Element): void {
-    const dropdown = dropdownOf(option);
+  function onChoice(dropdown: Element): void {
     const now = Date.now();
     // Some pages answer Enter with a click on the option.
     if (last?.element === dropdown && last.step.action === "select" && now - last.step.t_ms < 300)
@@ -210,8 +214,7 @@ export function watchTab(onEnd: () => void): void {
       if (element instanceof HTMLInputElement && element.type === "range") onTyping(element);
       return;
     }
-    const secret = element instanceof HTMLInputElement && element.type === "password";
-    typed.set(element, fieldValue(element), secret);
+    typed.set(element, fieldValue(element), isSecretField(element));
     onTyping(element);
   }
 
@@ -231,7 +234,7 @@ export function watchTab(onEnd: () => void): void {
         until_ms: now,
         value: MASKED,
         // On a slider, the number of changes says how far it moved.
-        ...(!hidesChoice(element) && { keystrokes: 1 }),
+        ...(!hidesChoice(element) && !isSecretField(element) && { keystrokes: 1 }),
       },
       hidden,
     );
@@ -240,7 +243,7 @@ export function watchTab(onEnd: () => void): void {
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
     const used = usedElement(event);
-    if (used?.matches("[role=option]")) return onChoice(used);
+    if (used?.matches("[role=option]")) return onChoice(dropdownOf(used));
     const fields: Partial<StepDraft> | undefined =
       element instanceof HTMLSelectElement
         ? { action: "select", value: MASKED }
@@ -264,39 +267,44 @@ export function watchTab(onEnd: () => void): void {
 
   function onKey(event: KeyboardEvent): void {
     byHand = event.timeStamp;
-    if (event.repeat || event.isComposing) return;
+    // While someone composes a word, such as in Japanese, arrows and Enter pick what is typed.
+    if (event.repeat || event.isComposing || event.keyCode === 229) return;
     if (
-      /^(?:Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
+      /^(?:Shift|Control|Alt|AltGraph|Meta|CapsLock|Dead|Process|Unidentified|Fn.*)$/.test(
         event.key,
       )
     )
       return;
     const element = usedElement(event);
     if (!element) return;
-    const option = activeOption(element);
-    if (option && (event.key === "Enter" || (event.key === " " && !isEditable(element)))) {
+    const key = nameOfKey(event);
+    const isTyped = isEditable(element);
+    if (isTyped && event.key === "Enter") {
       enterAt = event.timeStamp;
       enterIn = element;
-      return onChoice(option);
     }
-    if (isEditable(element)) {
-      if (event.key !== "Enter" && event.key !== "Escape") return;
-      if (event.key === "Enter") {
-        enterAt = event.timeStamp;
-        enterIn = element;
-      }
-    } else if (hidesChoice(element) && event.key !== "Escape") {
+    if (isSecretField(element)) return;
+    const option = activeOption(element);
+    if (option && (event.key === "Enter" || (event.key === " " && !isTyped))) {
+      enterAt = event.timeStamp;
+      enterIn = element;
+      return onChoice(dropdownOf(option));
+    }
+    // A click follows.
+    if (!isTyped && isUsable(element) && [" ", "Enter"].includes(event.key)) return;
+    const fields: StepDraft = { action: "key", t_ms: Date.now(), ...(key && { key }) };
+    if (isTyped || hidesChoice(element) || fieldBehind(element)) {
+      // Enter with another key held down can send a form, so it counts without its name.
+      if (leavesValue(key) || event.key === "Enter") return step(element, fields);
       // The number of presses gives the choice away. The browser's own controls also
       // report the choice, and for the others one step says that keys were used.
       if (element instanceof HTMLInputElement) return;
       if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
       if (last?.element === element && last.step.action === "key") return;
-    } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {
-      // A click follows.
-      return;
+      return step(element, { action: "key", t_ms: Date.now() });
     }
     const known = element === document.body || element === document.documentElement;
-    step(known ? undefined : element, { action: "key", t_ms: Date.now() });
+    step(known ? undefined : element, fields);
   }
 
   let scrolled: { target: EventTarget | null; at: number } | undefined;

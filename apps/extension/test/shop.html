@@ -55,6 +55,9 @@
   <a href="/shop?step=2&session=hunter2hunter2">Next step</a>
   <a id="away">Help on another site</a>
   <input id="email2" aria-label="Other" value="cell-8" />
+  <label>Day <input id="day" aria-controls="days" /></label>
+  <div id="days"><button type="button" id="pick">17 March</button></div>
+  <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>
     if (new URLSearchParams(location.search).has("frame")) {

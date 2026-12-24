@@ -60,9 +60,23 @@ function roleOf(element: Element): string | undefined {
   return isEditable(element) ? "textbox" : undefined;
 }
 
+const seenPasswords = new WeakSet<Element>();
+/** A field where even the number of presses is a secret. A password field stays one while the page shows its text. */
+export function isSecretField(element: Element): boolean {
+  if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement))
+    return false;
+  if (element.type === "password") seenPasswords.add(element);
+  return (
+    seenPasswords.has(element) ||
+    /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
+      element.getAttribute("autocomplete") ?? "",
+    )
+  );
+}
+
 /** Controls where the place of the mouse, or the number of key presses, tells what someone chose. */
 const CHOICES =
-  "select,input[type=range],input[type=radio],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
+  "select,input[type=range],input[type=radio],input[type=number],input[type=date],input[type=time],input[type=datetime-local],input[type=month],input[type=week],input[type=color],input[list],[role=combobox],[role=listbox],[role=option],[role=slider],[role=spinbutton],[role=radio],[aria-haspopup=listbox]";
 export const hidesChoice = (element: Element) => element.matches(CHOICES);
 
 /** The dropdown that an option of the page's own making belongs to. */
@@ -72,6 +86,25 @@ export function dropdownOf(option: Element): Element {
   const id = list?.id && CSS.escape(list.id);
   const opener = id && root.querySelector(`[aria-controls~="${id}"],[aria-owns~="${id}"]`);
   return opener || list || option;
+}
+
+/** The field that opened the calendar or the list that this element is in. What someone picks there is its value. */
+export function fieldBehind(element: Element): Element | undefined {
+  const root = element.getRootNode() as Document | ShadowRoot;
+  for (let each: Element | null = element; each; each = each.parentElement) {
+    const id = each.id && CSS.escape(each.id);
+    const field =
+      id &&
+      root.querySelector(
+        ["aria-controls", "aria-owns"]
+          .flatMap((name) =>
+            ["input", "[role=combobox]"].map((what) => `${what}[${name}~="${id}"]`),
+          )
+          .join(","),
+      );
+    if (field && field !== element && !each.contains(field)) return field;
+  }
+  return undefined;
 }
 
 /** The option that Enter would pick now. */
