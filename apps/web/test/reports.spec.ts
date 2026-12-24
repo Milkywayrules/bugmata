@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { expect, type Page, type Request, test } from "@playwright/test";
+import { expect, type Page, type Request } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
-import { clientOf, expectAccessible, newFixer, newReport, signIn } from "./person.ts";
+import { clientOf, expectAccessible, newFixer, newReport, signIn, test } from "./person.ts";
 
 const VIDEO = fileURLToPath(new URL("two-seconds.webm", import.meta.url));
 const PIXEL = Buffer.from(
@@ -306,6 +306,8 @@ test("a handover whose answer got lost still counts, and a bad address names its
   page,
 }) => {
   const { report, files, send } = await openHandOver(page);
+  // The server replaces what cannot be seen, such as the end of this heart.
+  await page.getByLabel("What did you change?").fill("Fixed the heart \u2764\uFE0F");
   await files.setInputFiles(picture);
   await page.getByLabel("Pull request").fill("ftp://shop.example/fix");
   await send.click();
@@ -473,6 +475,31 @@ test("the page never mixes up two tries without an answer", async ({ page }) => 
   const { untrusted } = await api.getReport(report.id, undefined, { client: clientOf(page) });
   expect(untrusted.attempts).toHaveLength(1);
   expect(untrusted.attempts[0]?.handover.pull_request_url).toBe("https://shop.example/pull/2");
+});
+
+test("a fix that QA turned down does not count as this one", async ({ page }) => {
+  const { report, files, send } = await openHandOver(page);
+  const client = clientOf(page);
+  const alert = page.getByRole("alert");
+  await files.setInputFiles(picture);
+  let arrives = true;
+  await page.route("**/actions", async (route) => {
+    if (arrives) await route.fetch();
+    await route.abort();
+  });
+  await page.route(`**/reports/${report.id}`, (route) => route.abort());
+  await send.click();
+  await expect(alert).toContainText("We don't know if your fix arrived", { timeout: 15_000 });
+  await api.actOnReport(
+    report.id,
+    { action: "still_broken", attempt: 1, note: "Still there" },
+    { client },
+  );
+  await api.actOnReport(report.id, { action: "accept" }, { client });
+  await page.unroute(`**/reports/${report.id}`);
+  arrives = false;
+  await send.click();
+  await expect(alert).toContainText("It has not arrived so far");
 });
 
 test("a person who leaves during an upload stays where they went", async ({ page }) => {

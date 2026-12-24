@@ -1,11 +1,23 @@
 import { readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, test as base } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
 import { sampleCapture } from "@usetarsee/contract/samples";
 
 export const MAIL_FOLDER = `${tmpdir()}/usetarsee-web-test-mail`;
+
+/**
+ * Use this one instead of Playwright's own. Playwright watches requests only while
+ * a page has a route. Chrome can lose a request that starts at the moment the last
+ * route goes away, and the page then waits for ever. This route always stays.
+ */
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    await page.route("**/keeps-watching", (route) => route.abort());
+    await use(page);
+  },
+});
 
 const mailFor = (email: string) => `${MAIL_FOLDER}/${encodeURIComponent(email)}.json`;
 

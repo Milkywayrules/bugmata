@@ -1,4 +1,4 @@
-import { MAX_FILES } from "@usetarsee/contract";
+import { MAX_FILES, visibleText } from "@usetarsee/contract";
 import {
   actOnReport,
   ApiError,
@@ -110,17 +110,18 @@ const isSameForm = (one: Try, other: Try) =>
   one.files.length === other.files.length &&
   one.files.every((file, index) => file === other.files[index]);
 
-// The server trims texts and writes addresses in one way.
+// The server replaces hidden characters, trims texts and writes addresses in one way.
+const plainText = (text: string) => visibleText(text).trim();
 const plainAddress = (url = "") => URL.parse(url)?.href ?? url;
 const plainEvidence = (evidence: Evidence) =>
   evidence.kind === "none"
-    ? [evidence.reason.trim()]
+    ? [plainText(evidence.reason)]
     : evidence.kind === "capture"
       ? [evidence.capture_id]
       : evidence.file_ids;
 const plainHandover = (one: Handover) =>
   JSON.stringify([
-    one.note.trim(),
+    plainText(one.note),
     one.commit,
     plainAddress(one.test_url),
     plainAddress(one.pull_request_url),
@@ -228,7 +229,8 @@ function HandOverForm({ data }: { data: Report }) {
     // A question that already runs may have read the report before the fix arrived.
     await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
     const now = await client.fetchQuery({ ...reportQuery(reportId), staleTime: 0 });
-    // QA may have answered meanwhile, so the status of the report says nothing.
+    // An older fix may be there, but QA has turned it down and this one is asked for.
+    if (now.report.possible_actions.includes("hand_over")) return "nothing";
     const mine = now.untrusted.attempts.filter(
       ({ number, fixer }) => number > attemptsAtStart && fixer.member === me.person.id,
     );
@@ -384,7 +386,7 @@ function HandOverForm({ data }: { data: Report }) {
           <AlertTitle>A fix from you had already arrived</AlertTitle>
           <AlertDescription>
             <p>
-              It is not the same as what this form says now, and this form was not sent.{" "}
+              It is not the same as what this form says now, and this form was not handed over.{" "}
               <Link to="/reports/$reportId" params={{ reportId }} className="underline">
                 See what arrived
               </Link>
