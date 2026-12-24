@@ -366,7 +366,7 @@ test.each(["..", "../token#", "rep_1?a=b", "x/../../hooks"])("refuses the id %s"
 });
 
 test("never prints the token", async () => {
-  const odd = await run(["report", "list"], { BUGMATA_TOKEN: "bgm_secret\nust_two" });
+  const odd = await run(["report", "list"], { BUGMATA_TOKEN: "bgm_secret\nbgm_two" });
   expect(odd.code).toBe(2);
   expect(odd.out + odd.err).not.toContain("bgm_secret");
   expect((await run(["report", "list"], { BUGMATA_TOKEN: "bgm_test\n" })).code).toBe(0);
