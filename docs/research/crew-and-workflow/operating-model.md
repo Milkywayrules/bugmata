@@ -354,6 +354,7 @@ The owner approves every move up. One real mistake moves it down a level. Money,
 | Lessons from mistakes | `docs/lessons/` |
 | Procedures | `.claude/skills/usetarsee-*` |
 | State of the work | GitHub issues and milestones |
+| Marketing, sales and research on rivals | The [private repository](../../decisions/2026-12-24-business-files-are-private.md) |
 | Private facts | The project's own instructions, never this public repository |
 
 We look again when threads repeatedly miss code they should have found, or when searching the code becomes a large share of token use. Then Serena and codebase-memory-mcp get a trial on ten real tasks against plain search.
