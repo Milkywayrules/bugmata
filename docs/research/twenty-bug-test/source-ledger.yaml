@@ -1,0 +1,189 @@
+schema_version: "1.0"
+research_slug: twenty-bug-test
+generated_at: "2026-12-24T00:30:00Z"
+source_boundary: public-standard
+domain_primary: technical
+domain_secondary: []
+# Every source is the commit that fixed one bug, read from a clone. The broken build is its parent commit.
+# The bug key matches the first column of results.csv.
+sources:
+  - id: S1
+    bug: a-neg
+    url: "https://github.com/actualbudget/actual/commit/f8c4520d361a67dba4ae502c8c4ddc1dc3438c4c"
+    title: "Fix negative amount transaction search never matching (#9888)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-07"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S2
+    bug: a-tab
+    url: "https://github.com/actualbudget/actual/commit/3ef9b06b19cbefc8d565de9f0c8724c0160c457f"
+    title: "fix(autocomplete): Tab takes the payee highlighted with the arrow keys (#9698)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-03"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S3
+    bug: a-tag
+    url: "https://github.com/actualbudget/actual/commit/ae9709ed4427d602589753190e36f7fbdc560dec"
+    title: "fix escape in the tag colour picker discarding the new tag (#9808)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-03"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S4
+    bug: k-limit
+    url: "https://github.com/kanboard/kanboard/commit/cff73ed2b4cedc178ffc7a9617d12922f00c398a"
+    title: "fix(board): show the swimlane task count against per-swimlane task limits"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-21"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S5
+    bug: k-csv
+    url: "https://github.com/kanboard/kanboard/commit/0390be8f7c9e39c786bbcdb0ea0b415af503e8b9"
+    title: "fix(csv): stop treating backslash as an escape character"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-21"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S6
+    bug: k-recur
+    url: "https://github.com/kanboard/kanboard/commit/974cf627490b7597f26b09f2d6d6b661b8287aae"
+    title: "fix(task): keep monthly recurrence within the target month"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-11-24"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S7
+    bug: k-copy
+    url: "https://github.com/kanboard/kanboard/commit/556cacc8240a38efb3a4bf21616a8ca2310daefd"
+    title: "fix(project): keep task limits when creating a project from another project"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-20"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S8
+    bug: m-dialog
+    url: "https://github.com/usememos/memos/commit/68938ab7428679c1e09470c97eb87f463e7723d0"
+    title: "fix(web): reset the customize instance dialog when it is reopened (#6786)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-18"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S9
+    bug: m-link
+    url: "https://github.com/usememos/memos/commit/43a3feca7a70dedc88d398538063c04a26789c6c"
+    title: "fix(web): escape search text in the link memo filter (#6583)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-11-18"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S10
+    bug: m-tabs
+    url: "https://github.com/usememos/memos/commit/543728d319006e9469fece16a9c1d13a23a4edb4"
+    title: "fix(web): keep fields saved elsewhere when an older edit is saved (#6811)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-19"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S11
+    bug: m-cal
+    url: "https://github.com/usememos/memos/commit/0ec3bec6e1349373149ac02be3560b96412d1e7e"
+    title: "fix(calendar): show every memo of a day in the month grid (#6615)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-11-23"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: MIT. No code of it is copied here."
+  - id: S12
+    bug: v-end
+    url: "https://github.com/go-vikunja/vikunja/commit/523ea7e1f4a29fbf9303fece19ddbc4508713b79"
+    title: "fix(task-detail): keep a cleared end date empty"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-16"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S13
+    bug: v-sort
+    url: "https://github.com/go-vikunja/vikunja/commit/4f91b02932b4d7f6bd17fbdc47ae5078563c8470"
+    title: "fix(views): keep saved sort when re-opening the current project"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-11-23"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S14
+    bug: v-race
+    url: "https://github.com/go-vikunja/vikunja/commit/5579fe9116152930c8aa96d8a30cdee260ef2a7a"
+    title: "fix(task): stop detail view saves from reverting an in-flight title or description"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-11"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S15
+    bug: v-modal
+    url: "https://github.com/go-vikunja/vikunja/commit/2bfb6df7603b89dc59e571f4522b77d9ae22081d"
+    title: "fix(frontend): keep view filters while a task modal is open"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-08"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S16
+    bug: v-auto
+    url: "https://github.com/go-vikunja/vikunja/commit/d4e1ce0a084982515401475bcb72ea3869d90757"
+    title: "fix(filters): discard stale autocomplete results after edits"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-15"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S17
+    bug: f-title
+    url: "https://github.com/freshrss/freshrss/commit/d79fb08f3e1de9e0a4ae6b63392531a9ba15895f"
+    title: "Fix loading more articles when sorting by title (#9779)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-13"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S18
+    bug: f-hash
+    url: "https://github.com/freshrss/freshrss/commit/ddd7a03cee9157bb0b7fe9021a645ff5ddd27e2b"
+    title: "Fix # inside quoted searches being parsed as a tag (#9921)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-23"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S19
+    bug: f-empty
+    url: "https://github.com/freshrss/freshrss/commit/2a0ddd4c87ed2745bd1907c47f0183dd401dd2ac"
+    title: "Fix the error when emptying a category without matching feeds (#9787)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-13"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
+  - id: S20
+    bug: f-badurl
+    url: "https://github.com/freshrss/freshrss/commit/96c3434c1f5ba79b0ac2edfbaeb8e9e59b590cd6"
+    title: "Fix the error 500 when previewing a feed with an invalid URL (#9785)"
+    tier: T0
+    fetch_status: verified
+    published_date: "2026-12-13"
+    accessed_date: "2026-12-23"
+    notes: "License of the app: AGPL-3.0. No code of it is copied here."
