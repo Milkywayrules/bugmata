@@ -62,6 +62,15 @@ test.each([
     "GET /c?select=[masked][masked])&phone=[masked] 404",
   ],
   ["/c?id=in.(1,2)&email=eq.jane", "/c?id=[masked])&email=[masked]"],
+  [
+    "GET /login?next=https://x.example/cart&phone=0812&name=Jane 404",
+    "GET /login?next=[masked] 404",
+  ],
+  ["{'path':'/login','password':'hu/nter?x'}", "{'path':'/login','password':'[masked]'}"],
+  [
+    "/a?k=v&https://x.example/c]token=h&m=Jane",
+    "/a?k=[masked]&https://x.example/c]token=[masked]&m=[masked]",
+  ],
   ["/men's-shoes?phone=0812", "/men's-shoes?phone=[masked]"],
   ['["x-apikey","shop-live-1"]', '["x-apikey","[masked]"]'],
   ["passcode: hunter2", "passcode: [masked]"],

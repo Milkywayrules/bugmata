@@ -185,7 +185,9 @@ export function watchTab(onEnd: () => void): void {
       Date.now() - last.step.t_ms < 300
     )
       return;
-    if (element.matches("[role=option]")) return onChoice(element);
+    // Some lists show a checkbox in each option.
+    const option = element.closest("[role=option]");
+    if (option) return onChoice(option);
     step(element, {
       action: "click",
       t_ms: Date.now(),
@@ -239,7 +241,6 @@ export function watchTab(onEnd: () => void): void {
 
   function onChange(event: Event): void {
     const element = event.composedPath()[0];
-    // Some lists show a checkbox in each option.
     const option = element instanceof Element && element.closest("[role=option]");
     if (option) return onChoice(option);
     const fields: Partial<StepDraft> | undefined =
@@ -289,6 +290,7 @@ export function watchTab(onEnd: () => void): void {
     } else if (hidesChoice(element) && event.key !== "Escape") {
       // The number of presses gives the choice away. The browser's own controls also
       // report the choice, and for the others one step says that keys were used.
+      if (element instanceof HTMLInputElement) return;
       if (!element.matches("[role=slider],[role=spinbutton],[role=radio]")) return;
       if (last?.element === element && last.step.action === "key") return;
     } else if (isUsable(element) && [" ", "Enter"].includes(event.key)) {

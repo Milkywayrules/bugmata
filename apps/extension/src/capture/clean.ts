@@ -59,7 +59,7 @@ const VALUE_BEHIND = /([?&#][^=&#]{0,64}=)[^&#]*[^&#)\]}'",;:.]/g;
 /** `/orders?q=x`, without a site in front. */
 const SHORT_ADDRESS =
   // oxlint-disable-next-line no-control-regex -- our own mark, see cleanText
-  /(?<=^|[\s"'`(=])(\/[^\s"`<>?\u0000]{0,1000}\?[^\s"'`<>)\u0000]+)([^\s"<>`\u0000]{0,5000})/g;
+  /(?<=^|[\s"'`(=])(\/(?:[^\s"'`<>?\u0000]|(?<=\w)'(?=\w)){0,2000}\?[^\s"'`<>)]+)([^\s"<>`]{0,5000})/g;
 const LONG_WORD = /[\w+/=-]{20,}/g;
 const UUID = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i;
 
@@ -322,11 +322,14 @@ export function cleanText(text: string, typed?: TypedValues): Cleaned {
     .replaceAll("\u0000", "\ufffd")
     .replace(ADDRESS_AND_REST, keepBoth)
     .replace(SHORT_ADDRESS, keepBoth);
+  // An address can hold the mark of an earlier one.
+  const restore = (part: string): string =>
+    // oxlint-disable-next-line no-control-regex -- our own mark, which no text from outside can hold
+    part.replace(/\u0000(\d+)\u0000/g, (_, at: string) => restore(addresses[Number(at)] ?? ""));
   const words = cleanWords(without);
   const hidden = typed?.hideIn(words.text) ?? { text: words.text, count: 0 };
   return {
-    // oxlint-disable-next-line no-control-regex -- our own mark, which no text from outside can hold
-    text: hidden.text.replace(/\u0000(\d+)\u0000/g, (_, at: string) => addresses[Number(at)] ?? ""),
+    text: restore(hidden.text).replaceAll("\u0000", ""),
     urls,
     secrets: words.secrets + hidden.count,
   };
