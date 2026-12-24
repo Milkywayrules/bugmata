@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page } from "@playwright/test";
 import * as api from "@usetarsee/contract/client";
-import { clientOf, expectAccessible, signIn, test } from "./person.ts";
+import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 const newEmail = () => `${crypto.randomUUID()}@example.test`;
 
@@ -14,6 +14,7 @@ async function openTeam(page: Page, name?: string) {
 /** Someone else, in a browser of their own. */
 async function another(browser: Browser, email: string, path = "/") {
   const page = await (await browser.newContext()).newPage();
+  await keepWatching(page);
   await page.goto(path);
   await signIn(page, email);
   return page;
@@ -63,15 +64,20 @@ test("someone is invited, joins with a name, gets another role and is removed", 
   await expect(seen.getByRole("listitem")).toHaveCount(2);
   await expect(seen.getByRole("button")).toHaveText(["Leave"]);
   await expect(guest.getByLabel("Email")).toBeHidden();
+  await expect(seen).not.toContainText("@");
 
   await page.reload();
   await expect(waiting).toBeHidden();
   await page.getByRole("button", { name: "Change role: Budi" }).click();
+  // A name proves nothing, so the address says who gets the role.
+  await expect(page.getByRole("dialog")).toContainText(email);
   await page.getByRole("dialog").getByLabel("Role").selectOption("Admin");
   await expectAccessible(page);
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("button", { name: "Change role: Budi" })).toBeFocused();
-  await expect(page.getByRole("list", { name: "People" })).toContainText("BudiAdmin, checks fixes");
+  await expect(page.getByRole("list", { name: "People" })).toContainText(
+    `BudiSigns in as ${email}Admin, checks fixes`,
+  );
 
   // An admin invites members only, and cannot touch the owner.
   await guest.reload();
@@ -81,6 +87,7 @@ test("someone is invited, joins with a name, gets another role and is removed", 
 
   await page.getByRole("button", { name: "Remove: Budi" }).click();
   await expect(page.getByRole("alertdialog")).toContainText("They lose access");
+  await expect(page.getByRole("alertdialog")).toContainText(email);
   await expectAccessible(page);
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("heading", { name: "People" })).toBeFocused();
@@ -124,9 +131,22 @@ test("an invitation can be taken back or declined, and says when no mail went ou
   await invite.click();
   await expect(page.getByLabel("Email")).toHaveValue("");
   await expect(page.getByText("No email went out")).toBeVisible();
+  // Taking it back did not work, and neither did loading the list. So the note still counts.
+  let asked = 0;
+  await page.route(/invitations/, async (route) => {
+    if (route.request().method() === "GET") asked += 1;
+    await route.abort();
+  });
+  await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
+  // The page gives up on the list after three tries.
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(page.getByText("could not be reached").first()).toBeVisible();
+  await expect(page.getByText("No email went out")).toBeVisible();
+  await page.unroute(/invitations/);
+  await page.evaluate(() => window.dispatchEvent(new Event("visibilitychange")));
   await page.getByRole("button", { name: `Take back the invitation for ${email}` }).click();
   await expect(page.getByText("No email went out")).toBeHidden();
-  await page.unrouteAll();
+  await page.unroute("**/invitations");
   await page.getByLabel("Email").fill(email);
   await invite.click();
   await expect(page.getByText("No email went out")).toBeHidden();
@@ -230,7 +250,7 @@ test("a role that somebody else gave meanwhile stays, also when this page is old
   await page.getByRole("dialog").getByRole("checkbox").check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(change).toBeFocused();
-  await expect(page.getByRole("list", { name: "People" })).toContainText("BudiAdmin, checks fixes");
+  await expect(page.getByRole("list", { name: "People" })).toContainText("Admin, checks fixes");
 
   // Nothing changed, so nothing is sent.
   let sent = 0;
@@ -293,7 +313,7 @@ test("a lost connection keeps the page and what was typed", async ({ page }) => 
   const workspace = page.getByLabel("Name of this workspace");
   const invite = page.getByRole("button", { name: "Invite", exact: true });
   await page.getByLabel("Email").fill(email);
-  await workspace.fill(" My workspace ");
+  await workspace.fill(" My  workspace ");
   await invite.click();
   await expect(page.getByRole("alert")).toContainText("a name of its own");
   await workspace.fill("Shop");
@@ -305,7 +325,7 @@ test("a lost connection keeps the page and what was typed", async ({ page }) => 
   await expect(page.getByRole("alert").first()).toContainText("could not be reached");
   await expect(page.getByLabel("Email")).toHaveValue(email);
   await expect(workspace).toHaveValue("Shop");
-  await page.unrouteAll();
+  await page.unroute("**/api/**");
   await invite.click();
   await expect(page.getByText("Invitation sent")).toBeVisible();
 });
@@ -382,7 +402,7 @@ test("joining and leaving count when the next question gets no answer", async ({
   await expect(guest.getByText("You are in the team now")).toBeVisible();
   await expect(guest.getByText("This page could not load")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
-  await guest.unrouteAll();
+  await guest.unroute("**/api/v1/me");
   await guest.getByRole("button", { name: "Try again" }).click();
   await expect(guest.getByRole("heading", { name: "Team of Shop" })).toBeVisible();
 
@@ -393,4 +413,64 @@ test("joining and leaving count when the next question gets no answer", async ({
   await expect(guest.getByText("This page could not load")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Try again" })).toBeFocused();
   await expect(guest.getByRole("alertdialog")).toBeHidden();
+});
+
+test("a new role keeps the page and what was typed", async ({ page, browser }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await signIn(page);
+  const client = clientOf(page);
+  const { workspaces } = await api.getMe({ client });
+  const workspace = workspaces[0]!.id;
+  await api.renameWorkspace(workspace, { name: "Shop" }, { client });
+  await api.createInvitation(workspace, { email }, { client });
+  const guest = await another(browser, email);
+  const theirs = clientOf(guest);
+  const { invitations } = await api.listReceivedInvitations({ client: theirs });
+  await api.acceptInvitation(invitations[0]!.id, { client: theirs });
+  const { members } = await api.listMembers(workspace, { client });
+  const id = members.find((member) => member.email === email)!.id;
+  await guest.goto(`/team/${workspace}`);
+  const people = guest.getByRole("list", { name: "People" });
+  await expect(people).not.toContainText("@");
+
+  /** Comes back to the tab after a while. */
+  let minutes = 0;
+  const comeBack = async () => {
+    minutes += 2;
+    await guest.evaluate((later) => {
+      const now = Date.now() + later * 60_000;
+      Date.now = () => now;
+      window.dispatchEvent(new Event("visibilitychange"));
+    }, minutes);
+  };
+  // The list does not load. Without addresses, only the buttons for oneself are there.
+  let asked = 0;
+  let offline = true;
+  await guest.route("**/members", async (route) => {
+    asked += 1;
+    await (offline ? route.abort() : route.continue());
+  });
+  await api.updateMember(workspace, id, { role: "admin" }, { client });
+  await comeBack();
+  const field = guest.getByLabel("Email");
+  await field.fill("typed@example.test");
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThanOrEqual(3);
+  await expect(field).toHaveValue("typed@example.test");
+  await expect(field).toBeFocused();
+  await expect(people.getByRole("button")).toHaveText(["Change role", "Leave"]);
+
+  offline = false;
+  await api.updateMember(workspace, id, { role: "owner" }, { client });
+  await comeBack();
+  await expect(people).toContainText("Signs in as");
+  await expect(people.getByRole("button", { name: /^Change role/ })).toHaveCount(2);
+  await expect(field).toHaveValue("typed@example.test");
+  await expect(field).toBeFocused();
+
+  // The addresses go away with the right to see them, also when nothing loads.
+  offline = true;
+  await api.updateMember(workspace, id, { role: "member" }, { client });
+  await comeBack();
+  await expect(people).not.toContainText("@");
 });

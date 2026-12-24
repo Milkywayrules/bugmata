@@ -112,7 +112,8 @@ function Invitations() {
                 aria-describedby="name-help"
               />
               <FieldDescription id="name-help">
-                Your new team sees it, so that they know who you are.
+                Your new team sees it, so that they know who you are. Its owners and admins also see
+                your email address.
               </FieldDescription>
             </Field>
           )}
@@ -161,8 +162,8 @@ function Received({
           ))}
         </dl>
         <p>
-          {roleText[role].may} The team sees your name and what you report there.{" "}
-          <strong>Only accept if you know this email address.</strong>
+          {roleText[role].may} The team sees your name and what you report there. Owners and admins
+          also see your email address. <strong>Only accept if you know this email address.</strong>
         </p>
         <div className="flex flex-wrap gap-2">
           <Button

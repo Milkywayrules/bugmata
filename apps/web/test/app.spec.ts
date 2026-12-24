@@ -10,6 +10,7 @@ import {
   newReport,
   signIn,
   projectOf,
+  keepWatching,
   test,
 } from "./person.ts";
 
@@ -185,6 +186,7 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
   await page.goto("/");
   await signIn(page);
   const other = await context.newPage();
+  await keepWatching(other);
   await other.goto("/");
   await expect(other.getByRole("navigation", { name: "Projects" })).toBeVisible();
 
@@ -305,6 +307,7 @@ test("a person is offered the tour once, on any device", async ({ page, browser 
     .toMatchObject([{ id: "report", outcome: "skipped", last_step: "events" }]);
 
   const other = await (await browser.newContext()).newPage();
+  await keepWatching(other);
   await other.goto(address);
   await signIn(other, email);
   await expect(other.locator("#report-status")).toBeVisible();

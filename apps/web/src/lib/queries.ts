@@ -61,6 +61,8 @@ export const meQuery = queryOptions({
     }
   },
   staleTime: 60_000,
+  // What a person may do can change while they are offline.
+  refetchOnReconnect: true,
 });
 
 export const reportsQuery = (projectId: string, status?: ReportStatus) =>
@@ -138,6 +140,13 @@ export const receivedQuery = queryOptions({
   queryFn: ({ signal }) => listReceivedInvitations({ signal }),
   staleTime: 60_000,
 });
+
+/** The programs that this person let into a project. */
+export const connectionsQuery = (projectId: string) =>
+  queryOptions({
+    queryKey: ["connections", projectId],
+    queryFn: ({ signal }) => listTokens(projectId, { signal }),
+  });
 
 export const historyQuery = (reportId: string) =>
   queryOptions({
