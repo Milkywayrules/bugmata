@@ -43,7 +43,7 @@ function Shell() {
   // Asks again when the person comes back to this tab. Somebody else may have
   // signed in on this computer, and their name must not stay hidden.
   const now = useQuery(meQuery).data;
-  const changed = now !== undefined && now?.person.id !== me.person.id;
+  const changed = !hasLeft && now !== undefined && now?.person.id !== me.person.id;
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);

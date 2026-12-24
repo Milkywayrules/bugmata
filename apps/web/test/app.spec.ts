@@ -205,6 +205,8 @@ test("signing out reaches other tabs, and says so when it fails", async ({ page,
   await page.route(/\/api\/v1\/me$|\/assets\/sign-in/, () => {});
   await leave();
   await expect(page.getByRole("navigation", { name: "Projects" })).toBeHidden();
+  // Loading the whole page again would show nothing here, and later take away what was typed.
+  await expect(page.getByText("You are signed out.")).toBeVisible();
 });
 
 test("a new person plays with the sample, and nothing reaches the server", async ({ page }) => {

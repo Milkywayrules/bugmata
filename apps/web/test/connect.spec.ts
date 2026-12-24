@@ -262,3 +262,15 @@ test("a refusal shows at once, also when nothing else answers", async ({ page })
   await expect(allow(page)).toBeEnabled();
   program.stop();
 });
+
+test("the page goes away when the person changes the account", async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+  const program = await startProgram();
+  await page.goto(program.path);
+  await page.route(/\/assets\/sign-in/, () => {});
+  await page.getByRole("button", { name: "Use another account" }).click();
+  await expect(page.getByRole("heading", { name: "You are signed out" })).toBeFocused();
+  await expect(page.getByRole("main")).not.toContainText("@example.test");
+  program.stop();
+});

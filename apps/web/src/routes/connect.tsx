@@ -60,7 +60,8 @@ function Connect() {
   // or their session, or somebody else may have signed in.
   const now = useQuery(meQuery).data;
   const me = now ?? before;
-  const changed = now !== undefined && now?.person.id !== before.person.id;
+  const [hasLeft, setHasLeft] = useState(false);
+  const changed = !hasLeft && now !== undefined && now?.person.id !== before.person.id;
   useEffect(() => {
     if (changed) location.reload();
   }, [changed]);
@@ -89,7 +90,10 @@ function Connect() {
   });
   const leave = useMutation({
     mutationFn: signOut,
-    onSuccess: () => router.navigate({ to: "/sign-in", search: { next: location.href } }),
+    onSuccess: () => {
+      setHasLeft(true);
+      return router.navigate({ to: "/sign-in", search: { next: location.href } });
+    },
   });
 
   // Nobody may answer here until the page has loaded for whoever is there now.
@@ -97,6 +101,13 @@ function Connect() {
     return (
       <Page key="changed" title="One moment…">
         <p>This page loads again, because you are not signed in as before.</p>
+      </Page>
+    );
+  }
+  if (hasLeft) {
+    return (
+      <Page key="left" title="You are signed out">
+        <p>The page to sign in opens now.</p>
       </Page>
     );
   }
