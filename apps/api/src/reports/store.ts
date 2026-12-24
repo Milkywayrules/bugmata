@@ -1,7 +1,7 @@
-import type { Capture, CaptureRole } from "@usetarsee/contract";
+import type { Capture, CaptureRole } from "@bugmata/contract";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
-import type { newFileSchema } from "@usetarsee/contract";
+import type { newFileSchema } from "@bugmata/contract";
 import type { Actor } from "../actor.ts";
 import type { Transaction } from "../db/client.ts";
 import { assets, captures, events, projects } from "../db/schema.ts";

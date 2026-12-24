@@ -94,7 +94,7 @@ ${framed ? "" : `<header><strong>Practice Roastery</strong><nav aria-label="Main
 <main>
 ${content}
 </main>
-${framed ? "" : `<footer>A made-up shop for trying usetarsee. This build has ${escape(build)}.</footer>`}
+${framed ? "" : `<footer>A made-up shop for trying bugmata. This build has ${escape(build)}.</footer>`}
 </body>
 </html>`;
 }

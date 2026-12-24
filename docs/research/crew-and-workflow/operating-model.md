@@ -67,7 +67,7 @@ An audience takes time to build, so research, a content plan and content about b
 - **Sales first:** the first paying teams come from conversations, so Maya's goals outrank Rio's content in the first eight weeks.
 - **Many channels, one bank of posts:** Rio keeps finished posts ready ahead of the calendar and adapts each idea to the channels where it fits, as text with an attachment or as a short video with a caption. The owner approves posts from the bank in the console, many at once. Everything is generated, and the owner does not appear on camera.
 - **Two languages:** every post appears in English and in Indonesian on the same account, including the words inside videos and pictures. The marketing plan says how.
-- **Sounds like a person:** Anya, Rio and Maya load the `usetarsee-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Posts do not announce AI help, and nobody denies it when asked.
+- **Sounds like a person:** Anya, Rio and Maya load the `bugmata-write-like-a-human` skill for every post, message and piece of app text. Indonesian is written from the idea, not translated from English. When the owner corrects a line, the member who wrote it adds the before and after to the skill. Posts do not announce AI help, and nobody denies it when asked.
 - **Allowed routes only:** a post goes out through the platform's official API from our console, a posting service that the platform allows, the platform's own scheduler, or the owner's own hands. We never script a platform's website. Any automatic route may publish only the exact version that the owner approved, and a later edit cancels that approval. Until a channel can hold to that, the owner posts there. The crew cannot read the posting keys. A new posting service needs the owner's approval first, including its cost and the access it gets.
 - **No automated replies or comments** on any network. A reply is drafted by the crew and approved like a post.
 - **One console:** a private web app for approvals, the content calendar, publishing, results and the crew's work. GitHub stays the record of work, and the console shows a dated copy of it. The Captain refreshes that copy when an item changes stage or starts waiting for the owner. Only the owner's own click approves a post. The first version cannot enforce this, because any crew member can write to its data, so it is a rule the crew follows and the retrospective checks. No passwords or tokens go in the console's data or in this repository.
@@ -175,7 +175,7 @@ The three lanes run all the time, side by side. Nothing waits for a phase to end
 
 Nothing on the platform enforces these limits. The captain follows them.
 
-A change is not finished while another place still says the old thing. Whoever changes a rule, number, name or process runs the `usetarsee-align` skill in the same pull request, before the review. A helper only reports what it finds, and the lead edits. It walks a fixed map of docs, skills, roles, code, GitHub and the console, and the pull request lists a verdict for each area. `scripts/check.sh` fails when a new folder is missing from the map.
+A change is not finished while another place still says the old thing. Whoever changes a rule, number, name or process runs the `bugmata-align` skill in the same pull request, before the review. A helper only reports what it finds, and the lead edits. It walks a fixed map of docs, skills, roles, code, GitHub and the console, and the pull request lists a verdict for each area. `scripts/check.sh` fails when a new folder is missing from the map.
 
 An **outcome** is a GitHub milestone, such as "QA can capture and share a bug". A **task** is an issue that fits one pull request. A **spec** is written only when the work is risky, changes a contract, or needs more than about three tasks, and it fits on one page.
 
@@ -354,7 +354,7 @@ The owner approves every move up. One real mistake moves it down a level. Money,
 | Rules that every thread needs | `AGENTS.md`, under 200 lines |
 | Decisions | `docs/decisions/` |
 | Lessons from mistakes | `docs/lessons/` |
-| Procedures | `.claude/skills/usetarsee-*` |
+| Procedures | `.claude/skills/bugmata-*` |
 | State of the work | GitHub issues and milestones |
 | Marketing, sales and research on rivals | The [private repository](../../decisions/2026-12-24-business-files-are-private.md) |
 | Private facts | The project's own instructions, never this public repository |

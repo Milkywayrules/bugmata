@@ -8,10 +8,10 @@ import {
   revokeInvitation,
   updateMember,
   WorkspaceRole,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,19 +20,13 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@usetarsee/ui/alert-dialog";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent } from "@usetarsee/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@usetarsee/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
-import { toast } from "@usetarsee/ui/toast";
+} from "@bugmata/ui/alert-dialog";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent } from "@bugmata/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@bugmata/ui/dialog";
+import { Field, FieldDescription, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
+import { toast } from "@bugmata/ui/toast";
 import { useEffect, type ReactNode, useRef, useState } from "react";
 import { CopyButton } from "../../components/copy-button.tsx";
 import { namesIn } from "../../components/report-view.tsx";
@@ -51,7 +45,7 @@ export const Route = createFileRoute("/_app/team/$workspaceId")({
   loader: ({ context, params }) =>
     context.queryClient.ensureQueryData(membersQuery(params.workspaceId)),
   head: ({ match }) => ({
-    meta: [{ title: `Team of ${match.context.workspace.name} · usetarsee` }],
+    meta: [{ title: `Team of ${match.context.workspace.name} · bugmata` }],
   }),
   component: Team,
 });

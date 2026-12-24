@@ -1,21 +1,15 @@
-import { type Action, actOnReport, type Report } from "@usetarsee/contract/client";
+import { type Action, actOnReport, type Report } from "@bugmata/contract/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { Alert, AlertDescription } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Checkbox } from "@usetarsee/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@usetarsee/ui/dialog";
-import { Field, FieldLabel } from "@usetarsee/ui/field";
-import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
-import { actionText, closeReasonText, confirmText, doneText } from "@usetarsee/ui/text";
-import { Textarea } from "@usetarsee/ui/textarea";
-import { toast } from "@usetarsee/ui/toast";
+import { Alert, AlertDescription } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Checkbox } from "@bugmata/ui/checkbox";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@bugmata/ui/dialog";
+import { Field, FieldLabel } from "@bugmata/ui/field";
+import { NativeSelect, NativeSelectOption } from "@bugmata/ui/native-select";
+import { actionText, closeReasonText, confirmText, doneText } from "@bugmata/ui/text";
+import { Textarea } from "@bugmata/ui/textarea";
+import { toast } from "@bugmata/ui/toast";
 import {
   Children,
   type FormEvent,

@@ -1,12 +1,12 @@
 # Brand
 
-The usetarsee logo and its mascot, a yellow [tarsier](../docs/decisions/2026-12-23-tarsier-mascot.md). These files have [their own license](LICENSE.md).
+The bugmata logo and its mascot, a yellow [tarsier](../docs/decisions/2026-12-23-tarsier-mascot.md). These files have [their own license](LICENSE.md).
 
 ## Logo
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="logo/logo-on-dark.svg">
-  <img src="logo/logo-on-light.svg" alt="The word usetarsee, with a yellow tarsier peeking around its last letter" width="560">
+  <img src="logo/logo-on-light.svg" alt="The word bugmata, with a yellow tarsier peeking around its last letter" width="560">
 </picture>
 
 | Use | On a light background | On a dark background |

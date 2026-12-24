@@ -1,5 +1,5 @@
 ---
-name: usetarsee-write-like-a-human
+name: bugmata-write-like-a-human
 description: Writes or fixes text so it sounds like a person, in English or Indonesian. Use when writing or reviewing posts, captions, video text, customer messages, the website or app text, and always before turning English into Indonesian.
 ---
 
@@ -10,7 +10,7 @@ People will read this text in a feed, a chat or the app. It has to sound like a 
 3. **For posts, videos and jokes, give it a speaker.** Skip this step for app text, errors, payments, security and customer messages, which stay short and clear. Decide who says this line, how they feel right now and what they want from the other person. Then follow [Sound like somebody](#sound-like-somebody).
 4. **Cut what sounds generated.** Go through the list below.
 5. **Say it out loud.** Change every sentence that you would not say to a colleague.
-6. **Run the check.** `python3 .claude/skills/usetarsee-write-like-a-human/scripts/check_text.py <file>`, or pipe text into it. It finds known phrases only, so a clean result does not prove that the text sounds natural.
+6. **Run the check.** `python3 .claude/skills/bugmata-write-like-a-human/scripts/check_text.py <file>`, or pipe text into it. It finds known phrases only, so a clean result does not prove that the text sounds natural.
 7. **Learn from corrections.** When the owner changes a line, add the before and after to the table in `references/indonesian.md`, or to the English one below.
 
 ## Sound like somebody

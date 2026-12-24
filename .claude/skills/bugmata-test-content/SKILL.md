@@ -1,5 +1,5 @@
 ---
-name: usetarsee-test-content
+name: bugmata-test-content
 description: Compares versions of posts, videos, captions or page text (A/B test) and says what the result allows us to conclude. Use when somebody wants to try several styles, openings or wordings, asks which version works better, or wants to read the results of labelled content.
 ---
 
@@ -9,7 +9,7 @@ With few pieces and a small audience, most differences happen by chance. A good 
 2. **Pick the kind of test** from the table below.
 3. **Choose one number that decides,** before anything goes out. For a video that is usually the share of people who finish it. Openings are judged by who is still there after three seconds. Shares and saves are a second look, and likes are not a goal.
 4. **Give every piece its labels.** The tested label has two or three values. Other things that may matter, such as topic, opening and time slot, get labels too, but they don't decide this test.
-5. **Draw lots.** Group similar pieces, then let the script choose who gets which value: `python3 .claude/skills/usetarsee-test-content/scripts/ab.py assign <pieces.csv> --values a,b --seed 1`. Never give a style to the pieces where it "fits best", because then the topic wins and not the style.
+5. **Draw lots.** Group similar pieces, then let the script choose who gets which value: `python3 .claude/skills/bugmata-test-content/scripts/ab.py assign <pieces.csv> --values a,b --seed 1`. Never give a style to the pieces where it "fits best", because then the topic wins and not the style.
 6. **Write the plan** with the [template](references/templates.md), including the date on which we look. Looking earlier is fine for broken posts and not for picking a winner.
 7. **Read the result** with `ab.py compare <results.csv>`, when each piece has one score. Compare inside one platform and one language only. It compares similar pieces with each other, so keep the groups in the file. For yes or no per visitor, such as a click on a page, use a test for shares.
 8. **Write down what we learned,** also when nothing won, and then change the next batch.

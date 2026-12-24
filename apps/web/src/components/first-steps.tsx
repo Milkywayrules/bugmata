@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Button, buttonVariants } from "@usetarsee/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
-import { Checklist } from "@usetarsee/ui/checklist";
-import { cn } from "@usetarsee/ui/cn";
+import { Button, buttonVariants } from "@bugmata/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bugmata/ui/card";
+import { Checklist } from "@bugmata/ui/checklist";
+import { cn } from "@bugmata/ui/cn";
 import {
   Dialog,
   DialogContent,
@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@usetarsee/ui/dialog";
-import { firstRunText } from "@usetarsee/ui/text";
+} from "@bugmata/ui/dialog";
+import { firstRunText } from "@bugmata/ui/text";
 import { type ReactNode, useEffect, useEffectEvent, useState } from "react";
 import { linksFor } from "../lib/links.ts";
 import { firstStepsQuery } from "../lib/queries.ts";
@@ -123,7 +123,7 @@ const NewTab = ({
 );
 
 function CommandForAi() {
-  const text = `usetarsee sign-in --server ${location.origin}`;
+  const text = `bugmata sign-in --server ${location.origin}`;
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" />}>{steps.ai.action}</DialogTrigger>

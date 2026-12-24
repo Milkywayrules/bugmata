@@ -24,9 +24,9 @@ What this repository does hold are the parts that a plugin cannot provide: the a
 
 | Skill | Use it for |
 | --- | --- |
-| [usetarsee-align](../.claude/skills/usetarsee-align/SKILL.md) | Bringing everything in line after a change. The owner writes one line, such as "align: we keep reports for 90 days" |
-| [usetarsee-test-content](../.claude/skills/usetarsee-test-content/SKILL.md) | Trying two or three versions of a post, video or text, and reading the result honestly |
-| [usetarsee-write-like-a-human](../.claude/skills/usetarsee-write-like-a-human/SKILL.md) | Every text that people read, in English and Indonesian |
+| [bugmata-align](../.claude/skills/bugmata-align/SKILL.md) | Bringing everything in line after a change. The owner writes one line, such as "align: we keep reports for 90 days" |
+| [bugmata-test-content](../.claude/skills/bugmata-test-content/SKILL.md) | Trying two or three versions of a post, video or text, and reading the result honestly |
+| [bugmata-write-like-a-human](../.claude/skills/bugmata-write-like-a-human/SKILL.md) | Every text that people read, in English and Indonesian |
 
 ## Writing our own
 
@@ -36,7 +36,7 @@ What we take from the two reference repositories:
 
 | From | Pattern |
 | --- | --- |
-| Both | One folder per skill. The folder name is the command name, with a shared prefix. Ours is `usetarsee-`. |
+| Both | One folder per skill. The folder name is the command name, with a shared prefix. Ours is `bugmata-`. |
 | Both | `disable-model-invocation: true` for a command that only a person should start. Leave it out when an agent must find the skill by itself. |
 | dioilham-skills | A short skill is one screen: one line on the situation, then the exact shape of the answer. |
 | dioilham-skills | The name says what the person means, such as `dio-stop-exploring-pick-one`. |
@@ -51,7 +51,7 @@ We leave out their integrity hashes and version file for each skill. Those prote
 
 ```markdown
 ---
-name: usetarsee-<what-it-does>
+name: bugmata-<what-it-does>
 description: <What it does>. Use when <the situations that should start it>.
 ---
 

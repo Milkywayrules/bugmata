@@ -11,7 +11,7 @@ import {
 } from "./capture.ts";
 import { actionNameSchema, blockSchema, reportStatusSchema } from "./status.ts";
 
-export const REPORT_SCHEMA = "usetarsee.report.v1";
+export const REPORT_SCHEMA = "bugmata.report.v1";
 
 /** How many steps, requests and log entries the first answer holds. */
 export const PREVIEW_ENTRIES = 20;

@@ -1,18 +1,12 @@
-import { ReportStatus as Status } from "@usetarsee/contract/client";
+import { ReportStatus as Status } from "@bugmata/contract/client";
 import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { Alert, AlertDescription } from "@usetarsee/ui/alert";
-import { Button, buttonVariants } from "@usetarsee/ui/button";
-import { cn } from "@usetarsee/ui/cn";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@usetarsee/ui/empty";
-import { ReportStatus } from "@usetarsee/ui/report-status";
-import { blockText, emptyText, statusText } from "@usetarsee/ui/text";
+import { Alert, AlertDescription } from "@bugmata/ui/alert";
+import { Button, buttonVariants } from "@bugmata/ui/button";
+import { cn } from "@bugmata/ui/cn";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@bugmata/ui/empty";
+import { ReportStatus } from "@bugmata/ui/report-status";
+import { blockText, emptyText, statusText } from "@bugmata/ui/text";
 import { FirstSteps } from "../../components/first-steps.tsx";
 import { namesIn } from "../../components/report-view.tsx";
 import { When } from "../../components/when.tsx";
@@ -34,7 +28,7 @@ export const Route = createFileRoute("/_app/projects/$projectId")({
   },
   loader: ({ context, params, deps }) =>
     context.queryClient.ensureInfiniteQueryData(reportsQuery(params.projectId, deps.status)),
-  head: ({ match }) => ({ meta: [{ title: `${match.context.project.name} · usetarsee` }] }),
+  head: ({ match }) => ({ meta: [{ title: `${match.context.project.name} · bugmata` }] }),
   component: Reports,
 });
 

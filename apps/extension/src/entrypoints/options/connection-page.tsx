@@ -1,7 +1,7 @@
-import { ApiError } from "@usetarsee/contract/client";
-import { Button } from "@usetarsee/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
+import { ApiError } from "@bugmata/contract/client";
+import { Button } from "@bugmata/ui/button";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { readAddress } from "../../lib/address.ts";
 import {
@@ -47,7 +47,7 @@ export function ConnectionPage() {
       aria-busy={connection === undefined}
     >
       <p className="font-heading flex items-center gap-2 text-lg font-bold">
-        <img src="/icon-48.png" alt="" className="size-8" /> usetarsee
+        <img src="/icon-48.png" alt="" className="size-8" /> bugmata
       </p>
       <h1 ref={heading} tabIndex={-1} className="text-3xl font-semibold outline-none">
         {connection ? "This browser is connected" : "Connect this browser"}
@@ -80,7 +80,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
     setBusy(true);
     try {
       if (!(await askForAccess(read.server))) {
-        throw new ConnectProblem("usetarsee needs this permission to reach your server.");
+        throw new ConnectProblem("bugmata needs this permission to reach your server.");
       }
       const { connection, earlierStopped } = await connect(read.server);
       onDone(
@@ -101,7 +101,7 @@ function ConnectForm({ onDone }: { onDone: (connection: Connection, notice: stri
     <form onSubmit={submit} noValidate>
       <FieldGroup>
         <Field data-invalid={problem ? true : undefined}>
-          <FieldLabel htmlFor="server">Address of your usetarsee</FieldLabel>
+          <FieldLabel htmlFor="server">Address of your bugmata</FieldLabel>
           <Input
             id="server"
             value={address}

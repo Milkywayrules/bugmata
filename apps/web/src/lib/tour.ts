@@ -1,5 +1,5 @@
-import { reportTour } from "@usetarsee/ui/report-tour";
-import type { TourResult } from "@usetarsee/ui/tour";
+import { reportTour } from "@bugmata/ui/report-tour";
+import type { TourResult } from "@bugmata/ui/tour";
 import { useSyncExternalStore } from "react";
 import { useSeen } from "./seen.ts";
 

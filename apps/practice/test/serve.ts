@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { createHandler } from "../../web/server.ts";
 
-const DATABASE = "usetarsee_loop_test";
+const DATABASE = "bugmata_loop_test";
 const port = Number(process.env["LOOP_PORT"]);
 const mail = process.env["LOOP_MAIL"]!;
 const folder = (path: string) => fileURLToPath(new URL(`../../${path}`, import.meta.url));

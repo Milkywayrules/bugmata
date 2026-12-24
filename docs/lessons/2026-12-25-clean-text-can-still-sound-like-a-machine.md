@@ -1,6 +1,6 @@
 # Text without the usual signs of AI can still sound like a machine
 
-- Status: covered by the step "Give it a speaker" in the [writing skill](../../.claude/skills/usetarsee-write-like-a-human/SKILL.md)
+- Status: covered by the step "Give it a speaker" in the [writing skill](../../.claude/skills/bugmata-write-like-a-human/SKILL.md)
 - Seen: 2
 
 ## What happened

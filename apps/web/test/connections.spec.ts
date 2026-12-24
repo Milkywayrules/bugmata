@@ -1,5 +1,5 @@
 import { expect } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 test("a person makes a token, sees what it may do, and ends it", async ({ page }) => {
@@ -14,15 +14,15 @@ test("a person makes a token, sees what it may do, and ends it", async ({ page }
   await page.getByLabel("Days until it ends").fill("30");
   await page.getByRole("button", { name: "Make token" }).click();
   await expect(page.getByText("You can't see it again")).toBeVisible();
-  await expect(page.getByText(`USETARSEE_SERVER=${new URL(page.url()).origin}`)).toBeVisible();
-  const line = await page.getByText("USETARSEE_TOKEN=").textContent();
+  await expect(page.getByText(`BUGMATA_SERVER=${new URL(page.url()).origin}`)).toBeVisible();
+  const line = await page.getByText("BUGMATA_TOKEN=").textContent();
   const client = clientOf(page, line!.split("=")[1]);
   const { via_token } = await api.getMe({ client });
   expect(via_token!.scopes.toSorted()).toEqual(["reports:read", "reports:work"]);
   await expectAccessible(page);
 
   await page.reload();
-  await expect(page.getByText("USETARSEE_TOKEN=")).toBeHidden();
+  await expect(page.getByText("BUGMATA_TOKEN=")).toBeHidden();
   const list = page.getByRole("list", { name: "Connections" });
   await expect(list).toContainText("CI <b>shop</b>");
   await expect(list).toContainText("My first project in My workspace");
@@ -108,7 +108,7 @@ test("a new token stays on the page until the person has it", async ({ page }) =
   });
   await expect(page.getByLabel("Project", { exact: true })).toBeVisible();
   await expect(name).toBeFocused();
-  await expect(page.getByText("USETARSEE_TOKEN=")).toHaveCount(2);
+  await expect(page.getByText("BUGMATA_TOKEN=")).toHaveCount(2);
   await expect(page.getByRole("alert")).toContainText("Second", { timeout: 15_000 });
   isBad = false;
   await page.getByRole("button", { name: "Try again" }).click();
@@ -123,9 +123,9 @@ test("a new token stays on the page until the person has it", async ({ page }) =
   const list = page.getByRole("list", { name: "Connections" });
   await expect(list).toContainText("CI");
   await expect(list).not.toContainText("Cloud");
-  await expect(page.getByText("USETARSEE_TOKEN=")).toHaveCount(1);
+  await expect(page.getByText("BUGMATA_TOKEN=")).toHaveCount(1);
   await page.getByRole("button", { name: "Done, I saved it" }).click();
-  await expect(page.getByText("USETARSEE_TOKEN=")).toHaveCount(0);
+  await expect(page.getByText("BUGMATA_TOKEN=")).toHaveCount(0);
 });
 
 test("two projects with one name show their workspace", async ({ page, browser }) => {

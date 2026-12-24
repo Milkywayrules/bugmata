@@ -2,16 +2,16 @@ import {
   acceptInvitation,
   declineInvitation,
   type ReceivedInvitation,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent } from "@usetarsee/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@usetarsee/ui/empty";
-import { Field, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
-import { toast } from "@usetarsee/ui/toast";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent } from "@bugmata/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@bugmata/ui/empty";
+import { Field, FieldDescription, FieldLabel } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
+import { toast } from "@bugmata/ui/toast";
 import { useRef, useState } from "react";
 import { describeRole, roleText } from "../../components/roles.tsx";
 import { formatWhen } from "../../components/when.tsx";
@@ -23,7 +23,7 @@ import { useAction } from "../../lib/action.ts";
 /** The mail of an invitation leads here. Its address is in apps/api. */
 export const Route = createFileRoute("/_app/invitations")({
   loader: ({ context }) => context.queryClient.fetchQuery({ ...receivedQuery, staleTime: 0 }),
-  head: () => ({ meta: [{ title: "Invitations · usetarsee" }] }),
+  head: () => ({ meta: [{ title: "Invitations · bugmata" }] }),
   component: Invitations,
 });
 

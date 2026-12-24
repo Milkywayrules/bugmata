@@ -2,7 +2,7 @@ import type { CaptureInput } from "./capture.ts";
 
 /** A small, invented capture for tests, Storybook and the first run. */
 export const sampleCapture = {
-  schema: "usetarsee.capture.v1",
+  schema: "bugmata.capture.v1",
   kind: "recording",
   client_id: "0198f3a2-6c1e-7b42-9d15-3f7a5c2e8b01",
   extension_version: "0.0.1",

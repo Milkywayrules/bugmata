@@ -101,7 +101,7 @@ const paintBlue = (page: Page) =>
 /** Until when the video is stored, on the clock of this machine. */
 const storedUntil = (video: Page) =>
   video.evaluate(async () => {
-    const open = indexedDB.open("usetarsee-captures");
+    const open = indexedDB.open("bugmata-captures");
     await new Promise((resolve) => open.addEventListener("success", resolve));
     const saved = open.result.transaction(["live", "video"]);
     const live = saved.objectStore("live").get("current");
@@ -315,7 +315,7 @@ const stored = (check: Page) =>
         chrome: { storage: { session: { get: (all: null) => Promise<Record<string, string>> } } };
       }
     ).chrome;
-    const open = indexedDB.open("usetarsee-captures");
+    const open = indexedDB.open("bugmata-captures");
     await new Promise((resolve) => open.addEventListener("success", resolve));
     const drafts = open.result.transaction("drafts").objectStore("drafts").getAll();
     await new Promise((resolve) => drafts.addEventListener("success", resolve));
@@ -606,7 +606,7 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
       "null",
       "{",
     ]) {
-      window.dispatchEvent(new CustomEvent("usetarsee:from-page", { detail }));
+      window.dispatchEvent(new CustomEvent("bugmata:from-page", { detail }));
     }
     return count;
   });

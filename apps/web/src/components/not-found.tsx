@@ -1,11 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@usetarsee/ui/empty";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@bugmata/ui/empty";
 import { useRef } from "react";
 import { useTakeFocus } from "../lib/keep-focus.ts";
 

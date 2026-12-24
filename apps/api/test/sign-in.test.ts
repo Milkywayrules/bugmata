@@ -1,6 +1,6 @@
 import { expect, spyOn, test } from "bun:test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { devEnv } from "../../../scripts/dev-env.ts";
 import { readApiConfig, readWorkerConfig } from "../src/config.ts";
 import { takeErrors } from "../src/log.ts";

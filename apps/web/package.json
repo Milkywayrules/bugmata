@@ -1,5 +1,5 @@
 {
-  "name": "@usetarsee/web",
+  "name": "@bugmata/web",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -14,10 +14,10 @@
     "test:browser": "playwright test --trace off"
   },
   "dependencies": {
+    "@bugmata/contract": "workspace:*",
+    "@bugmata/ui": "workspace:*",
     "@tanstack/react-query": "5.108.9",
     "@tanstack/react-router": "1.171.0",
-    "@usetarsee/contract": "workspace:*",
-    "@usetarsee/ui": "workspace:*",
     "lucide-react": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

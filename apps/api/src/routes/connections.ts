@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { CONNECTION_SCOPES, type ConnectionClient } from "@usetarsee/contract";
-import { routes } from "@usetarsee/contract/routes";
+import { CONNECTION_SCOPES, type ConnectionClient } from "@bugmata/contract";
+import { routes } from "@bugmata/contract/routes";
 import { eq, sql } from "drizzle-orm";
 import { type AppEnv, enter, hashSecret } from "../actor.ts";
 import { asPerson } from "../db/client.ts";

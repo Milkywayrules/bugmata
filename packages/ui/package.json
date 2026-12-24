@@ -1,5 +1,5 @@
 {
-  "name": "@usetarsee/ui",
+  "name": "@bugmata/ui",
   "version": "0.0.0",
   "private": true,
   "license": "AGPL-3.0-only",
@@ -25,10 +25,10 @@
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
+    "@bugmata/contract": "workspace:*",
     "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "5.3.1",
     "@fontsource-variable/gabarito": "5.3.1",
-    "@usetarsee/contract": "workspace:*",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "catalog:",

@@ -1,11 +1,11 @@
-import type { LogEntry, NetworkRequest, Report, Step } from "@usetarsee/contract/client";
+import type { LogEntry, NetworkRequest, Report, Step } from "@bugmata/contract/client";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
-import { EventList } from "@usetarsee/ui/event-list";
-import { clock, type Moment, momentAt, momentsOf } from "@usetarsee/ui/moments";
-import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
-import { captureText } from "@usetarsee/ui/text";
-import { Timeline } from "@usetarsee/ui/timeline";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@bugmata/ui/card";
+import { EventList } from "@bugmata/ui/event-list";
+import { clock, type Moment, momentAt, momentsOf } from "@bugmata/ui/moments";
+import { NativeSelect, NativeSelectOption } from "@bugmata/ui/native-select";
+import { captureText } from "@bugmata/ui/text";
+import { Timeline } from "@bugmata/ui/timeline";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { entriesQuery } from "../lib/queries.ts";
 import { Notice, Visuals } from "./asset.tsx";

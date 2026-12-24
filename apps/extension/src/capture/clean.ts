@@ -3,7 +3,7 @@
  * inside the page's tab. It cannot know a person's name from a label, so QA also
  * looks at everything before it goes out.
  */
-import { MASKED, maskAddress } from "@usetarsee/contract/text";
+import { MASKED, maskAddress } from "@bugmata/contract/text";
 
 export interface Cleaned {
   text: string;

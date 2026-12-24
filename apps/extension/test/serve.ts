@@ -4,14 +4,14 @@
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { type ClientSettings, getMe } from "@usetarsee/contract/client";
+import { type ClientSettings, getMe } from "@bugmata/contract/client";
 import { devEnv, PORTS } from "../../../scripts/dev-env.ts";
 
-const DATABASE = "usetarsee_extension_test";
+const DATABASE = "bugmata_extension_test";
 const EMAIL = "qa@example.test";
 const origin = `http://localhost:${PORTS.extensionTest}`;
 const apiPort = PORTS.extensionTest + 1;
-const mail = await mkdtemp(`${tmpdir()}/usetarsee-extension-mail-`);
+const mail = await mkdtemp(`${tmpdir()}/bugmata-extension-mail-`);
 const cwd = fileURLToPath(new URL("../../api", import.meta.url));
 const web = fileURLToPath(new URL("../../web/dist", import.meta.url));
 if (!(await Bun.file(`${web}/index.html`).exists())) {

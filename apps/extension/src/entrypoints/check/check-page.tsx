@@ -7,15 +7,15 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@usetarsee/ui/alert-dialog";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button, buttonVariants } from "@usetarsee/ui/button";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@usetarsee/ui/field";
-import { clock } from "@usetarsee/ui/moments";
-import { NameCheck } from "@usetarsee/ui/name-check";
-import { captureText, problemText } from "@usetarsee/ui/text";
-import { Textarea } from "@usetarsee/ui/textarea";
-import { ApiError } from "@usetarsee/contract/client";
+} from "@bugmata/ui/alert-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button, buttonVariants } from "@bugmata/ui/button";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@bugmata/ui/field";
+import { clock } from "@bugmata/ui/moments";
+import { NameCheck } from "@bugmata/ui/name-check";
+import { captureText, problemText } from "@bugmata/ui/text";
+import { Textarea } from "@bugmata/ui/textarea";
+import { ApiError } from "@bugmata/contract/client";
 import { CircleCheck, Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "wxt/browser";

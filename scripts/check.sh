@@ -75,8 +75,8 @@ for name in sorted(os.listdir(skills)) if os.path.isdir(skills) else []:
     if not os.path.isdir(folder):
         continue
     path = os.path.join(folder, "SKILL.md")
-    if not name.startswith("usetarsee-"):
-        errors.append(f"{folder} must start with usetarsee-")
+    if not name.startswith("bugmata-"):
+        errors.append(f"{folder} must start with bugmata-")
     if not os.path.isfile(path):
         errors.append(f"{folder} has no SKILL.md")
         continue
@@ -129,7 +129,7 @@ check_crew() {
 
 # Every file belongs to an area of the map, so that a change reaches all of them.
 check_areas() {
-  local skill=".claude/skills/usetarsee-align/scripts"
+  local skill=".claude/skills/bugmata-align/scripts"
   python3 "$skill/areas.py" check || failed=1
   python3 "$skill/areas_test.py" >/dev/null 2>&1 || fail "the tests of areas.py fail. Run: python3 $skill/areas_test.py"
 }

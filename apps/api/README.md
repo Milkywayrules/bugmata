@@ -12,7 +12,7 @@ flowchart LR
 
 | Path | What it holds |
 | --- | --- |
-| `src/routes/` | One function for each route in `@usetarsee/contract/routes` |
+| `src/routes/` | One function for each route in `@bugmata/contract/routes` |
 | `src/reports/` | How a report is stored, shown and moved on |
 | `src/actor.ts` | The one door to the data. Every route calls `enter` and uses the `run` it returns |
 | `src/auth.ts` | Sessions. Better Auth is used here and in `sign-in.ts`, and nowhere else |
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Settings
 
-`src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `usetarsee_app` and the worker as `usetarsee_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
+`src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `bugmata_app` and the worker as `bugmata_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
 
 The [hosting guide](../../deploy/README.md) says which part needs which variable.
 

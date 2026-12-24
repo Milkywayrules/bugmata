@@ -14,7 +14,7 @@ import {
   listTokens,
   type Report,
   type ReportStatus,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import {
   infiniteQueryOptions,
   MutationCache,

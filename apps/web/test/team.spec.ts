@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
+import * as api from "@bugmata/contract/client";
 import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 const newEmail = () => `${crypto.randomUUID()}@example.test`;

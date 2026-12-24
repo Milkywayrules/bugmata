@@ -1,6 +1,6 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { CAPTURE_SCHEMA, REPORT_SCHEMA, type Tour } from "@usetarsee/contract";
-import { routes } from "@usetarsee/contract/routes";
+import { CAPTURE_SCHEMA, REPORT_SCHEMA, type Tour } from "@bugmata/contract";
+import { routes } from "@bugmata/contract/routes";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import packageJson from "../../package.json" with { type: "json" };
 import { type AppEnv, enter } from "../actor.ts";

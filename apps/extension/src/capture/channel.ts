@@ -5,10 +5,10 @@
  * in both browsers. The page can read and fake these events, so nothing in them
  * is a secret of ours, and nothing in them is trusted.
  */
-export const FROM_PAGE = "usetarsee:from-page";
-export const TO_PAGE = "usetarsee:to-page";
+export const FROM_PAGE = "bugmata:from-page";
+export const TO_PAGE = "bugmata:to-page";
 /** Asks if a script of ours is already at work in this page. */
-export const ANYONE = "usetarsee:anyone";
+export const ANYONE = "bugmata:anyone";
 
 export type PageMessage =
   | { type: "request"; id: number; method: string; url: string; headers: [string, string][] }

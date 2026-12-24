@@ -1,4 +1,4 @@
-import { Button } from "@usetarsee/ui/button";
+import { Button } from "@bugmata/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { browser } from "wxt/browser";
 import { allowedSites, forgetSite, siteName } from "../../capture/sites.ts";
@@ -36,7 +36,7 @@ export function AllowedSites() {
       <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">
         Sites you allowed
       </h2>
-      <p>usetarsee can read these sites, and it does so only while you record.</p>
+      <p>bugmata can read these sites, and it does so only while you record.</p>
       <ul className="space-y-2">
         {sites.map((site) => (
           <li key={site} className="flex items-center gap-3">

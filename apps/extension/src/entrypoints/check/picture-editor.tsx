@@ -1,4 +1,4 @@
-import { Button } from "@usetarsee/ui/button";
+import { Button } from "@bugmata/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -6,7 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@usetarsee/ui/dialog";
+} from "@bugmata/ui/dialog";
 import { Pencil, Square, SquareDashed, Undo2 } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 import { COVER_COLOR, LINE_COLOR, lineWidth, type Mark } from "../../capture/picture.ts";

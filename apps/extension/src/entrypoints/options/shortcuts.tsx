@@ -1,6 +1,6 @@
-import { Button } from "@usetarsee/ui/button";
-import { Kbd } from "@usetarsee/ui/kbd";
-import { extensionWelcomeText } from "@usetarsee/ui/text";
+import { Button } from "@bugmata/ui/button";
+import { Kbd } from "@bugmata/ui/kbd";
+import { extensionWelcomeText } from "@bugmata/ui/text";
 import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 

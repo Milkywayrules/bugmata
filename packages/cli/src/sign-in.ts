@@ -4,7 +4,7 @@ import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { hostname } from "node:os";
 import { win32 } from "node:path";
-import { finishConnection } from "@usetarsee/contract/client";
+import { finishConnection } from "@bugmata/contract/client";
 import { Failed } from "./settings.ts";
 
 /** Opens the default browser. When that fails, the person still has the address on screen. */
@@ -47,7 +47,7 @@ function answer(response: ServerResponse, status: number, text: string): Promise
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <meta name="color-scheme" content="light dark">
-<title>usetarsee command line</title>
+<title>bugmata command line</title>
 <script nonce="${nonce}">history.replaceState(null, "", "/");</script>
 <p>${text}</p>
 </html>
@@ -98,7 +98,7 @@ export async function signIn(
       await answer(
         response,
         200,
-        "You are signed in to the usetarsee command line. You can close this window.",
+        "You are signed in to the bugmata command line. You can close this window.",
       );
       resolve(connection);
     } catch (error) {

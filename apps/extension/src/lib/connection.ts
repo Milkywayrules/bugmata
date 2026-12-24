@@ -3,7 +3,7 @@ import {
   type ClientSettings,
   finishConnection,
   revokeThisToken,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { browser } from "wxt/browser";
 import { readSites } from "../capture/store.ts";
 
@@ -29,7 +29,7 @@ export function onChangeElsewhere(read: () => void): () => void {
 // can read `storage.local`, and it must never see the token.
 function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("usetarsee", 1);
+    const request = indexedDB.open("bugmata", 1);
     request.addEventListener("upgradeneeded", () => request.result.createObjectStore("connection"));
     request.addEventListener("success", () => resolve(request.result));
     request.addEventListener("error", () => reject(request.error));

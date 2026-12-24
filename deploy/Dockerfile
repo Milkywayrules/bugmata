@@ -11,7 +11,7 @@ RUN cd /all && find . -name package.json -o -name bun.lock -o -name bunfig.toml 
 
 FROM bun AS build-web
 COPY --from=manifests /app .
-RUN --mount=type=secret,id=ca NODE_EXTRA_CA_CERTS=/run/secrets/ca bun install --frozen-lockfile --ignore-scripts --filter @usetarsee/web
+RUN --mount=type=secret,id=ca NODE_EXTRA_CA_CERTS=/run/secrets/ca bun install --frozen-lockfile --ignore-scripts --filter @bugmata/web
 COPY . .
 # Pages outside the app, which the first steps link to. apps/web/README.md explains them.
 ARG VITE_CHROME_STORE_URL VITE_FIREFOX_STORE_URL VITE_PRACTICE_URL
@@ -19,7 +19,7 @@ RUN cd apps/web && bun run build
 
 FROM bun AS server-packages
 COPY --from=manifests /app .
-RUN --mount=type=secret,id=ca NODE_EXTRA_CA_CERTS=/run/secrets/ca bun install --frozen-lockfile --ignore-scripts --production --filter @usetarsee/api
+RUN --mount=type=secret,id=ca NODE_EXTRA_CA_CERTS=/run/secrets/ca bun install --frozen-lockfile --ignore-scripts --production --filter @bugmata/api
 
 FROM bun AS server
 ENV NODE_ENV=production

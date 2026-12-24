@@ -5,7 +5,7 @@ import {
   nextStatus,
   type Refusal,
   refusal,
-} from "@usetarsee/contract";
+} from "@bugmata/contract";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import type { Actor } from "../actor.ts";
 import type { Transaction } from "../db/client.ts";

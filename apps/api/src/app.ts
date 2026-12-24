@@ -1,6 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
-import { API_PREFIX } from "@usetarsee/contract/routes";
-import openApi from "@usetarsee/contract/openapi.json" with { type: "json" };
+import { API_PREFIX } from "@bugmata/contract/routes";
+import openApi from "@bugmata/contract/openapi.json" with { type: "json" };
 import { sql } from "drizzle-orm";
 import { bodyLimit } from "hono/body-limit";
 import { HTTPException } from "hono/http-exception";

@@ -1,5 +1,5 @@
 /** Decides what a report may say about a pressed key. */
-import type { Step } from "@usetarsee/contract";
+import type { Step } from "@bugmata/contract";
 
 // The list in the contract would bring its whole library into every page. A test compares the two.
 const TYPES_NOTHING =

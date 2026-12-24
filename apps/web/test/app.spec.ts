@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect } from "@playwright/test";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import {
   clientOf,
   codeFor,
@@ -116,7 +116,7 @@ test("text from a page or a person is never run", async ({ page }) => {
   const { report } = await newReport(page, attack);
   await page.goto(`/reports/${report.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(attack);
-  await expect(page).toHaveTitle("Report #1 · usetarsee");
+  await expect(page).toHaveTitle("Report #1 · bugmata");
 });
 
 test("a verdict never lands on an attempt that QA did not see", async ({ page }) => {
@@ -241,7 +241,7 @@ test("a new person plays with the sample, and nothing reaches the server", async
       calls.push(request.url());
   });
   await page.getByRole("link", { name: "Open the sample" }).click();
-  await expect(page).toHaveTitle("Sample report · usetarsee");
+  await expect(page).toHaveTitle("Sample report · bugmata");
   await page.setViewportSize({ width: 320, height: 700 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await expect(page.getByRole("dialog")).toBeHidden();
@@ -258,7 +258,7 @@ test("a new person plays with the sample, and nothing reaches the server", async
 
   await page.getByRole("button", { name: "Not now" }).click();
   await expect(page.getByRole("button", { name: "Help" })).toBeFocused();
-  await page.getByRole("link", { name: "usetarsee" }).click();
+  await page.getByRole("link", { name: "bugmata" }).click();
   await page.getByRole("link", { name: "Open the sample" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("button", { name: "Not now" })).toBeHidden();
@@ -379,9 +379,7 @@ test("a new person sees the first steps until the first bug is in", async ({ pag
   await expect(step("Create your account")).toContainText("Done");
   await expect(step("Add the browser extension")).not.toContainText("Done");
   await list.getByRole("button", { name: "Show the command" }).click();
-  await expect(page.getByRole("dialog")).toContainText(
-    "usetarsee sign-in --server http://localhost",
-  );
+  await expect(page.getByRole("dialog")).toContainText("bugmata sign-in --server http://localhost");
   await expectAccessible(page);
 
   // The ticks come while the person is somewhere else, and take nothing away.

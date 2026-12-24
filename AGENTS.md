@@ -1,6 +1,6 @@
-# Working in usetarsee
+# Working in bugmata
 
-usetarsee captures bug reproductions that a human engineer or an AI coding agent can act on. The owner has approved the technical plan, and we are building release 1.
+bugmata captures bug reproductions that a human engineer or an AI coding agent can act on. The owner has approved the technical plan, and we are building release 1.
 
 ## Start of a session
 
@@ -34,7 +34,7 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 | a new topic, or a topic whose coverage changed | [docs/topic-tree.md](docs/topic-tree.md) |
 | a mistake, a correction or a surprise | a short file in [docs/lessons/](docs/lessons/README.md) |
 | a change to a crew member | [crew/](crew/README.md), never `.claude/agents/` |
-| a skill for this project | `.claude/skills/usetarsee-<name>/`, after reading [docs/skills.md](docs/skills.md) |
+| a skill for this project | `.claude/skills/bugmata-<name>/`, after reading [docs/skills.md](docs/skills.md) |
 
 Many branches run in parallel. Prefer adding a new file over editing a shared one.
 
@@ -66,7 +66,7 @@ The last three need Docker, for the database and storage. In a cloud session, st
 
 ## Finishing work
 
-When you change a rule, number, name or process, other places still say the old thing. Run the `usetarsee-align` skill in the same pull request, before the review. The owner can also start it with one line, such as "align: we keep reports for 90 days".
+When you change a rule, number, name or process, other places still say the old thing. Run the `bugmata-align` skill in the same pull request, before the review. The owner can also start it with one line, such as "align: we keep reports for 90 days".
 
 Follow [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and pull requests. Run `bash scripts/check.sh` before you push; CI runs it too. For code, also run `scripts/check-code.sh`.
 

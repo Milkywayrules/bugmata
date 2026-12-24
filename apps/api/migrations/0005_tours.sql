@@ -12,7 +12,7 @@ ALTER TABLE "tours" ADD CONSTRAINT "tours_user_id_users_id_fk" FOREIGN KEY ("use
 --> statement-breakpoint
 ALTER TABLE tours ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
-CREATE POLICY own ON tours TO usetarsee_app
+CREATE POLICY own ON tours TO bugmata_app
   USING (user_id = app.user_id() AND app.project_id() IS NULL);
 --> statement-breakpoint
-GRANT SELECT, INSERT, UPDATE (version, outcome, last_step, at) ON tours TO usetarsee_app;
+GRANT SELECT, INSERT, UPDATE (version, outcome, last_step, at) ON tours TO bugmata_app;

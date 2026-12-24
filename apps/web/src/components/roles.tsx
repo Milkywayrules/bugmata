@@ -1,7 +1,7 @@
-import type { InvitedRole, WorkspaceRole } from "@usetarsee/contract/client";
-import { Checkbox } from "@usetarsee/ui/checkbox";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@usetarsee/ui/field";
-import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
+import type { InvitedRole, WorkspaceRole } from "@bugmata/contract/client";
+import { Checkbox } from "@bugmata/ui/checkbox";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@bugmata/ui/field";
+import { NativeSelect, NativeSelectOption } from "@bugmata/ui/native-select";
 import { useId } from "react";
 
 export const roleText: Record<WorkspaceRole, { name: string; may: string }> = {

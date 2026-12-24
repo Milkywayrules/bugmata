@@ -1,10 +1,10 @@
-# @usetarsee/ui
+# @bugmata/ui
 
-The look of usetarsee: theme, components and the Storybook playground. AGPL-3.0.
+The look of bugmata: theme, components and the Storybook playground. AGPL-3.0.
 
 ```tsx
-import "@usetarsee/ui/styles.css";
-import { Button } from "@usetarsee/ui/button";
+import "@bugmata/ui/styles.css";
+import { Button } from "@bugmata/ui/button";
 ```
 
 `src/styles.css` is the one source of colors, type and corners. It started as the [approved theme](../../docs/decisions/2026-12-23-look-and-colors.md).
@@ -21,11 +21,11 @@ import { Button } from "@usetarsee/ui/button";
 
 | Import | What it holds |
 | --- | --- |
-| `@usetarsee/ui/<component>` | One component, such as `button` or `tour` |
-| `@usetarsee/ui/text` | The words that the web app and the extension share |
-| `@usetarsee/ui/moments` | Puts clicks, requests and console messages on one clock |
-| `@usetarsee/ui/sample-report` | The invented report that new people open first, and the same report with a fix |
-| `@usetarsee/ui/report-tour` | The four steps of the report tour |
+| `@bugmata/ui/<component>` | One component, such as `button` or `tour` |
+| `@bugmata/ui/text` | The words that the web app and the extension share |
+| `@bugmata/ui/moments` | Puts clicks, requests and console messages on one clock |
+| `@bugmata/ui/sample-report` | The invented report that new people open first, and the same report with a fix |
+| `@bugmata/ui/report-tour` | The four steps of the report tour |
 
 ## The highlight tour
 

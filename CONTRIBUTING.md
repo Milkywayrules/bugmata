@@ -1,6 +1,6 @@
 # Contributing
 
-We are building the first release. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/userepro/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
+We are building the first release. Ideas and bug reports are welcome as [issues](https://github.com/Milkywayrules/bugmata/issues/new/choose). We do not accept outside code yet, because the contributor terms are still open (see [legal in the topic tree](docs/topic-tree.md#7-legal-and-trust)).
 
 The rest of this page is for the crew.
 
@@ -20,7 +20,7 @@ flowchart LR
 1. Run `bash scripts/setup.sh` once per clone to turn on the git hooks.
 2. Branch from `main` and name the branch `<type>/<short-topic>`, such as `feat/console-capture`. Branches that Claude Code names itself (`claude/...`) are fine too.
 3. Keep one topic per branch, so that branches can merge in any order.
-4. If you changed a rule, number, name or process, bring everything that depends on it in line with the [align skill](.claude/skills/usetarsee-align/SKILL.md).
+4. If you changed a rule, number, name or process, bring everything that depends on it in line with the [align skill](.claude/skills/bugmata-align/SKILL.md).
 5. Run `bash scripts/check.sh`, and `bash scripts/check-code.sh` when you changed code. Then push.
 6. Open a pull request and fill in the template.
 7. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.

@@ -1,7 +1,7 @@
 # A whole staging setup on one machine, with stand-ins for what is not ours: the
 # proxy, file storage, email and the service that alerts us. `bun deploy/test/run.ts`
 # makes the certificate and the images first. The passwords protect nothing.
-name: usetarsee-deploy-test
+name: bugmata-deploy-test
 
 x-ours: &ours
   read_only: true
@@ -24,37 +24,37 @@ x-env: &env
 services:
   web:
     <<: *ours
-    image: usetarsee-web:test
+    image: bugmata-web:test
     environment: *env
 
   api:
     <<: *ours
-    image: usetarsee-api:test
+    image: bugmata-api:test
     environment:
       <<: *env
-      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
+      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
       AUTH_SECRET: only-for-this-test-only-for-this-test
-      MAIL_FROM: usetarsee <hello@staging.test>
+      MAIL_FROM: bugmata <hello@staging.test>
       SMTP_URL: smtps://mail.staging.test:1025
       MAIL_PER_DAY: "100"
       TRUSTED_IP_HEADER: x-real-ip
 
   worker:
     <<: *ours
-    image: usetarsee-worker:test
+    image: bugmata-worker:test
     environment: &worker
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
-      DATABASE_URL: postgres://usetarsee_app:app@postgres:5432/usetarsee
-      DATABASE_WORKER_URL: postgres://usetarsee_worker:worker@postgres:5432/usetarsee
-      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
+      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
+      DATABASE_WORKER_URL: postgres://bugmata_worker:worker@postgres:5432/bugmata
+      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
 
   ops:
     <<: *ours
-    image: usetarsee-ops:test
+    image: bugmata-ops:test
     environment:
       <<: *env
-      DATABASE_BACKUP_URL: postgres://usetarsee_backup:backup@postgres:5432/usetarsee
+      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
       BACKUP_KEY: ${BACKUP_KEY}
       BACKUP_S3_ENDPOINT: https://files.staging.test
       BACKUP_S3_BUCKET: backups
@@ -70,7 +70,7 @@ services:
   # Only started by hand, after a restore.
   migrate-restored:
     <<: *ours
-    image: usetarsee-worker:test
+    image: bugmata-worker:test
     profiles: ["by-hand"]
     command: ["bun", "src/db/migrate.ts"]
     environment:
@@ -80,17 +80,17 @@ services:
   # Looks at everything as a person, from the same network.
   check:
     <<: *ours
-    image: usetarsee-api:test
+    image: bugmata-api:test
     profiles: ["by-hand"]
     command: ["bun", "check/check.ts"]
     volumes: ["${CERTS}:/certs:ro", "./check.ts:/app/apps/api/check/check.ts:ro"]
     environment:
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/usetarsee
+      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
 
   postgres:
     image: postgres:18-alpine
-    environment: { POSTGRES_PASSWORD: owner, POSTGRES_DB: usetarsee }
+    environment: { POSTGRES_PASSWORD: owner, POSTGRES_DB: bugmata }
     tmpfs: ["/var/lib/postgresql"]
 
   proxy:

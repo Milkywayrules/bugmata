@@ -1,10 +1,10 @@
-import type { Attempt, Missing, Person, Report } from "@usetarsee/contract/client";
+import type { Attempt, Missing, Person, Report } from "@bugmata/contract/client";
 import { Link } from "@tanstack/react-router";
-import { Card, CardContent, CardHeader, CardTitle } from "@usetarsee/ui/card";
-import { ReportStatus } from "@usetarsee/ui/report-status";
-import { reportTour } from "@usetarsee/ui/report-tour";
-import { blockText, closeReasonText, confirmText, doneText, fixText } from "@usetarsee/ui/text";
-import { Tour, TourOffer } from "@usetarsee/ui/tour";
+import { Card, CardContent, CardHeader, CardTitle } from "@bugmata/ui/card";
+import { ReportStatus } from "@bugmata/ui/report-status";
+import { reportTour } from "@bugmata/ui/report-tour";
+import { blockText, closeReasonText, confirmText, doneText, fixText } from "@bugmata/ui/text";
+import { Tour, TourOffer } from "@bugmata/ui/tour";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import { closeTour, openTour, useTourMemory, useTourOpen } from "../lib/tour.ts";
 import { Events, Fact, Player, useRecording } from "./recording.tsx";

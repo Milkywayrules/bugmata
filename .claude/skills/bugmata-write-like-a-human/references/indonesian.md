@@ -62,7 +62,7 @@ Perfect written grammar in every line is what gives a joke away. In talk, the fe
 - **"Tidak hanya X, tetapi juga Y"** and "bukan sekadar X, melainkan Y".
 - **Office filler:** dalam rangka, guna, merupakan, tersebut, terkait, adapun, di era digital, solusi.
 - **"Anda dapat dengan mudah".** Say what happens.
-- **Passive with "oleh" in casual text:** "Dibuat oleh tim usetarsee" becomes "Dari tim usetarsee".
+- **Passive with "oleh" in casual text:** "Dibuat oleh tim bugmata" becomes "Dari tim bugmata".
 - **Too many "-nya", "yang" and "untuk"** in one sentence. Split it.
 - **Slang in every word.** One or two casual words are enough. More looks like a brand that tries too hard.
 

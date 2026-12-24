@@ -31,7 +31,7 @@ export async function migrate(config: MigrateConfig): Promise<void> {
     if (config.DATABASE_BACKUP_URL) {
       // It reads everything and can change nothing.
       await ensureRole(client, config.DATABASE_BACKUP_URL, true);
-      await client.query("grant pg_read_all_data to usetarsee_backup");
+      await client.query("grant pg_read_all_data to bugmata_backup");
     }
     await runMigrations(drizzle(client), {
       migrationsFolder: fileURLToPath(new URL("../../migrations", import.meta.url)),
@@ -48,12 +48,12 @@ export async function migrate(config: MigrateConfig): Promise<void> {
     await createQueues(boss);
     await boss.stop({ graceful: false });
     await client.query(`
-      grant usage on schema drizzle to usetarsee_app;
-      grant select on drizzle.__drizzle_migrations to usetarsee_app;
-      grant usage on schema pgboss to usetarsee_worker;
-      grant select, insert, update, delete on all tables in schema pgboss to usetarsee_worker;
-      grant usage, select on all sequences in schema pgboss to usetarsee_worker;
-      grant execute on all functions in schema pgboss to usetarsee_worker;`);
+      grant usage on schema drizzle to bugmata_app;
+      grant select on drizzle.__drizzle_migrations to bugmata_app;
+      grant usage on schema pgboss to bugmata_worker;
+      grant select, insert, update, delete on all tables in schema pgboss to bugmata_worker;
+      grant usage, select on all sequences in schema pgboss to bugmata_worker;
+      grant execute on all functions in schema pgboss to bugmata_worker;`);
   } finally {
     await client.end();
   }

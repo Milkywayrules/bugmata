@@ -1,4 +1,4 @@
-import { MAX_FILES, MIN_TEST_RUNS, visibleText } from "@usetarsee/contract";
+import { MAX_FILES, MIN_TEST_RUNS, visibleText } from "@bugmata/contract";
 import {
   actOnReport,
   ApiError,
@@ -6,18 +6,18 @@ import {
   type Evidence,
   type Handover,
   type Report,
-} from "@usetarsee/contract/client";
+} from "@bugmata/contract/client";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
-import { Alert, AlertDescription, AlertTitle } from "@usetarsee/ui/alert";
-import { Button } from "@usetarsee/ui/button";
-import { Card, CardContent } from "@usetarsee/ui/card";
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@usetarsee/ui/field";
-import { Input } from "@usetarsee/ui/input";
-import { NativeSelect, NativeSelectOption } from "@usetarsee/ui/native-select";
-import { actionText, confirmText, doneText } from "@usetarsee/ui/text";
-import { Textarea } from "@usetarsee/ui/textarea";
-import { toast } from "@usetarsee/ui/toast";
+import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
+import { Button } from "@bugmata/ui/button";
+import { Card, CardContent } from "@bugmata/ui/card";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@bugmata/ui/field";
+import { Input } from "@bugmata/ui/input";
+import { NativeSelect, NativeSelectOption } from "@bugmata/ui/native-select";
+import { actionText, confirmText, doneText } from "@bugmata/ui/text";
+import { Textarea } from "@bugmata/ui/textarea";
+import { toast } from "@bugmata/ui/toast";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Claims } from "../../components/recording.tsx";
 import { findStatus, type NameOf, namesIn } from "../../components/report-view.tsx";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/reports/$reportId_/hand-over")({
     return { number: report.number };
   },
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `Hand over #${loaderData.number} · usetarsee` : "usetarsee" }],
+    meta: [{ title: loaderData ? `Hand over #${loaderData.number} · bugmata` : "bugmata" }],
   }),
   component: HandOverPage,
 });

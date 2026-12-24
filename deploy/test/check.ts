@@ -1,8 +1,8 @@
 // Runs inside the network of compose.yml, see run.ts. It uses the server the way a
 // person does, through the proxy, and then looks behind it.
 import { strict as assert } from "node:assert";
-import * as api from "@usetarsee/contract/client";
-import { sampleCapture } from "@usetarsee/contract/samples";
+import * as api from "@bugmata/contract/client";
+import { sampleCapture } from "@bugmata/contract/samples";
 import { S3Client } from "bun";
 import { Client } from "pg";
 
@@ -103,18 +103,18 @@ assert.deepEqual(new Uint8Array(await (await fetch(link.url)).arrayBuffer()), im
 step("a report with a picture goes in and comes out");
 
 const { rows: roles } = await owner.query(
-  "select rolname, rolsuper, rolbypassrls from pg_roles where rolname like 'usetarsee_%' order by 1",
+  "select rolname, rolsuper, rolbypassrls from pg_roles where rolname like 'bugmata_%' order by 1",
 );
 assert.deepEqual(
   roles.map((role) => [role.rolname, role.rolsuper, role.rolbypassrls]),
   [
-    ["usetarsee_app", false, false],
-    ["usetarsee_backup", false, true],
-    ["usetarsee_worker", false, false],
+    ["bugmata_app", false, false],
+    ["bugmata_backup", false, true],
+    ["bugmata_worker", false, false],
   ],
 );
 const asBackup = new Client({
-  connectionString: "postgres://usetarsee_backup:backup@postgres:5432/usetarsee",
+  connectionString: "postgres://bugmata_backup:backup@postgres:5432/bugmata",
 });
 await asBackup.connect();
 assert.equal((await asBackup.query("select 1 from reports")).rowCount, 1);
@@ -146,7 +146,7 @@ const store = (bucket: string) =>
 const [hourly] = (await store("backups").list({ prefix: "hourly/" })).contents ?? [];
 const sealed = await store("backups").file(hourly!.key).bytes();
 assert.match(new TextDecoder().decode(sealed.slice(0, 21)), /^age-encryption\.org\/v1/);
-assert.ok(!Buffer.from(sealed).includes("usetarsee"));
+assert.ok(!Buffer.from(sealed).includes("bugmata_app"));
 assert.equal((await store("backups").list({ prefix: "restore-tests/" })).contents?.length, 1);
 assert.equal((await store("copies").list({ prefix: "weekly/" })).contents?.length, 1);
 step("the backup is encrypted, restored once as a test, and copied to a second place");

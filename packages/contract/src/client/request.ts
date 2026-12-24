@@ -70,7 +70,7 @@ export async function request<T>(path: string, options: RequestOptions = {}): Pr
     throw new ApiError(
       response.status,
       "unexpected_answer",
-      "This address did not answer like a usetarsee server.",
+      "This address did not answer like a bugmata server.",
     );
   }
   if (!response.ok) {

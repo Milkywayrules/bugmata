@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { nextStatus, reportSchema } from "@usetarsee/contract";
+import { nextStatus, reportSchema } from "@bugmata/contract";
 import { clock, describeStep, momentAt, momentsOf, namesIn } from "./lib/moments.ts";
 import { sampleReport, sampleReportWithFix } from "./sample-report.ts";
 

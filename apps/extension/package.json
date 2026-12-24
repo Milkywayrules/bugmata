@@ -1,5 +1,5 @@
 {
-  "name": "@usetarsee/extension",
+  "name": "@bugmata/extension",
   "version": "0.0.1",
   "private": true,
   "description": "Record a bug once, with what your team needs to fix it.",
@@ -16,8 +16,8 @@
     "test:browser": "playwright test --trace off"
   },
   "dependencies": {
-    "@usetarsee/contract": "workspace:*",
-    "@usetarsee/ui": "workspace:*",
+    "@bugmata/contract": "workspace:*",
+    "@bugmata/ui": "workspace:*",
     "dom-accessibility-api": "0.7.1",
     "lucide-react": "catalog:",
     "mediabunny": "1.66.8",
