@@ -103,6 +103,9 @@ function useRefresh() {
       client.invalidateQueries({ queryKey: ["invitations", workspace.id] }),
       client.invalidateQueries({ queryKey: meQuery.queryKey }),
     ]);
+    // Without a connection, this would put an error in place of the page and lose
+    // what the person typed.
+    if (client.getQueryState(meQuery.queryKey)?.status === "error") return;
     await router.invalidate();
   };
 }
@@ -114,6 +117,8 @@ function Members() {
   const [open, setOpen] = useState<{
     what: "change" | "remove";
     member: Member;
+    /** From when it opened. The person may be gone from the list by now. */
+    name: string;
     opener: HTMLElement;
   }>();
   const nameOf = namesIn(members, me.person.id);
@@ -121,7 +126,7 @@ function Members() {
   const mayManage = ({ role }: Member) =>
     workspace.role === "owner" || (workspace.role === "admin" && role === "member");
   const ask = (what: "change" | "remove", member: Member, opener: HTMLElement) =>
-    setOpen({ what, member, opener });
+    setOpen({ what, member, name: nameOf(member.id, what === "change"), opener });
   const keepFocus = useKeepFocus(heading);
   const client = useQueryClient();
   const close = () => setOpen(undefined);
@@ -178,18 +183,13 @@ function Members() {
               member={open.member}
               close={close}
               focusAfter={focusAfter}
-              name={nameOf(open.member.id, true)}
+              name={open.name}
             />
           )}
         </Dialog>
         <AlertDialog open={open?.what === "remove"} onOpenChange={dismiss}>
           {open?.what === "remove" && (
-            <Remove
-              member={open.member}
-              close={close}
-              focusAfter={focusAfter}
-              name={nameOf(open.member.id)}
-            />
+            <Remove member={open.member} close={close} focusAfter={focusAfter} name={open.name} />
           )}
         </AlertDialog>
       </section>
@@ -339,12 +339,21 @@ function Invite() {
   const [workspaceName, setWorkspaceName] = useState("");
   const isUnnamed = workspace.name === FIRST_NAME;
   const invite = useMutation({
-    mutationFn: async () => {
-      if (isUnnamed) await renameWorkspace(workspace.id, { name: workspaceName });
-      return createInvitation(workspace.id, { email, ...value });
+    mutationFn: async (to: string) => {
+      if (isUnnamed) {
+        const name = workspaceName.trim();
+        if (!name || name === FIRST_NAME) {
+          throw new Error("Give the workspace a name of its own, such as the name of your team.");
+        }
+        await renameWorkspace(workspace.id, { name });
+      }
+      // This person may have been an owner when they picked the role.
+      const role = workspace.role === "owner" ? value.role : "member";
+      return createInvitation(workspace.id, { email: to, role, is_qa: value.is_qa });
     },
-    onSuccess: async ({ email: address, email_sent }) => {
-      setEmail("");
+    onSuccess: ({ email: address, email_sent }, to) => {
+      // They may already type the next one.
+      setEmail((now) => (now === to ? "" : now));
       setValue({ role: "member", is_qa: false });
       if (email_sent) toast.add({ title: "Invitation sent", description: address });
     },
@@ -364,7 +373,9 @@ function Invite() {
   // Not once it is taken back or answered.
   const unsent =
     invite.data?.email_sent === false &&
-    (waiting.isError || invitations.some(({ id }) => id === invite.data?.id))
+    (waiting.isError
+      ? revoke.variables !== invite.data.id
+      : invitations.some(({ id }) => id === invite.data?.id))
       ? invite.data
       : undefined;
   return (
@@ -379,7 +390,7 @@ function Invite() {
               className="space-y-5"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!invite.isPending) invite.mutate();
+                if (!invite.isPending) invite.mutate(email);
               }}
             >
               {isUnnamed && (
@@ -515,7 +526,8 @@ function Rename() {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!rename.isPending) rename.mutate();
+          // Untouched, it may be older than what another admin chose.
+          if (!rename.isPending && typed !== undefined) rename.mutate();
         }}
       >
         <Field>

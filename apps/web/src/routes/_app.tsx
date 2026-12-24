@@ -45,11 +45,10 @@ function Shell() {
   }, [changed]);
   // Somebody else can also change what this person may do. The pages read that from
   // the route, which would keep the old answer.
-  const isOld = now !== undefined && now !== me;
   useEffect(() => {
-    if (!isOld || changed) return;
+    if (now === undefined || now === me || changed) return;
     void router.invalidate();
-  }, [isOld, changed, router]);
+  }, [now, me, changed, router]);
   const received = useQuery(receivedQuery).data?.invitations.length ?? 0;
 
   // A tour that is open must not wait on the next page. Its page is gone by then,

@@ -112,7 +112,7 @@ function Connect() {
             <CardContent className="space-y-4">
               {projects.length === 1 ? (
                 <p className="wrap-anywhere">
-                  Project: <strong>{only.name}</strong>
+                  Project: <strong>{only.name}</strong> in <bdi>{only.workspace}</bdi>
                 </p>
               ) : (
                 <Field>

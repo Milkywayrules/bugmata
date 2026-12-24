@@ -285,6 +285,31 @@ test("a page follows when somebody loses their role or their place", async ({ pa
   await expect(guest.getByRole("heading", { name: "There is nothing here" })).toBeFocused();
 });
 
+test("a lost connection keeps the page and what was typed", async ({ page }) => {
+  const email = newEmail();
+  await page.goto("/");
+  await signIn(page);
+  await openTeam(page);
+  const workspace = page.getByLabel("Name of this workspace");
+  const invite = page.getByRole("button", { name: "Invite", exact: true });
+  await page.getByLabel("Email").fill(email);
+  await workspace.fill(" My workspace ");
+  await invite.click();
+  await expect(page.getByRole("alert")).toContainText("a name of its own");
+  await workspace.fill("Shop");
+  await page.route("**/api/**", (route) => route.abort());
+  await invite.click();
+  // The page asks three times before it gives up.
+  await expect(page.getByRole("button", { name: "Sending…" })).toBeVisible();
+  await expect(invite).toBeEnabled({ timeout: 15_000 });
+  await expect(page.getByRole("alert").first()).toContainText("could not be reached");
+  await expect(page.getByLabel("Email")).toHaveValue(email);
+  await expect(workspace).toHaveValue("Shop");
+  await page.unrouteAll();
+  await invite.click();
+  await expect(page.getByText("Invitation sent")).toBeVisible();
+});
+
 test("coming back to the tab also shows a new role", async ({ page, browser }) => {
   await page.goto("/");
   await signIn(page);
