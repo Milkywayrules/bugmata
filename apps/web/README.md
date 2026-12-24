@@ -8,6 +8,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | `src/routes/_app.tsx` | The frame around every page that needs a signed-in person |
 | `src/routes/connect.tsx` | Where the extension and the CLI ask to be let in. The steps are in the README of `packages/contract` |
 | `src/routes/_app/team.$workspaceId.tsx` | Who is in a workspace, their roles, and invitations |
+| `src/routes/_app/connections.tsx` | The programs that this person let in, how to end one, and tokens for CI |
 | `src/routes/_app/invitations.tsx` | What others sent to this person. The mail of an invitation leads here |
 | `src/lib/queries.ts` | Every question that the app asks the API |
 | `src/lib/auth.ts` | Sign-in and sign-out |
@@ -46,4 +47,4 @@ These are settings of the build, so a server image takes them as `--build-arg`. 
 
 ## Not here yet
 
-A list of connections, and a way to add a project.
+A way to add a project.
