@@ -4,7 +4,6 @@ import {
   ApiError,
   type CaptureInfo,
   type Evidence,
-  getReport,
   type Report,
 } from "@usetarsee/contract/client";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -20,7 +19,7 @@ import { Textarea } from "@usetarsee/ui/textarea";
 import { toast } from "@usetarsee/ui/toast";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { Claims } from "../../components/recording.tsx";
-import { findStatus } from "../../components/report-view.tsx";
+import { findStatus, type NameOf, namesIn } from "../../components/report-view.tsx";
 import { formatWhen } from "../../components/when.tsx";
 import { openReport, reportQuery } from "../../lib/queries.ts";
 import { ACCEPTED, checkFiles, uploadFiles } from "../../lib/upload.ts";
@@ -113,7 +112,10 @@ function HandOverForm({ data }: { data: Report }) {
   /** What the person chose. Until then the newest recording, which can arrive while this is open. */
   const proofOf = (side: Side): Proof => {
     const captures = capturesFor(side);
-    const fresh = captures.find((capture) => shownBy(capture.id) === undefined);
+    // Not one of somebody else, because it goes out under the name of this person.
+    const fresh = captures.find(
+      (capture) => capture.by === me.person.id && shownBy(capture.id) === undefined,
+    );
     return {
       kind: fresh ? "capture" : "files",
       files: [],
@@ -140,6 +142,8 @@ function HandOverForm({ data }: { data: Report }) {
         // oxlint-disable-next-line no-await-in-loop
         await checkFiles(files);
       }
+      // A second try sends what the first one did, also when a new recording arrives.
+      setChanges(proofs);
       const evidenceOf = async (side: Side): Promise<Evidence> => {
         const { kind, files, captureId, reason } = proofs[side];
         if (kind === "none") return { kind, reason };
@@ -160,7 +164,11 @@ function HandOverForm({ data }: { data: Report }) {
         },
       }).catch(async (error: unknown) => {
         // The answer can get lost after the server took the fix, and a second try is then refused.
-        const now = await getReport(reportId).catch(() => undefined);
+        // One that already runs may have read the report before the fix arrived.
+        await client.cancelQueries({ queryKey: ["report", reportId], exact: true });
+        const now = await client
+          .fetchQuery({ ...reportQuery(reportId), staleTime: 0 })
+          .catch(() => undefined);
         const latest = now?.untrusted.attempts.at(-1);
         const isThisOne =
           now?.report.status === "fix_ready" &&
@@ -192,7 +200,8 @@ function HandOverForm({ data }: { data: Report }) {
       className="space-y-6"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!send.isPending) send.mutate();
+        if (send.isPending) return;
+        send.mutate();
       }}
     >
       <Card>
@@ -264,6 +273,7 @@ function HandOverForm({ data }: { data: Report }) {
           }
           captures={capturesFor(side)}
           shownBy={shownBy}
+          nameOf={namesIn(data.untrusted.people, me.person.id)}
           proof={proofs[side]}
           onChange={(change) =>
             setChanges((now) => ({ ...now, [side]: { ...now[side], ...change } }))
@@ -298,6 +308,7 @@ function ProofFields({
   help,
   captures,
   shownBy,
+  nameOf,
   proof,
   onChange,
 }: {
@@ -305,6 +316,7 @@ function ProofFields({
   help: string;
   captures: CaptureInfo[];
   shownBy: (captureId: string) => number | undefined;
+  nameOf: NameOf;
   proof: Proof;
   onChange: (change: Partial<Proof>) => void;
 }) {
@@ -342,7 +354,7 @@ function ProofFields({
               >
                 {captures.map((capture) => (
                   <NativeSelectOption key={capture.id} value={capture.id}>
-                    {formatWhen(capture.captured_at)}
+                    {formatWhen(capture.captured_at)} by {nameOf(capture.by)}
                     {shownBy(capture.id) !== undefined &&
                       `, shown for attempt ${shownBy(capture.id)}`}
                   </NativeSelectOption>

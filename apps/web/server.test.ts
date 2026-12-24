@@ -43,7 +43,23 @@ test("a wrong way to the API shows, and nothing can be sent here", () => {
   expect(get("/", "POST").status).toBe(405);
 });
 
-test("it does not start without the address of the files", () => {
-  expect(createHandler(folder, {})).rejects.toThrow("S3_ENDPOINT");
-  expect(createHandler(folder, { ...env, S3_BUCKET: "" })).rejects.toThrow("S3_BUCKET");
+test("it does not start without the exact address of the files", async () => {
+  await expect(createHandler(folder, {})).rejects.toThrow("S3_ENDPOINT");
+  for (const S3_ENDPOINT of [
+    "files.example",
+    "http://files.example",
+    "https://files.example ",
+    "https://files.example/;script-src *",
+    "https://files.example,x",
+    "https://files.example?x",
+    "https://*",
+    "https://key:secret@files.example",
+  ]) {
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(createHandler(folder, { ...env, S3_ENDPOINT })).rejects.toThrow("S3_ENDPOINT");
+  }
+  for (const S3_BUCKET of ["", " ours", "ours\n", "ours; script-src *", "a,b"]) {
+    // oxlint-disable-next-line no-await-in-loop
+    await expect(createHandler(folder, { ...env, S3_BUCKET })).rejects.toThrow("S3_BUCKET");
+  }
 });

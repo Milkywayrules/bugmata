@@ -5,8 +5,14 @@
  * policy names ours, with a slash at the end.
  */
 export function securityHeaders(env: Record<string, string | undefined>) {
-  const { S3_ENDPOINT, S3_BUCKET } = env;
-  if (!S3_ENDPOINT || !S3_BUCKET) throw new Error("S3_ENDPOINT or S3_BUCKET is missing");
+  const { APP_ENV, S3_ENDPOINT = "", S3_BUCKET = "" } = env;
+  // A space, a semicolon or a star could let in other addresses, and this is public.
+  const address =
+    APP_ENV === "development" ? /^https?:\/\/[^\s;,?#*@]+$/ : /^https:\/\/[^\s;,?#*@]+$/;
+  if (!address.test(S3_ENDPOINT) || !URL.canParse(S3_ENDPOINT)) {
+    throw new Error("S3_ENDPOINT is missing or is not an https address");
+  }
+  if (!/^[\w.-]+$/.test(S3_BUCKET)) throw new Error("S3_BUCKET is missing or is not a name");
   const storage = `${S3_ENDPOINT.replace(/\/+$/, "")}/${S3_BUCKET}/`;
   return {
     "content-security-policy": [

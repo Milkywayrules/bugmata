@@ -6,6 +6,7 @@ Where people read reports, fix them and have the last word. React, TanStack Rout
 | --- | --- |
 | `src/routes/` | One file for each page. The file name is the address, and `routeTree.gen.ts` is made from them |
 | `src/routes/_app.tsx` | The frame around every page that needs a signed-in person |
+| `src/routes/connect.tsx` | Where the extension and the CLI ask to be let in. The steps are in the README of `packages/contract` |
 | `src/lib/queries.ts` | Every question that the app asks the API |
 | `src/lib/auth.ts` | Sign-in and sign-out |
 | `src/components/report-view.tsx` | One report on screen. The real page and the sample both use it |
@@ -43,4 +44,4 @@ These are settings of the build, so a server image takes them as `--build-arg`. 
 
 ## Not here yet
 
-Members and roles, a place to set your name, invitations, connecting the extension and the CLI, and settings.
+Members and roles, a place to set your name, invitations, a list of connections, and settings.
