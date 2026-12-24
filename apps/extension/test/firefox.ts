@@ -140,6 +140,8 @@ const inPopup = (driver: WebDriver, press = "") =>
          popup.messageManager.removeMessageListener("test:popup", heard);
          resolve(data);
        });
+       // The popup can still be loading, and then nobody answers.
+       setTimeout(resolve, 5000, null);
        const code = "(" + script + ")(" + JSON.stringify(values[0]) + ")";
        popup.messageManager.loadFrameScript("data:," + encodeURIComponent(code), false);
      });`,
@@ -151,7 +153,7 @@ export const popupText = async (driver: WebDriver) => (await inPopup(driver))?.t
 export async function pressInPopup(driver: WebDriver, name: string): Promise<void> {
   await driver.wait(
     async () => (await inPopup(driver, name))?.pressed,
-    10_000,
+    20_000,
     `no "${name}" in the popup`,
   );
 }

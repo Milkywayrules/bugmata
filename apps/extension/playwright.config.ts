@@ -4,7 +4,8 @@ import { PORTS } from "../../scripts/dev-env.ts";
 export default defineConfig({
   testDir: "test",
   forbidOnly: !!process.env["CI"],
-  timeout: 30_000,
+  // CI runs the browser tests of all parts at once, and then the longest one here takes 30 seconds.
+  timeout: 90_000,
   // Each test has a browser of its own.
   fullyParallel: true,
   webServer: {
