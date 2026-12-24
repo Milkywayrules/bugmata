@@ -109,7 +109,7 @@ const HAS_CHOICE: ReadonlySet<string | undefined> = new Set([
 
 /** Only a second guard. The extension must not make these steps at all: see docs/decisions/. */
 function hideChoice(step: Step): Step {
-  const { key, keystrokes, ...rest } = step;
+  const { key, keystrokes: _count, ...rest } = step;
   if (step.action === "select") return rest;
   if (step.action !== "key" || !HAS_CHOICE.has(step.role)) return step;
   return key === undefined || MOVES_CHOICE.has(key) ? rest : { ...rest, key };
