@@ -9,11 +9,11 @@ import {
   DropdownMenuTrigger,
 } from "@usetarsee/ui/dropdown-menu";
 import { emptyText } from "@usetarsee/ui/text";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, Mail, UserRound, Users } from "lucide-react";
 import { type Ref, useEffect, useRef } from "react";
 import { Problem } from "../components/problem.tsx";
 import { signOut } from "../lib/auth.ts";
-import { meQuery } from "../lib/queries.ts";
+import { meQuery, receivedQuery } from "../lib/queries.ts";
 import { closeTour, openTour, useTourMemory } from "../lib/tour.ts";
 
 /** Everything below this needs a person who is signed in. */
@@ -38,6 +38,7 @@ function Shell() {
 
   // Asks again when the person comes back to this tab. Somebody else may have
   // signed in on this computer, and their name must not stay hidden.
+  const received = useQuery(receivedQuery).data?.invitations.length ?? 0;
   const now = useQuery(meQuery).data;
   const changed = now !== undefined && now?.person.id !== me.person.id;
   useEffect(() => {
@@ -73,7 +74,10 @@ function Shell() {
         <Link to="/" className="font-heading text-lg font-semibold">
           usetarsee
         </Link>
-        <nav aria-label="Projects" className="flex flex-1 flex-wrap gap-1">
+        <nav
+          aria-label="Projects"
+          className="order-last flex basis-full flex-wrap gap-1 sm:order-none sm:flex-1 sm:basis-auto"
+        >
           {me.workspaces.flatMap((workspace) =>
             workspace.projects.map((project) => (
               <Link
@@ -83,17 +87,49 @@ function Shell() {
                 className="aria-[current=page]:bg-background rounded-md px-3 py-1.5 text-sm aria-[current=page]:font-medium"
               >
                 {project.name}
+                {me.workspaces.length > 1 && (
+                  <span className="text-muted-foreground"> in {workspace.name}</span>
+                )}
               </Link>
             )),
           )}
         </nav>
-        <Help ref={help} />
+        {received > 0 && (
+          <Link to="/invitations" className="text-link text-sm font-bold underline">
+            {received === 1 ? "1 invitation" : `${received} invitations`}
+          </Link>
+        )}
+        <div className="ml-auto sm:ml-0">
+          <Help ref={help} />
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>
             <span className="max-w-48 truncate">{me.person.name || me.person.email}</span>
             <ChevronDown aria-hidden />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent align="end" className="w-56">
+            {me.workspaces.map((workspace) => (
+              <DropdownMenuItem
+                key={workspace.id}
+                onClick={() =>
+                  router.navigate({
+                    to: "/team/$workspaceId",
+                    params: { workspaceId: workspace.id },
+                  })
+                }
+              >
+                <Users aria-hidden />
+                <span className="min-w-0 truncate">Team of {workspace.name}</span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem onClick={() => router.navigate({ to: "/invitations" })}>
+              <Mail aria-hidden />
+              Invitations
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => router.navigate({ to: "/settings" })}>
+              <UserRound aria-hidden />
+              Your name
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={() => leave.mutate()}>
               <LogOut aria-hidden />
               Sign out
