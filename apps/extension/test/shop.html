@@ -65,7 +65,7 @@
     Nights
     <select id="nights"></select>
   </label>
-  <label>PIN of the door <input id="hidden-text" type="password" /></label>
+  <label>Word for the door <input id="hidden-text" type="password" /></label>
   <button type="button" id="show">Show it</button>
   <span role="spinbutton" id="year" aria-label="Year" contenteditable>0</span>
   <input type="search" aria-label="Filter" aria-controls="orders" />
@@ -74,6 +74,7 @@
       <td><button type="button">Refund 1</button></td>
     </tr>
   </table>
+  <label>Card number <input id="card" /></label>
   <label>Code <input id="code" autocomplete="one-time-code" /></label>
   <iframe title="Payment" id="payment"></iframe>
   <script>

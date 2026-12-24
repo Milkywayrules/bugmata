@@ -110,9 +110,13 @@ interface Kind {
   /** So many different ones make a calendar. */
   least: number;
 }
+/** The months with a number need no language, so a Chinese calendar on an English page counts too. */
+const isMonthName = (text: string) =>
+  names().months.has(text.toLowerCase().replace(/\.$/, "")) ||
+  /^(?:1[0-2]|[1-9]) ?[月월]$/.test(text);
 const KINDS: Kind[] = [
   { is: (text) => /^(?:0?[1-9]|[12]\d|3[01])[日일]?$/.test(text), least: 28 },
-  { is: (text) => names().months.has(text.toLowerCase().replace(/\.$/, "")), least: 12 },
+  { is: isMonthName, least: 12 },
   { is: (text) => /^(?:1[89]|2[01])\d\d年?$/.test(text), least: 9 },
   { is: (text) => /^\d{4} ?[-–—] ?\d{4}$/.test(text), least: 9 },
 ];
@@ -132,7 +136,8 @@ function partOf(cell: Element): { part: Element; kind: Kind; more: boolean } | u
   const parts = [cell, ...inside].filter((each) => !each.matches(SKIP));
   for (const kind of KINDS) {
     const found = parts.filter((each) => kind.is(ownText(each)));
-    if (found.length === 0 || new Set(found.map(ownText)).size > 1) continue;
+    // The second one can be a count, such as three visits on the 17th.
+    if (found.length === 0 || new Set(found.map(ownText)).size > 2) continue;
     const others = parts.filter((each) => !found.includes(each)).map(ownText);
     const rest = hideDates(others.join(" "), "").text;
     return { part: found[0]!, kind, more: /\p{L}{2}/u.test(rest) };
@@ -149,12 +154,16 @@ function goesOn(texts: string[]): boolean {
   );
 }
 
-/** Whether the elements around it name a month, as those around the days of a calendar do. */
+/** "March", "March 2026" or "2026年3月", and not a whole date, which many lists have. */
+const isMonth = (text: string) =>
+  isMonthName(text.replace(/(?<!\d)\d{4}(?!\d)[年년]?/, "").replace(/^[\s,./-]+|[\s,./-]+$/g, ""));
+/** Whether something around it names the month, such as a heading, a button or a dropdown. */
 function isDated(grid: Element): boolean {
   let around: Element | null = grid;
-  for (let up = 0; around instanceof HTMLElement && around !== document.body && up < 3; up++) {
-    if (around.textContent.length < 20_000 && hideDates(around.innerText, "").count > 0)
-      return true;
+  for (let up = 0; around && around !== document.body && up < 6; up++) {
+    const inside = around.getElementsByTagName("*");
+    if (inside.length > MOST_ELEMENTS) return false;
+    if ([...inside].some((each) => isMonth(ownText(each)))) return true;
     around = around.parentElement;
   }
   return false;

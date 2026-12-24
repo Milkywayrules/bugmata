@@ -554,6 +554,8 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
   await keys("n", "Escape");
   await shop.getByLabel("Code").focus();
   await keys("1", "2", "Escape");
+  await shop.locator("#card").focus();
+  await keys("4", "2", "Escape");
   await shop.locator("#day").focus();
   await keys("ArrowDown", "Escape");
   await shop.locator("#days").getByText("17").click();
@@ -592,6 +594,7 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "key Email Tab",
     "type Password",
     "type Code",
+    "type Card number",
     "key Day Escape",
     "select Day",
     "select",
@@ -603,7 +606,7 @@ test("names a key that types nothing, and no other", async ({ shop }) => {
     "select Nights",
     "key Nights Tab",
     "click Show it",
-    "type PIN of the door",
+    "type Word for the door",
     "type Year",
     "click Refund 1",
   ]);
@@ -636,6 +639,19 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
       "select",
     ],
     [many(31, (at) => `<span><b>${at}</b> <i>${100 + at}</i></span> `), "i", "select"],
+    // A note on each day, such as in a calendar for bookings.
+    [
+      `<button type="button">Mar</button><button type="button">2026</button><div><div>${many(31, (at) => `<span><b>${at}</b> <i>Full</i></span> `)}</div></div>`,
+      "i",
+      "select",
+    ],
+    // The picture sticks out of its link.
+    [
+      `<a href="#"><img alt="Shoes" width="200" height="200" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>" /></a>`,
+      "img",
+      "click Shoes",
+    ],
+    [`<label><b>Count</b> <input type="number" /></label>`, "b", "click Count"],
     [many(12, (at) => `<button type="button">${2020 + at}</button>`), "button", "select"],
   ];
   await shop.evaluate(
@@ -665,6 +681,9 @@ test("hides what someone picked in a calendar, and nothing in a list", async ({ 
     false,
     false,
     false,
+    false,
+    true,
+    true,
     false,
   ]);
 });

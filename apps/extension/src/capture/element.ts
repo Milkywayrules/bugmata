@@ -73,6 +73,8 @@ export function rememberPasswords(event?: Event): void {
 export function isSecretField(element: Element): boolean {
   if (!(element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement))
     return false;
+  // Such as the box for "Show password".
+  if (!isEditable(element)) return false;
   if (element.type === "password" || seenPasswords.has(element)) return true;
   // Some lists use `new-password` only to keep the suggestions of the browser away.
   if (element.getAttribute("role") === "combobox") return false;
@@ -81,9 +83,13 @@ export function isSecretField(element: Element): boolean {
     /(?:^|\s)(?:(?:current|new)-password|one-time-code|cc-\S+)(?:\s|$)/i.test(
       element.getAttribute("autocomplete") ?? "",
     ) ||
-    [element.name, element.id, element.ariaLabel ?? ""].some((name) =>
-      isSecretName(name, element.type),
-    )
+    [
+      element.name,
+      element.id,
+      element.ariaLabel ?? "",
+      element.placeholder,
+      ...[...(element.labels ?? [])].map((label) => label.textContent),
+    ].some((name) => isSecretName(name, element.type))
   );
 }
 
@@ -127,12 +133,13 @@ export function placeTells(element: Element): boolean {
   if (element instanceof HTMLCanvasElement) return false;
   let around: Element | null = element;
   for (let up = 0; around && up < (isUsable(element) ? 1 : 4); up++) {
+    if (around.matches("body,main,section,article,aside,form")) return false;
     if (around.matches(PLACES) || around.querySelector(PLACES)) return true;
     around = around.parentElement;
   }
   return false;
 }
-const PLACES = "input[type=range],[role=slider],[role=listbox]";
+const PLACES = "input[type=range],[role=slider],[role=listbox],.ui-slider";
 
 /** The dropdown that an option of the page's own making belongs to. */
 export function dropdownOf(option: Element): Element {

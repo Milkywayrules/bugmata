@@ -38,7 +38,6 @@ const place = (event: MouseEvent): [number, number] => [
   Math.round(event.clientX),
   Math.round(event.clientY),
 ];
-/** A label passes a click on to its field, and the place stays that of the label. */
 function isInside(element: Element, { clientX, clientY }: MouseEvent): boolean {
   const { left, right, top, bottom } = element.getBoundingClientRect();
   return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
@@ -193,6 +192,8 @@ export function watchTab(onEnd: () => void): void {
   let enterAt = 0;
   let enterIn: Element | undefined;
   let dragEnd = 0;
+  /** Where the last click picked a day. */
+  let chosenAt: string | undefined;
 
   function onClick(event: MouseEvent): void {
     const element = usedElement(event);
@@ -211,14 +212,20 @@ export function watchTab(onEnd: () => void): void {
       return;
     if (element.matches("[role=option]")) return onChoice(dropdownOf(element));
     const calendar = calendarAt(element);
-    if (calendar) return onChoice(fieldBehind(calendar) ?? calendar);
+    if (calendar) {
+      chosenAt = String(place(event));
+      return onChoice(fieldBehind(calendar) ?? calendar);
+    }
+    // A label around a calendar passes the click on a day on to its field.
+    const isPassedOn = String(place(event)) === chosenAt;
+    chosenAt = undefined;
     step(element, {
       action: "click",
       t_ms: Date.now(),
       // A press of Enter also makes a click, at no place.
       ...((event.clientX || event.clientY) &&
         !placeTells(element) &&
-        isInside(element, event) && { at: place(event) }),
+        !isPassedOn && { at: place(event) }),
     });
   }
 
