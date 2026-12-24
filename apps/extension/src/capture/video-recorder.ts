@@ -151,6 +151,8 @@ export function recordVideo(
   const clock = () => Date.now() - startedAt;
 
   let part: Part | undefined;
+  /** The one before may still have to give its last piece. */
+  let newest: Part | undefined;
   let over = false;
   let pieces = 0;
   let bytes = 0;
@@ -199,8 +201,10 @@ export function recordVideo(
       const later = timer.wait(PIECE_MS).then(isThere);
       inOrder(async () => {
         const there = await later;
-        // QA closed the tab after this. There is nothing left to look at.
-        const isLast = closedAt !== undefined && to <= closedAt + PIECE_MS;
+        // QA closed the tab after this. There is nothing left to look at. In a window or on
+        // the screen, the next tab is already in view.
+        const isLast =
+          info.surface === "tab" && closedAt !== undefined && to <= closedAt + PIECE_MS;
         // The tab may have been elsewhere and come back, which only the events tell.
         if ((there || isLast) && (await mine.clean)) return save({ from: mine.from, to, data });
         leave(mine);
@@ -210,6 +214,7 @@ export function recordVideo(
     recorder.addEventListener("error", () => finish("failed"));
     recorder.start(PIECE_MS);
     part = mine;
+    newest = mine;
     void askForPieces(recorder);
   }
 
@@ -286,7 +291,7 @@ export function recordVideo(
     over = true;
     const last = part;
     if (last && last.recorder.state !== "inactive") last.recorder.stop();
-    void (last?.stopped ?? Promise.resolve()).then(() => {
+    void (newest?.stopped ?? Promise.resolve()).then(() => {
       for (const stream of streams) for (const track of stream.getTracks()) track.stop();
       sound.close();
       const to = clock();
