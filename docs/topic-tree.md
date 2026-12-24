@@ -78,12 +78,12 @@ flowchart LR
 
 | Label | Meaning |
 | --- | --- |
-| `rivals` | Research track: rivals, features and positioning |
+| `rivals` | Research track: rivals, features and positioning, [kept privately](decisions/2026-12-24-business-files-are-private.md) |
 | `stack` | Research track: stack, security and hosting |
 | `design` | Research track: design system, onboarding and accessibility |
 | `crew` | Research track: crew, workflow and tooling |
 | `mascot` | Mascot concepts |
-| `growth` | Research track: marketing, social content and first customers |
+| `growth` | Research track: marketing, social content and first customers, [kept privately](decisions/2026-12-24-business-files-are-private.md) |
 | `settled` | Decided in the [founding decisions](decisions/2026-12-23-founding-decisions.md) or set up in this repository |
 | `open` | Nobody covers it yet; see [the open topics](#open-topics-and-when-they-matter) |
 | `later` | Deliberately not in the first release |
