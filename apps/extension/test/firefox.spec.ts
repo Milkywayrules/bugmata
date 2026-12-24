@@ -1,68 +1,78 @@
-// Playwright cannot load an extension in Firefox, so this uses Selenium with a
-// Firefox in Docker. The image is fixed by its digest.
-import { execFileSync } from "node:child_process";
-import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
-import { Builder, By, until, type WebDriver } from "selenium-webdriver";
-import { type Driver, Options } from "selenium-webdriver/firefox.js";
+import { By, Key, until, type WebDriver } from "selenium-webdriver";
 import { PORTS } from "../../../scripts/dev-env.ts";
+import {
+  allowSite,
+  badge,
+  button,
+  find,
+  type Firefox,
+  goToTab,
+  openFirefox,
+  openPopup,
+  popupText,
+  pressInPopup,
+} from "./firefox.ts";
+import { download, readReport, SECRETS } from "./reports.ts";
 
-const IMAGE =
-  "selenium/standalone-firefox@sha256:d421ca0bd99ec42f00a11bbf0a440b5427a1a1a912ab976c5f102c07453d04a6";
-const PORT = 4605;
-const zip = fileURLToPath(new URL("../.output/firefox-test.zip", import.meta.url));
-const button = (name: string) => By.xpath(`//button[normalize-space()="${name}"]`);
+// One browser for all of these, because a start takes a while.
+test.describe.configure({ mode: "serial" });
 
-let container = "";
+let firefox: Firefox;
 let driver: WebDriver;
 
 test.beforeAll(async () => {
   test.setTimeout(240_000);
-  // Without --allow-system-access, WebDriver may not touch the pages of an extension.
-  const run = "run --detach --rm --quiet --network=host --shm-size=1g --entrypoint=geckodriver";
-  const driverOptions = `--allow-system-access --host=127.0.0.1 --port=${PORT}`;
-  container = execFileSync("docker", [...run.split(" "), IMAGE, ...driverOptions.split(" ")], {
-    encoding: "utf8",
-  }).trim();
-  await expect
-    .poll(
-      () =>
-        fetch(`http://127.0.0.1:${PORT}/status`)
-          .then((answer) => answer.json())
-          .then((status) => status.value.ready)
-          .catch(() => false),
-      { timeout: 60_000 },
-    )
-    .toBe(true);
-  const options = new Options();
-  options.addArguments("-headless");
-  driver = await new Builder()
-    .usingServer(`http://127.0.0.1:${PORT}`)
-    .forBrowser("firefox")
-    .setFirefoxOptions(options)
-    .build();
-  await (driver as Driver).installAddon(zip, true);
+  firefox = await openFirefox();
+  driver = firefox.driver;
 });
+test.afterAll(() => firefox?.close());
 
-test.afterAll(async () => {
-  await driver?.quit();
-  if (container) execFileSync("docker", ["stop", "--time=2", container]);
-});
+const expectBadge = (text: string) => expect.poll(() => badge(driver)).toBe(text);
 
-test("connects Firefox to a project, and disconnects it", async () => {
-  // Opens by itself after the installation. WebDriver may not go there on its own.
-  await driver.wait(
-    async () => {
-      for (const handle of await driver.getAllWindowHandles()) {
-        await driver.switchTo().window(handle);
-        if ((await driver.getCurrentUrl()).endsWith("/options.html")) return true;
-      }
-      return false;
-    },
-    10_000,
-    "the settings did not open",
+async function openShop(host = "localhost") {
+  await driver.switchTo().newWindow("tab");
+  await driver.get(`http://${host}:${PORTS.extensionTest}/shop`);
+}
+
+async function makeTheBugHappen() {
+  await driver.findElement(By.name("email")).sendKeys("qa.person@example.test");
+  await driver.findElement(By.name("password")).sendKeys("hunter2hunter2");
+  await driver.findElement(By.css("[type=checkbox]")).click();
+  await driver.findElement(button("Open Priya Raman")).click();
+  await driver.findElement(button("Pay")).click();
+  await driver.sleep(500);
+}
+
+async function stop() {
+  await pressInPopup(driver, "Stop and check");
+  // The last screenshot needs the tab in front, and WebDriver goes through all tabs.
+  await expectBadge("");
+  await goToTab(driver, "/check.html");
+}
+
+/** Fills in the words, submits, and gives what the server has then. */
+async function submit() {
+  await (await find(driver, By.id("title"))).sendKeys("Paying fails in Firefox");
+  await driver.findElement(By.id("expected")).sendKeys("I see a receipt.");
+  await driver.findElement(By.id("actual")).sendKeys("Nothing happens.", Key.TAB);
+  await driver.findElement(button("Submit")).click();
+  const open = await driver.wait(
+    until.elementLocated(By.linkText("Open the report")),
+    15_000,
+    "the report did not arrive",
   );
-  const address = await driver.wait(until.elementLocated(By.id("server")), 10_000);
+  const address = (await open.getAttribute("href"))!;
+  // So that the next test finds only its own.
+  await driver.close();
+  await goToTab(driver, "/options.html");
+  return readReport(address);
+}
+
+test("connects to a project", async () => {
+  // Opens by itself after the installation. WebDriver may not go there on its own.
+  await goToTab(driver, "/options.html");
+  const address = await find(driver, By.id("server"));
   await address.sendKeys(`http://localhost:${PORTS.extensionTest}`);
   const page = await driver.getWindowHandle();
   const before = await driver.getAllWindowHandles();
@@ -75,10 +85,72 @@ test("connects Firefox to a project, and disconnects it", async () => {
   );
   const opened = (await driver.getAllWindowHandles()).find((handle) => !before.includes(handle));
   await driver.switchTo().window(opened!);
-  await driver.wait(until.elementLocated(button("Allow")), 10_000).click();
-
+  await (await find(driver, button("Allow"))).click();
   await driver.switchTo().window(page);
-  await driver.wait(until.elementLocated(button("Disconnect")), 10_000).click();
+  await find(driver, button("Disconnect"));
+});
+
+test("asks for a site, records a bug there and sends it", async () => {
+  // The test build may already read localhost, but not this name of the same machine.
+  await openShop("127.0.0.1");
+  await openPopup(driver);
+  await pressInPopup(driver, "Record");
+  await allowSite(driver);
+  await expectBadge("REC");
+  await makeTheBugHappen();
+  await openPopup(driver);
+  await stop();
+  await find(driver, button("Submit"));
+  const text = await driver.findElement(By.css("body")).getText();
+  for (const secret of SECRETS) expect(text).not.toContain(secret);
+
+  const { report, steps, requests, logs, all } = await submit();
+  for (const secret of SECRETS) expect(all).not.toContain(secret);
+  expect(steps.map(({ action, name }) => `${action} ${name}`)).toEqual([
+    "type Email",
+    "type Password",
+    "check I agree",
+    "click Open Priya Raman",
+    "click Pay",
+  ]);
+  expect(requests).toMatchObject([{ method: "POST", status: 500 }]);
+  expect(logs).toMatchObject([
+    { kind: "error", text: "payment failed for [masked] with [masked]: 500" },
+    { kind: "exception", text: "TypeError: cart.total is not a function" },
+  ]);
+  expect(report.environment.browser).toMatch(/^Firefox \d+$/);
+  expect(report.capture.assets).toMatchObject([{ kind: "screenshot", state: "ready" }]);
+});
+
+test("records a video, and warns that it shows the whole screen", async () => {
+  await openShop();
+  await openPopup(driver);
+  await pressInPopup(driver, "Add video");
+  await pressInPopup(driver, "Record");
+  await goToTab(driver, "/video.html");
+  const help = await driver.findElement(By.css("main")).getText();
+  expect(help).toContain("Pick one window, not your whole screen");
+  await driver.findElement(button("Choose the window")).click();
+  await find(driver, button("Stop and check"));
+  await goToTab(driver, "/shop");
+  await expectBadge("REC");
+  await makeTheBugHappen();
+  await driver.sleep(1500);
+  await openPopup(driver);
+  await driver.wait(async () => (await popupText(driver)).includes("Recording with video"), 5000);
+  await stop();
+  await find(driver, By.css("video"));
+  await find(driver, By.xpath(`//*[text()="This looks like your whole screen"]`));
+  const { report } = await submit();
+  const video = report.capture.assets.find(({ kind }) => kind === "video")!;
+  expect(video).toMatchObject({ state: "ready" });
+  expect(video.duration_ms).toBeGreaterThan(1500);
+  expect((await download(video)).includes("V_VP")).toBe(true);
+});
+
+test("disconnects", async () => {
+  await goToTab(driver, "/options.html");
+  await driver.findElement(button("Disconnect")).click();
   const status = await driver.findElement(By.css("output"));
   await driver.wait(until.elementTextIs(status, "This browser is no longer connected."), 10_000);
 });

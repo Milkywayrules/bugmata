@@ -1,47 +1,5 @@
-import { fileURLToPath } from "node:url";
-import { AxeBuilder } from "@axe-core/playwright";
-import { type BrowserContext, test as base, chromium, expect, type Page } from "@playwright/test";
-import { EXTENSION_REDIRECTS, PORTS } from "../../../scripts/dev-env.ts";
-
-const folder = fileURLToPath(new URL("../.output/chrome-mv3-test", import.meta.url));
-const origin = new URL(EXTENSION_REDIRECTS.chrome).hostname.replace(".chromiumapp.org", "");
-const at = (page: string) => `chrome-extension://${origin}/${page}`;
-const server = `localhost:${PORTS.extensionTest}`;
-
-const test = base.extend<{ context: BrowserContext; settings: Page }>({
-  // oxlint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      reducedMotion: "reduce",
-      args: [`--disable-extensions-except=${folder}`, `--load-extension=${folder}`],
-    });
-    await use(context);
-    await context.close();
-  },
-  /** The page that opens by itself after the installation. */
-  settings: async ({ context }, use) => {
-    const find = () => context.pages().find((page) => page.url() === at("options.html"));
-    await expect.poll(find).toBeTruthy();
-    const page = find()!;
-    await use(page);
-  },
-});
-
-/** Types the address and gives an answer in the window that opens. */
-async function connect(page: Page, answer: "Allow" | "Refuse") {
-  await page.getByLabel("Address").fill(`http://${server}`);
-  const opened = page.context().waitForEvent("page");
-  await page.getByRole("button", { name: "Connect" }).click();
-  await (await opened).getByRole("button", { name: answer }).click();
-}
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
-}
+import { at, connect, expectAccessible, server, test } from "./chrome.ts";
+import { expect } from "@playwright/test";
 
 test("connects this browser to a project, and disconnects it", async ({ context, settings }) => {
   await expectAccessible(settings);
@@ -55,7 +13,7 @@ test("connects this browser to a project, and disconnects it", async ({ context,
 
   const popup = await context.newPage();
   await popup.goto(at("popup.html"));
-  await expect(popup.getByText("Connected to")).toBeVisible();
+  await expect(popup.getByText("Reports go to")).toBeVisible();
   await expectAccessible(popup);
 
   const signOut = settings.waitForResponse((answer) => answer.request().method() === "DELETE");
@@ -83,7 +41,7 @@ test("sees that the button is on the toolbar", async ({ settings }) => {
 });
 
 test("explains a refusal and a wrong address", async ({ settings }) => {
-  await connect(settings, "Refuse");
+  await connect(settings, "Don't allow");
   await expect(settings.getByText("You chose not to connect.")).toBeVisible();
   await settings.getByLabel("Address").fill("http://bugs.example.com");
   await settings.getByRole("button", { name: "Connect" }).click();

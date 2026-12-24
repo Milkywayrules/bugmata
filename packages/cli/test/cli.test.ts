@@ -314,6 +314,13 @@ test.each([
   expect(lines.slice(1)).toEqual(rest);
 });
 
+test("names a pressed key and a revealed option", () => {
+  expect(stepLine({ t_ms: 0, action: "key", key: "Escape" })).toEndWith("key Escape");
+  expect(stepLine({ t_ms: 0, action: "select", name: "Repeat", chosen: "Month(s)" })).toEndWith(
+    '"Repeat" chose "Month(s)"',
+  );
+});
+
 test("says whether a box was checked, and that a request with a status still failed", () => {
   expect(stepLine({ t_ms: 0, action: "check", name: "Gift", checked: false })).toEndWith(
     '"Gift" now unchecked',

@@ -12,7 +12,7 @@ There are two ways to capture:
 
 | Part | Recorded | Notes |
 | --- | --- | --- |
-| Steps | Always | Clicks, typing, choices and moves to another address. Typed and chosen values are masked, and names of clicked elements pass the secret filter |
+| Steps | Always | Clicks, typing, choices and moves to another address. Typed and chosen values are masked, except [an option that QA reveals](2026-12-24-keys-and-chosen-options.md), and names of clicked elements pass the secret filter |
 | Page address | Always | Masked like every other address, see below |
 | Console messages and uncaught errors | Always | Text passes the secret filter, and logged objects are shortened |
 | Requests | Always | Method, address, status, timing and an allowed list of headers. `Authorization`, `Cookie`, `Set-Cookie` and API key headers are never on that list |

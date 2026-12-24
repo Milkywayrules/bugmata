@@ -104,7 +104,7 @@ flowchart LR
   - 1.2.4 What users complain about in each
   - 1.2.5 Our edge: does anyone already own the whole loop?
   - 1.2.6 What we add, adjust or drop
-- **1.3 Capture** `settled` for release 1: [what a capture contains](decisions/2026-12-23-what-a-capture-contains.md)
+- **1.3 Capture** `settled` for release 1: [what a capture contains](decisions/2026-12-23-what-a-capture-contains.md), [keys and chosen options](decisions/2026-12-24-keys-and-chosen-options.md)
   - 1.3.1 Screenshot, with drawing and solid boxes over private parts
   - 1.3.2 Recording of a tab, window or screen, with microphone
   - 1.3.3 Instant replay: the last moments before the bug, always on `later`

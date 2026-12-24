@@ -1102,6 +1102,43 @@
             ],
             "description": "Says that something was typed or chosen, never what"
           },
+          "chosen": {
+            "type": "string",
+            "maxLength": 4000,
+            "description": "The option chosen in a select step, in place of `value`. Only there when QA revealed it on the check screen"
+          },
+          "key": {
+            "type": "string",
+            "enum": [
+              "Enter",
+              "Tab",
+              "Shift+Tab",
+              "Escape",
+              "Backspace",
+              "Delete",
+              "ArrowUp",
+              "ArrowDown",
+              "ArrowLeft",
+              "ArrowRight",
+              "Home",
+              "End",
+              "PageUp",
+              "PageDown",
+              "F1",
+              "F2",
+              "F3",
+              "F4",
+              "F5",
+              "F6",
+              "F7",
+              "F8",
+              "F9",
+              "F10",
+              "F11",
+              "F12"
+            ],
+            "description": "The key of a key step. Missing for a key that types something, in a password field, and in a control with a hidden choice"
+          },
           "checked": {
             "type": "boolean",
             "description": "State of a box or switch after a check step"
