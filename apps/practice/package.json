@@ -9,7 +9,7 @@
     "start": "bun src/main.ts",
     "typecheck": "tsc -p .",
     "test": "bun test test/server.test.ts test/report-check.test.ts",
-    "test:browsers": "node --test test/bugs.test.ts",
+    "test:browser": "node --test test/bugs.test.ts test/loop.test.ts",
     "test:loop": "node --test test/loop.test.ts"
   },
   "devDependencies": {

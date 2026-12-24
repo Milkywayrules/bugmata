@@ -10,37 +10,14 @@ import {
   noteText,
   plantedSecrets,
 } from "../src/planted-secrets.ts";
+import { madeUpCapture } from "./made-up-capture.ts";
 import { lacks, leaks, type FullReport } from "./report-check.ts";
 
 const bug = (id: string) => bugs.find((candidate) => candidate.id === id)!;
 
-/** Everything from the contract's sample that these checks do not look at. */
-const { environment } = captureSchema.parse(sampleCapture);
-
 function sample(id: string, change: (sample: FullReport) => void = () => {}): FullReport {
-  const { title, expected, actual, evidence } = bug(id);
-  const steps = evidence.actions.map((action) => ({ t_ms: 0, action, ...evidence.pressed }));
-  const network = (evidence.requests ?? []).flatMap(({ method, path, status, times }) =>
-    Array.from({ length: times }, (_, i) => ({
-      id: i + 1,
-      start_ms: i * 10,
-      // Later requests end earlier, as in a search that was overtaken.
-      end_ms: 1000 - i * 10,
-      method,
-      url: `${path}?q=[masked]`,
-      status,
-    })),
-  );
-  const logs = evidence.error
-    ? [
-        {
-          t_ms: 0,
-          kind: "exception" as const,
-          text: `${evidence.error}: something`,
-          truncated: false,
-        },
-      ]
-    : [];
+  const { title, expected, actual } = bug(id);
+  const { environment, steps, network, logs } = captureSchema.parse(madeUpCapture(bug(id)));
   const full: FullReport = {
     report: reportSchema.parse({
       schema: REPORT_SCHEMA,
@@ -74,7 +51,7 @@ function sample(id: string, change: (sample: FullReport) => void = () => {}): Fu
       other_captures: [],
       files: [],
       summary: { steps: 0, requests: 0, failed_requests: 0, uncaught_errors: 0 },
-      environment: { ...environment, timezone: "Asia/Jakarta", viewport: [700, 600] },
+      environment,
       missing: [{ what: "request_bodies", why: "never_collected" }],
       redactions: sampleCapture.redactions,
       untrusted: {
@@ -91,9 +68,9 @@ function sample(id: string, change: (sample: FullReport) => void = () => {}): Fu
         close_proposal: null,
       },
     }),
-    steps,
-    network,
-    logs,
+    steps: steps!,
+    network: network!,
+    logs: logs!,
   };
   change(full);
   return full;
