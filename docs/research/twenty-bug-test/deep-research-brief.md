@@ -82,14 +82,20 @@ flowchart LR
 - **Bugs:** 20 fixes made between 2026-11-18 and 2026-12-23 in Actual, FreshRSS, Kanboard, Memos and Vikunja. We picked recent fixes so that the model is unlikely to remember them, but we could not check that. The fix commits are in the [source ledger](source-ledger.yaml).
 - **Builds:** the broken build is the commit just before the fix, and the fixed build is the fix itself. So a test counts as correct when the fix changes its result, even if its steps differ from the tester's.
 - **Attempts:** 60 separate runs of Claude Sonnet, one per bug and kind of report, with the same instructions. Each saw only the running broken app and its report. We read the log of every action afterwards and found no attempt that looked at source code, the web or another attempt.
-- **Recording:** made with a prototype recorder, not the usetarsee extension. It holds steps, element names, requests, console messages, page text changes and one final screenshot. It included the title, but not the expected and actual result. Typed values, query values and request bodies were masked in the steps and requests. Some typed values were still readable in the screenshot, the page text or a console message.
+- **Recording:** made with a prototype recorder, not the usetarsee extension. It holds steps, element names, requests, console messages, page text changes and one final screenshot. It included the title, but not the expected and actual result. Typed values, query values and request bodies were masked in the steps and requests, but options chosen in a dropdown were not. Some typed values were still readable in the screenshot, the page text, an element name or a console message.
 - **Grading:** a fresh copy of the app before every run. A first wrong result ended the grading of that test. Bugs that depend on timing ran one at a time. The others ran three at a time, and every failure there was graded again from zero, alone.
 - **Safety:** all apps ran in containers without internet access. Nothing was posted to their projects, and no code of theirs is in this repository.
 
 ## what it does not show
 
-- **The recording was richer than a release 1 capture.** It listed all text that appeared or disappeared on the page, which is not in [the capture we decided on](../../decisions/2026-12-23-what-a-capture-contains.md). For the memo visibility bug it also covered two tabs, which release 1 leaves out. We don't know how many of the 20 would pass without these.
-- **That strict masking costs nothing.** In at least six recordings the AI could read a typed value somewhere, for example `-35` in the screenshot of the search bug. In others it had to do without.
+- **The recording was richer than a release 1 capture.** It held four things that [the capture we decided on](../../decisions/2026-12-23-what-a-capture-contains.md) leaves out:
+  - all text that appeared or disappeared on the page
+  - which key was pressed, such as Tab or Escape
+  - the option chosen in a dropdown, such as "Month(s)"
+  - the second tab, for the memo visibility bug
+
+  Four of the five bugs that the title missed used at least one of the last three: the payee, the new tag, the recurring rent task and the memo. We don't know how many of the 20 would pass without this data.
+- **We did not show that strict masking costs nothing.** In at least six recordings the AI could read a typed value somewhere, for example `-35` in the screenshot of the search bug. In others it had to do without.
 - **We wrote the titles too.** Some are vague and some nearly explain the bug. The result for titles depends on that mix.
 - **The written reports were ideal.** We wrote them knowing the bug. Reports from busy testers are often worse, so the real gap may be larger. We did not measure it.
 - **The recorder was improved on these same bugs.** Three gaps turned up while recording and were fixed before the attempts began: typing in rich text editors, Backspace and Delete, and events lost when the page changes. A new set of bugs could reveal more gaps.
@@ -101,7 +107,7 @@ flowchart LR
 
 ## what we recommend
 
-1. Build reproduction tests into release 1, as the decision says. Repeat the 20 recordings with the real extension once it can record, and decide then whether page text should join the capture.
+1. Build reproduction tests into release 1, as the decision says. Repeat the 20 recordings with the real extension once it can record, and decide then whether page text should join the capture. Decide earlier about key names and chosen options: for two of these bugs, the pressed key is the whole bug.
 2. Do not say that recordings beat a good bug report. Say that QA gets a report an AI can work from by typing one line.
 3. Show the wrong-bug risk in the product: a test counts only after it fails before the fix and passes after it, and the confirm screen puts it beside the original capture so that QA can see whether it is the same bug.
 4. Ask for the expected and actual result, but keep them optional. The recording worked without them.
