@@ -35,6 +35,9 @@ const STARTS: Record<NewFile["media_type"], RegExp> = {
   "video/webm": /^[^]\x45\xdf\xa3/,
 };
 
+/** The most that our own server takes for a file: MAX_VIDEO_BYTES in the contract. */
+export const MAX_BYTES = 200 * 1024 * 1024;
+
 /** Talks to the file storage. Its address holds a signature, so no error may repeat it. */
 async function storage(
   address: string,
@@ -66,16 +69,32 @@ async function storage(
 const isSame = (path: string, bytes: Uint8Array) =>
   lstatSync(path, { throwIfNoEntry: false })?.isFile() && readFileSync(path).equals(bytes);
 
+/** Stops one piece after the limit, so that a storage cannot fill the memory. */
+async function readUpTo(response: Response, limit: number): Promise<Uint8Array> {
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for await (const piece of response.body ?? []) {
+    pieces.push(piece);
+    size += piece.length;
+    if (size > limit) break;
+  }
+  return Buffer.concat(pieces);
+}
+
 /** Saves one file. Its name comes from its id, never from what someone called it. */
 export async function download(asset: Asset, folder: string, client: ClientSettings) {
   const ending = ENDINGS[asset.media_type];
   if (!ending) throw new Failed("This version does not know this type of file.");
+  // The limit below comes from the server, so it needs a limit of its own.
+  if (!Number.isInteger(asset.bytes) || asset.bytes < 1 || asset.bytes > MAX_BYTES) {
+    throw new Failed("The server gave an impossible size for a file.");
+  }
   const path = join(folder, `${checkId(asset.id)}.${ending}`);
   const { url } = await getAssetLink(asset.id, { client });
   const response = await storage(url, client, {});
   let bytes: Uint8Array;
   try {
-    bytes = new Uint8Array(await response.arrayBuffer());
+    bytes = await readUpTo(response, asset.bytes);
   } catch {
     throw new Failed("The download stopped halfway. Try again.");
   }

@@ -1,8 +1,23 @@
 {
-  "name": "@bugmata/cli",
-  "version": "0.0.0",
-  "private": true,
+  "name": "bugmata",
+  "version": "0.1.0",
+  "description": "Read bug reports from bugmata and hand over fixes. Made for people and AI coding tools.",
+  "keywords": [
+    "ai-agents",
+    "bug-report",
+    "cli",
+    "qa",
+    "reproduction",
+    "testing"
+  ],
+  "homepage": "https://github.com/Milkywayrules/bugmata/tree/main/packages/cli#readme",
+  "bugs": "https://github.com/Milkywayrules/bugmata/issues",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Milkywayrules/bugmata.git",
+    "directory": "packages/cli"
+  },
   "bin": {
     "bugmata": "dist/cli.js"
   },
@@ -10,9 +25,13 @@
     "dist"
   ],
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "start": "bun src/cli.ts",
-    "build": "bun build src/cli.ts --target=node --outfile=dist/cli.js",
+    "build": "bun scripts/build.ts",
+    "prepack": "bun run build",
     "typecheck": "tsc -p .",
     "test": "bun run build && bun test"
   },

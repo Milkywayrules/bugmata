@@ -1,5 +1,5 @@
 {
-  "name": "bugmata",
+  "name": "bugmata-workspace",
   "private": true,
   "license": "AGPL-3.0-only",
   "workspaces": {
