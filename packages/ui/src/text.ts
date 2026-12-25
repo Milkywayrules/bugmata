@@ -35,7 +35,7 @@ export const doneText: Record<ActionName, string> = {
   assign: "Assigned",
   allow_attempt: "One more attempt is allowed",
   accept: "You're fixing this one",
-  hand_back: "OK, you're off this one",
+  hand_back: "It's open again",
   hand_over: "Handed over. QA takes it from here",
   confirm: "Fix confirmed",
   still_broken: "It's open again, with nobody assigned",

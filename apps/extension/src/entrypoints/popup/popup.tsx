@@ -137,7 +137,7 @@ function Ready({
         </Button>
         {site && !allowed && (
           <p className="text-muted-foreground text-sm">
-            Your browser will ask if bugmata may read{" "}
+            Your browser will first ask if bugmata may read{" "}
             <span className="break-all">{siteName(site)}</span>.
           </p>
         )}
