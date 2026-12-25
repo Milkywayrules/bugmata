@@ -538,7 +538,10 @@ try {
   await program.parseAsync();
 } catch (error) {
   if (error instanceof ApiError) {
-    console.error(`${plain(error.code)}: ${plain(error.message)}`);
+    // The server wrote these words, and it may be a hostile one. Only a plain
+    // code goes out as ours, so that an AI does not take the rest for our advice.
+    console.error(/^[a-z_]{1,40}$/.test(error.code) ? `${error.code}:` : "The server refused:");
+    console.error(quoted(error.message));
     if (error.code === "not_signed_in") {
       console.error("Run bugmata sign-in again, or make a new token in the web app.");
     }

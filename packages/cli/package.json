@@ -31,6 +31,7 @@
   "scripts": {
     "start": "bun src/cli.ts",
     "build": "bun scripts/build.ts",
+    "prepack": "bun run build",
     "typecheck": "tsc -p .",
     "test": "bun run build && bun test"
   },

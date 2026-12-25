@@ -4,7 +4,7 @@
 
 bugmata is an open source tool for QA people and the engineers they work with. QA records a bug in the browser, and an engineer or an AI coding agent fixes it. Then it goes back to QA, because a bug isn't fixed until QA has looked and says so.
 
-> **Status: we're still building the first release.** The code is all here, but there's nothing to install yet.
+> **Status: we're still building the first release.** The code is all here, but only an early [command line tool](packages/cli/README.md) can be installed.
 
 ## How it works
 
@@ -31,7 +31,7 @@ Planned for the second release: instant replay (the moments just before a bug), 
 
 ## What exists today
 
-We're building and testing the extension, the web app with its API, and the CLI here. None of them is released.
+We're building and testing the extension, the web app with its API, and the CLI here. Only the CLI has a first version on npm.
 
 - **Code:** [extension](apps/extension/README.md), [web app](apps/web/README.md), [API](apps/api/README.md), [CLI](packages/cli/README.md) and [hosting](deploy/README.md). The first four pages say what's still missing.
 - [Decisions](docs/decisions/README.md): what's settled, and why. Start with [the position and first release](docs/decisions/2026-12-23-position-and-first-release.md).

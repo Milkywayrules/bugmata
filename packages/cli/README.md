@@ -2,7 +2,7 @@
 
 [bugmata](https://github.com/Milkywayrules/bugmata) is an open source tool where QA captures a bug in the browser and an engineer or an AI coding agent fixes it. With this command, a person or an AI coding tool reads a report, accepts it and hands over a fix.
 
-It is an early version. It needs a bugmata server, and there is no public one yet, so you [host your own](https://github.com/Milkywayrules/bugmata/blob/main/deploy/README.md).
+This is an early version, and it does nothing without a bugmata server. There is no public one yet. You can run one yourself, but for now you have to build it from the code: see [the hosting guide](https://github.com/Milkywayrules/bugmata/blob/main/deploy/README.md).
 
 ```bash
 npm install --global bugmata
@@ -31,7 +31,7 @@ Add `--json` for data that a program can read. `bugmata --help` lists every comm
 
 ## Teach an AI tool to use it
 
-`bugmata skill` prints [the skill file](skill/bugmata/SKILL.md). Save it where your tool looks for [skills](https://agentskills.io/specification), such as `.claude/skills/bugmata/SKILL.md` or `.agents/skills/bugmata/SKILL.md`.
+`bugmata skill` prints [the skill file](https://github.com/Milkywayrules/bugmata/blob/main/packages/cli/skill/bugmata/SKILL.md). Save it where your tool looks for [skills](https://agentskills.io/specification), such as `.claude/skills/bugmata/SKILL.md` or `.agents/skills/bugmata/SKILL.md`.
 
 ## Turn a report into a test
 
@@ -58,7 +58,7 @@ The sign-in is kept in `~/.config/bugmata/sign-in.json` (`%APPDATA%\bugmata` on 
 - **Pictures are evidence too.** They are saved under names of our own, in a new folder unless you choose one.
 - **Ids are checked.** They become part of an address, so anything but letters, digits, `-` and `_` is refused.
 
-On Bun, start it with `bun --no-env-file`. Bun otherwise reads `.env` from the current folder, and a hostile repository could name its own server there and receive your token.
+Run it on Node in a folder that you do not trust. Bun reads `.env` and `bunfig.toml` from the current folder, so a hostile repository could receive your token or run its own code. The normal install uses Node.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -75,7 +75,7 @@ This package is Apache-2.0, so it may import only `packages/contract`.
 ## Publish
 
 1. Raise the version in `package.json`, and merge it.
-2. On the merged commit, run `bun run build` and `bun pm pack` in this folder. The packed file holds only the command, the licenses, this page and `package.json`.
+2. On the merged commit, run `bun run test` and then `bun pm pack` in this folder. Packing builds the command again. The packed file holds only the command, the licenses, this page and `package.json`.
 3. Install that file in an empty folder and try it.
 4. The owner approves and publishes it with `npm publish <file>`. npm asks for the second factor.
 

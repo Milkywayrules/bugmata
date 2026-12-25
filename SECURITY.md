@@ -4,4 +4,4 @@ Please report security problems privately through [GitHub security advisories](h
 
 Include what you found, how to reproduce it, and what an attacker could do with it. Use test data only, and never include real recordings, passwords or customer data.
 
-bugmata has no release yet, so there are no supported versions. This page will list them from the first release.
+Only the command line tool is on npm. We fix problems in its newest version. The other parts have no release yet, so they have no supported versions.

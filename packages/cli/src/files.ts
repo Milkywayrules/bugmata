@@ -66,6 +66,18 @@ async function storage(
 const isSame = (path: string, bytes: Uint8Array) =>
   lstatSync(path, { throwIfNoEntry: false })?.isFile() && readFileSync(path).equals(bytes);
 
+/** Stops one piece after the limit, so that a storage cannot fill the memory. */
+async function readUpTo(response: Response, limit: number): Promise<Uint8Array> {
+  const pieces: Uint8Array[] = [];
+  let size = 0;
+  for await (const piece of response.body ?? []) {
+    pieces.push(piece);
+    size += piece.length;
+    if (size > limit) break;
+  }
+  return Buffer.concat(pieces);
+}
+
 /** Saves one file. Its name comes from its id, never from what someone called it. */
 export async function download(asset: Asset, folder: string, client: ClientSettings) {
   const ending = ENDINGS[asset.media_type];
@@ -75,7 +87,7 @@ export async function download(asset: Asset, folder: string, client: ClientSetti
   const response = await storage(url, client, {});
   let bytes: Uint8Array;
   try {
-    bytes = new Uint8Array(await response.arrayBuffer());
+    bytes = await readUpTo(response, asset.bytes);
   } catch {
     throw new Failed("The download stopped halfway. Try again.");
   }
