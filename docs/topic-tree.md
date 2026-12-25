@@ -169,7 +169,7 @@ flowchart LR
 ## 3. Infrastructure
 
 - **3.1 Deployment** `stack`
-  - 3.1.1 Coolify resources for staging and production, identified by `APP_ENV`
+  - 3.1.1 Coolify resources for staging and production, identified by `APP_ENV` ([names of settings](decisions/2026-12-25-names-of-settings.md))
   - 3.1.2 Containers, health checks and rollback
   - 3.1.3 Database changes without downtime
   - 3.1.4 Sharing one server with other applications: memory and processor limits

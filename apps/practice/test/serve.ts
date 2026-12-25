@@ -14,7 +14,7 @@ const env = {
   ...process.env,
   ...devEnv(DATABASE, mail),
   PORT: String(port + 1),
-  PUBLIC_URL: `http://localhost:${port}`,
+  APP_PUBLIC_URL: `http://localhost:${port}`,
 };
 
 const page = await createHandler(folder("web/dist"), env);
@@ -55,7 +55,7 @@ const healthy = () =>
   );
 if (await healthy()) throw new Error(`Port ${port + 1} is in use`);
 
-const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
+const admin = new Bun.SQL(devEnv("postgres").DB_ADMIN_URL);
 await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
 await admin.unsafe(`create database ${DATABASE}`);
 await admin.close();

@@ -189,7 +189,7 @@ test("another site cannot use the cookie to change something", async () => {
 });
 
 test("one address on the network cannot ask for codes without end", async () => {
-  const limited = await startApi({ TRUSTED_IP_HEADER: "x-real-ip" });
+  const limited = await startApi({ AUTH_TRUSTED_IP_HEADER: "x-real-ip" });
   const askFrom = async (ip: string) =>
     (await limited.browser(ip).ask("victim@example.test")).status;
   const statuses = [];
@@ -203,14 +203,16 @@ test("a real server does not start without that limit", () => {
   const real = {
     ...env,
     APP_ENV: "production",
-    PUBLIC_URL: "https://app.example",
-    SMTP_URL: "smtps://mail.example",
+    APP_PUBLIC_URL: "https://app.example",
+    MAIL_SMTP_URL: "smtps://mail.example",
     AUTH_SECRET: "a".repeat(32),
-    S3_ENDPOINT: "https://files.example",
-    EXTENSION_REDIRECTS: "",
+    S3_FILES_ENDPOINT: "https://files.example",
+    AUTH_EXTENSION_REDIRECTS: "",
   };
-  expect(() => readApiConfig(real)).toThrow("TRUSTED_IP_HEADER");
-  expect(readApiConfig({ ...real, TRUSTED_IP_HEADER: "x-real-ip" }).APP_ENV).toBe("production");
+  expect(() => readApiConfig(real)).toThrow("AUTH_TRUSTED_IP_HEADER");
+  expect(readApiConfig({ ...real, AUTH_TRUSTED_IP_HEADER: "x-real-ip" }).APP_ENV).toBe(
+    "production",
+  );
 });
 
 test("a real server refuses settings that are only safe in development", () => {
@@ -218,29 +220,31 @@ test("a real server refuses settings that are only safe in development", () => {
   const real = {
     ...env,
     APP_ENV: "staging",
-    PUBLIC_URL: "https://app.example",
-    SMTP_URL: "smtp://mail.example?requireTLS=true",
+    APP_PUBLIC_URL: "https://app.example",
+    MAIL_SMTP_URL: "smtp://mail.example?requireTLS=true",
     AUTH_SECRET: "a".repeat(32),
-    S3_ENDPOINT: "https://files.example",
-    TRUSTED_IP_HEADER: "x-real-ip",
+    S3_FILES_ENDPOINT: "https://files.example",
+    AUTH_TRUSTED_IP_HEADER: "x-real-ip",
   };
   expect(readApiConfig(real).APP_ENV).toBe("staging");
   expect(readWorkerConfig(real).APP_ENV).toBe("staging");
   for (const [name, value] of [
     ["AUTH_SECRET", env.AUTH_SECRET],
-    ["S3_ENDPOINT", "http://files.example"],
-    ["SMTP_URL", "smtp://mail.example"],
-    ["PUBLIC_URL", "http://app.example"],
+    ["S3_FILES_ENDPOINT", "http://files.example"],
+    ["MAIL_SMTP_URL", "smtp://mail.example"],
+    ["APP_PUBLIC_URL", "http://app.example"],
     ["MAIL_FOLDER", "/tmp/mail"],
   ] as const) {
     expect(() => readApiConfig({ ...real, [name]: value })).toThrow(name);
   }
   // Staging is for our own builds, so only production refuses the ids that are public.
-  for (const address of env.EXTENSION_REDIRECTS.split(",")) {
-    const production = { ...real, APP_ENV: "production", EXTENSION_REDIRECTS: address };
-    expect(() => readApiConfig(production)).toThrow("EXTENSION_REDIRECTS");
+  for (const address of env.AUTH_EXTENSION_REDIRECTS.split(",")) {
+    const production = { ...real, APP_ENV: "production", AUTH_EXTENSION_REDIRECTS: address };
+    expect(() => readApiConfig(production)).toThrow("AUTH_EXTENSION_REDIRECTS");
   }
-  expect(() => readWorkerConfig({ ...real, S3_ENDPOINT: "http://files.example" })).toThrow("https");
+  expect(() => readWorkerConfig({ ...real, S3_FILES_ENDPOINT: "http://files.example" })).toThrow(
+    "https",
+  );
 });
 
 test("a large body is read only for a capture, and only from someone we know", async () => {
@@ -248,7 +252,7 @@ test("a large body is read only for a capture, and only from someone we know", a
   const send = (path: string, by?: typeof client) => {
     const init = {
       method: "POST",
-      headers: { "content-type": "application/json", origin: server.config.PUBLIC_URL },
+      headers: { "content-type": "application/json", origin: server.config.APP_PUBLIC_URL },
       body: JSON.stringify({ filler: "x".repeat(300 * 1024) }),
     };
     return by ? by.fetch!(path, init) : server.send(path, init);

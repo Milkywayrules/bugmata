@@ -58,7 +58,7 @@ const otp = await until("the code", async () => {
 await send("sign-in/email-otp", { email, otp });
 step("a person signs in with a code from their mail");
 
-const owner = new Client({ connectionString: process.env["DATABASE_ADMIN_URL"] });
+const owner = new Client({ connectionString: process.env["DB_ADMIN_URL"] });
 await owner.connect();
 const { rows: callers } = await owner.query(
   "select key from counters where key like 'codesByCaller:%'",

@@ -40,21 +40,21 @@ export async function inTempFolder<T>(work: (folder: string) => Promise<T>): Pro
 
 const backupStore = (config: OpsConfig) =>
   new S3Client({
-    endpoint: config.BACKUP_S3_ENDPOINT,
-    bucket: config.BACKUP_S3_BUCKET,
-    region: config.BACKUP_S3_REGION,
-    accessKeyId: config.BACKUP_S3_ACCESS_KEY_ID,
-    secretAccessKey: config.BACKUP_S3_SECRET_ACCESS_KEY,
+    endpoint: config.S3_BACKUPS_ENDPOINT,
+    bucket: config.S3_BACKUPS_BUCKET,
+    region: config.S3_BACKUPS_REGION,
+    accessKeyId: config.S3_BACKUPS_ACCESS_KEY_ID,
+    secretAccessKey: config.S3_BACKUPS_SECRET_ACCESS_KEY,
   });
 
 const copyStore = (config: OpsConfig) =>
-  config.BACKUP_COPY_S3_ENDPOINT
+  config.S3_BACKUPS_COPY_ENDPOINT
     ? new S3Client({
-        endpoint: config.BACKUP_COPY_S3_ENDPOINT,
-        bucket: config.BACKUP_COPY_S3_BUCKET!,
-        region: config.BACKUP_COPY_S3_REGION,
-        accessKeyId: config.BACKUP_COPY_S3_ACCESS_KEY_ID!,
-        secretAccessKey: config.BACKUP_COPY_S3_SECRET_ACCESS_KEY!,
+        endpoint: config.S3_BACKUPS_COPY_ENDPOINT,
+        bucket: config.S3_BACKUPS_COPY_BUCKET!,
+        region: config.S3_BACKUPS_COPY_REGION,
+        accessKeyId: config.S3_BACKUPS_COPY_ACCESS_KEY_ID!,
+        secretAccessKey: config.S3_BACKUPS_COPY_SECRET_ACCESS_KEY!,
       })
     : undefined;
 
@@ -84,18 +84,18 @@ export async function backUp(config: OpsConfig, now = new Date()) {
   const week = weekOf(now);
   const key = `hourly/${now.toISOString().replaceAll(":", "-").slice(0, 19)}.dump.age`;
 
-  const count = () => withClient(config.DATABASE_BACKUP_URL, countRows);
+  const count = () => withClient(config.DB_BACKUP_URL, countRows);
   let before: Counts | undefined;
   let after: Counts | undefined;
   await inTempFolder(async (folder) => {
     before = await count();
     await runTool(
       ["pg_dump", "--format=custom", "--no-owner", `--file=${folder}/dump`],
-      config.DATABASE_BACKUP_URL,
+      config.DB_BACKUP_URL,
     );
     after = await count();
     const encrypter = new Encrypter();
-    encrypter.addRecipient(await identityToRecipient(config.BACKUP_KEY));
+    encrypter.addRecipient(await identityToRecipient(config.BACKUP_ENCRYPTION_KEY));
     const sealed = await encrypter.encrypt(Bun.file(`${folder}/dump`).stream());
     await Bun.write(`${folder}/sealed`, new Response(sealed));
     const file = Bun.file(`${folder}/sealed`);
@@ -119,7 +119,7 @@ export async function backUp(config: OpsConfig, now = new Date()) {
   const tested = `restore-tests/${week}`;
   const restore = !(await store.exists(tested));
   if (restore) {
-    await testRestore(store.file(key), config.BACKUP_KEY, before!, after!);
+    await testRestore(store.file(key), config.BACKUP_ENCRYPTION_KEY, before!, after!);
     await store.write(tested, now.toISOString());
   }
   log({ level: "info", what: "backup", key, restored: restore });

@@ -1,8 +1,8 @@
 // Looks after a server: backups, tests of them, and a look at the site from outside.
 //   bun src/ops/main.ts                    runs for ever
 //   bun src/ops/main.ts backup             makes one backup now
-//   bun src/ops/main.ts restore <file>     puts it into the empty DATABASE_ADMIN_URL
-//   bun src/ops/main.ts backup-key         makes a new BACKUP_KEY
+//   bun src/ops/main.ts restore <file>     puts it into the empty DB_ADMIN_URL
+//   bun src/ops/main.ts backup-key         makes a new BACKUP_ENCRYPTION_KEY
 import { generateHybridIdentity } from "age-encryption";
 import { readOpsConfig } from "../config.ts";
 import { createHeartbeat } from "../heartbeat.ts";
@@ -44,10 +44,10 @@ async function run() {
 
   log({ level: "info", what: "started", part: "ops", env: config.APP_ENV });
   // A new server needs a moment until the worker has made the tables.
-  const ready = () => withClient(config.DATABASE_BACKUP_URL, countRows);
+  const ready = () => withClient(config.DB_BACKUP_URL, countRows);
   await retry(ready, 5).catch(() => undefined);
-  await retry(() => checkSite(config.PUBLIC_URL), 2).catch(() => undefined);
-  void every(5, "site", () => checkSite(config.PUBLIC_URL));
+  await retry(() => checkSite(config.APP_PUBLIC_URL), 2).catch(() => undefined);
+  void every(5, "site", () => checkSite(config.APP_PUBLIC_URL));
   void every(60, "backup", () => backUp(config));
 }
 
@@ -61,12 +61,12 @@ if (command === undefined) {
 } else if (command === "backup-key") {
   console.log(await generateHybridIdentity());
 } else if (command === "restore" && file) {
-  const admin = process.env["DATABASE_ADMIN_URL"];
-  if (!admin) throw new Error("Set DATABASE_ADMIN_URL to the empty database.");
+  const admin = process.env["DB_ADMIN_URL"];
+  if (!admin) throw new Error("Set DB_ADMIN_URL to the empty database.");
   const config = readOpsConfig();
   const stored = storedBackup(config, file);
   if (!stored) throw new Error("No second place for backups is set.");
-  await restore(stored, config.BACKUP_KEY, admin);
+  await restore(stored, config.BACKUP_ENCRYPTION_KEY, admin);
   await endAllAccess(admin);
   console.log("Restored. Now start the worker, which gives the roles their passwords.");
 } else {

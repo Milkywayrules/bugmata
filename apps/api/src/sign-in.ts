@@ -41,7 +41,7 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
     createHmac("sha256", config.AUTH_SECRET).update(JSON.stringify(parts)).digest("base64url");
 
   function callerOf(headers: Headers | undefined, options: Parameters<typeof getIP>[1]) {
-    const header = config.TRUSTED_IP_HEADER;
+    const header = config.AUTH_TRUSTED_IP_HEADER;
     if (!header) return undefined;
     // Better Auth can take an unknown caller for this machine, so look first.
     const caller = headers && isIP(headers.get(header)?.trim() ?? "") && getIP(headers, options);

@@ -71,7 +71,7 @@ sequenceDiagram
 
 | | CLI | Extension |
 | --- | --- | --- |
-| `redirect_uri` | `http://127.0.0.1:<free port>/callback`, or `[::1]` | The answer of `identity.getRedirectURL()`. The server knows the allowed ones from `EXTENSION_REDIRECTS` |
+| `redirect_uri` | `http://127.0.0.1:<free port>/callback`, or `[::1]` | The answer of `identity.getRedirectURL()`. The server knows the allowed ones from `AUTH_EXTENSION_REDIRECTS` |
 | Opens the page with | The default browser | `identity.launchWebAuthFlow` |
 | May | Read reports and work on them | Create reports |
 | Signs out with | `revokeThisToken` | `revokeThisToken` |

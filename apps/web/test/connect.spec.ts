@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, type Page } from "@playwright/test";
 import * as api from "@bugmata/contract/client";
-import { EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
+import { AUTH_EXTENSION_REDIRECTS } from "../../../scripts/dev-env.ts";
 import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 const random = () => randomBytes(32).toString("base64url");
@@ -109,7 +109,7 @@ test("the extension connects, and the page says so when its window stays open", 
 }) => {
   const program = await startProgram({
     client: "extension",
-    redirect_uri: EXTENSION_REDIRECTS.chrome,
+    redirect_uri: AUTH_EXTENSION_REDIRECTS.chrome,
   });
   await page.goto("/");
   await signIn(page);

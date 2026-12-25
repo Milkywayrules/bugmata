@@ -119,7 +119,7 @@ export function createApp(services: Services, log: typeof toStdout = toStdout) {
     auth.isOpen(c.req.path) ? auth.handle(c.req.raw) : c.notFound(),
   );
 
-  app.use(`${API_PREFIX}/*`, identify(db, auth, config.PUBLIC_URL));
+  app.use(`${API_PREFIX}/*`, identify(db, auth, config.APP_PUBLIC_URL));
   app.use(`${API_PREFIX}/*`, async (c, next) => {
     if (!OPEN_TO_ALL.has(c.req.path)) await requireActor(c);
     return isCapture(c.req) ? largeBody(c, next) : next();

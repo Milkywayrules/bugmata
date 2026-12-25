@@ -21,10 +21,10 @@ const env = {
   ...process.env,
   ...devEnv(DATABASE, mail),
   PORT: String(apiPort),
-  PUBLIC_URL: origin,
+  APP_PUBLIC_URL: origin,
 };
 
-const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
+const admin = new Bun.SQL(devEnv("postgres").DB_ADMIN_URL);
 await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
 await admin.unsafe(`create database ${DATABASE}`);
 await admin.close();

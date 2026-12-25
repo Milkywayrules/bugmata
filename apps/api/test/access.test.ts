@@ -209,7 +209,7 @@ describe("the database itself", () => {
   });
 
   test("the server refuses to start as the owner", async () => {
-    const owner = connect(devEnv("postgres").DATABASE_ADMIN_URL, 1);
+    const owner = connect(devEnv("postgres").DB_ADMIN_URL, 1);
     expect(assertLimitedRole(owner.db)).rejects.toThrow("row security");
     expect(assertLimitedRole(server.db)).resolves.toBeUndefined();
     await Bun.sleep(100);

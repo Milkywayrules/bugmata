@@ -7,10 +7,10 @@ import { log, takeErrors } from "./log.ts";
  * Works with healthchecks.io and its self-hosted version. Only the name of the
  * part and the kind of error leave our server.
  */
-export function createHeartbeat(config: { APP_ENV: string; HEARTBEAT_URL?: string }) {
+export function createHeartbeat(config: { APP_ENV: string; HEALTHCHECKS_PING_URL?: string }) {
   return async (part: string, failure?: string): Promise<boolean> => {
-    if (!config.HEARTBEAT_URL) return true;
-    const address = `${config.HEARTBEAT_URL}/${config.APP_ENV}-${part}${failure ? "/fail" : ""}`;
+    if (!config.HEALTHCHECKS_PING_URL) return true;
+    const address = `${config.HEALTHCHECKS_PING_URL}/${config.APP_ENV}-${part}${failure ? "/fail" : ""}`;
     try {
       const answer = await fetch(`${address}?create=1`, {
         method: "POST",

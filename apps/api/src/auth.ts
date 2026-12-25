@@ -43,10 +43,10 @@ function cleanProfile(change: { name?: string | null; image?: string | null }, i
 export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) {
   const auth = betterAuth({
     appName: "bugmata",
-    baseURL: config.PUBLIC_URL,
+    baseURL: config.APP_PUBLIC_URL,
     basePath: AUTH_PATH,
     secret: config.AUTH_SECRET,
-    trustedOrigins: [config.PUBLIC_URL],
+    trustedOrigins: [config.APP_PUBLIC_URL],
     database: drizzleAdapter(db, {
       provider: "pg",
       schema: {
@@ -70,13 +70,13 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
     },
     advanced: {
       cookiePrefix: "bugmata",
-      useSecureCookies: config.PUBLIC_URL.startsWith("https://"),
+      useSecureCookies: config.APP_PUBLIC_URL.startsWith("https://"),
       // Better Auth would skip this check in tests, and then they prove nothing.
       disableOriginCheck: false,
       // Without a proxy that we trust, a caller could invent this address.
-      ipAddress: config.TRUSTED_IP_HEADER
+      ipAddress: config.AUTH_TRUSTED_IP_HEADER
         ? // One customer of a hosting company often holds a whole /48.
-          { ipAddressHeaders: [config.TRUSTED_IP_HEADER], ipv6Subnet: 48 }
+          { ipAddressHeaders: [config.AUTH_TRUSTED_IP_HEADER], ipv6Subnet: 48 }
         : { disableIpTracking: true },
       database: { generateId: ({ model }) => newId(model === "user" ? "per" : "row") },
     },
@@ -114,7 +114,7 @@ export function createAuth(config: ApiConfig, db: Database, sendMail: SendMail) 
       log: (level, message, ...details) => {
         if (level === "debug") return;
         const failed = details.map(reasonOf).find(Boolean);
-        // Many of these mean that PUBLIC_URL is not the real address.
+        // Many of these mean that APP_PUBLIC_URL is not the real address.
         const why = failed ?? (message.startsWith("Invalid origin") ? "origin" : undefined);
         // Without an error behind it, someone only sent a wrong request. No reason to call us.
         const calm = level === "error" && !failed ? "warn" : level;

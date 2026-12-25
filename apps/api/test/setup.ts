@@ -40,14 +40,14 @@ export function fileOf(type: "image/png" | "video/webm", bytes: number) {
 export async function startApi(change: Record<string, string> = {}) {
   const name = `test_${crypto.randomUUID().replaceAll("-", "")}`;
   const env = { ...devEnv(name), ...change };
-  const admin = new Client({ connectionString: devEnv("postgres").DATABASE_ADMIN_URL });
+  const admin = new Client({ connectionString: devEnv("postgres").DB_ADMIN_URL });
   await admin.connect();
   await admin.query(`create database ${name}`);
   await migrate(readMigrateConfig(env));
 
   const config = readApiConfig(env);
-  const { pool, db } = connect(config.DATABASE_URL);
-  const worker = connect(readWorkerConfig(env).DATABASE_WORKER_URL, 2);
+  const { pool, db } = connect(config.DB_APP_URL);
+  const worker = connect(readWorkerConfig(env).DB_WORKER_URL, 2);
   const mails: Mail[] = [];
   const mailServer = { works: true };
   const logs: Record<string, unknown>[] = [];
@@ -74,7 +74,7 @@ export async function startApi(change: Record<string, string> = {}) {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        origin: config.PUBLIC_URL,
+        origin: config.APP_PUBLIC_URL,
         "x-real-ip": "127.0.0.1",
         ...headers,
       },
@@ -116,7 +116,7 @@ export async function startApi(change: Record<string, string> = {}) {
       fetch: (url, init) => {
         const headers = new Headers(init.headers);
         headers.set("cookie", cookie);
-        headers.set("origin", config.PUBLIC_URL);
+        headers.set("origin", config.APP_PUBLIC_URL);
         return send(url, { ...init, headers });
       },
     };
@@ -150,7 +150,7 @@ export async function startApi(change: Record<string, string> = {}) {
     tokenFor,
     /** Runs SQL as the owner of the database, past all row security. */
     async asOwner(sql: string, values: unknown[] = []) {
-      const client = new Client({ connectionString: env.DATABASE_ADMIN_URL });
+      const client = new Client({ connectionString: env.DB_ADMIN_URL });
       await client.connect();
       try {
         return (await client.query(sql, values)).rows;

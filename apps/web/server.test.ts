@@ -5,7 +5,11 @@ import { createHandler } from "./server.ts";
 
 let folder: string;
 let handle: Awaited<ReturnType<typeof createHandler>>;
-const env = { APP_ENV: "staging", S3_ENDPOINT: "https://files.example/x/", S3_BUCKET: "ours" };
+const env = {
+  APP_ENV: "staging",
+  S3_FILES_ENDPOINT: "https://files.example/x/",
+  S3_FILES_BUCKET: "ours",
+};
 const get = (path: string, method = "GET") =>
   handle(new Request(`https://app.example${path}`, { method }));
 
@@ -44,8 +48,8 @@ test("a wrong way to the API shows, and nothing can be sent here", () => {
 });
 
 test("it does not start without the exact address of the files", async () => {
-  await expect(createHandler(folder, {})).rejects.toThrow("S3_ENDPOINT");
-  for (const S3_ENDPOINT of [
+  await expect(createHandler(folder, {})).rejects.toThrow("S3_FILES_ENDPOINT");
+  for (const S3_FILES_ENDPOINT of [
     "files.example",
     "http://files.example",
     "https://files.example ",
@@ -56,10 +60,14 @@ test("it does not start without the exact address of the files", async () => {
     "https://key:secret@files.example",
   ]) {
     // oxlint-disable-next-line no-await-in-loop
-    await expect(createHandler(folder, { ...env, S3_ENDPOINT })).rejects.toThrow("S3_ENDPOINT");
+    await expect(createHandler(folder, { ...env, S3_FILES_ENDPOINT })).rejects.toThrow(
+      "S3_FILES_ENDPOINT",
+    );
   }
-  for (const S3_BUCKET of ["", " ours", "ours\n", "ours; script-src *", "a,b"]) {
+  for (const S3_FILES_BUCKET of ["", " ours", "ours\n", "ours; script-src *", "a,b"]) {
     // oxlint-disable-next-line no-await-in-loop
-    await expect(createHandler(folder, { ...env, S3_BUCKET })).rejects.toThrow("S3_BUCKET");
+    await expect(createHandler(folder, { ...env, S3_FILES_BUCKET })).rejects.toThrow(
+      "S3_FILES_BUCKET",
+    );
   }
 });

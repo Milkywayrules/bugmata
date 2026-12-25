@@ -21,16 +21,16 @@ async function ensureRole(client: Client, url: string, seesAll = false) {
 
 /** Brings the database up to date. Run it before the API and the worker start. */
 export async function migrate(config: MigrateConfig): Promise<void> {
-  const client = new Client({ connectionString: config.DATABASE_ADMIN_URL });
+  const client = new Client({ connectionString: config.DB_ADMIN_URL });
   await client.connect();
   try {
     // Two deployments at once wait for each other.
     await client.query("select pg_advisory_lock($1)", [LOCK]);
-    await ensureRole(client, config.DATABASE_URL);
-    await ensureRole(client, config.DATABASE_WORKER_URL);
-    if (config.DATABASE_BACKUP_URL) {
+    await ensureRole(client, config.DB_APP_URL);
+    await ensureRole(client, config.DB_WORKER_URL);
+    if (config.DB_BACKUP_URL) {
       // It reads everything and can change nothing.
-      await ensureRole(client, config.DATABASE_BACKUP_URL, true);
+      await ensureRole(client, config.DB_BACKUP_URL, true);
       await client.query("grant pg_read_all_data to bugmata_backup");
     }
     await runMigrations(drizzle(client), {
@@ -38,7 +38,7 @@ export async function migrate(config: MigrateConfig): Promise<void> {
     });
 
     const boss = new PgBoss({
-      connectionString: config.DATABASE_ADMIN_URL,
+      connectionString: config.DB_ADMIN_URL,
       max: 2,
       schedule: false,
       supervise: false,
@@ -68,7 +68,7 @@ async function canConnect(connectionString: string) {
 
 if (import.meta.main) {
   const config = readMigrateConfig();
-  await retry(() => canConnect(config.DATABASE_ADMIN_URL), 1);
+  await retry(() => canConnect(config.DB_ADMIN_URL), 1);
   await migrate(config);
   console.log("The database is up to date.");
 }
