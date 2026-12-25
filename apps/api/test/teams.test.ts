@@ -72,7 +72,7 @@ describe("invitations", () => {
     );
     const mail = server.mails.at(-1)!;
     expect(mail.to).toBe(email);
-    expect(mail.text).toContain(`${server.config.PUBLIC_URL}/invitations`);
+    expect(mail.text).toContain(`${server.config.APP_PUBLIC_URL}/invitations`);
 
     const { invitations } = await api.listReceivedInvitations({ client: guest.client });
     expect(invitations).toHaveLength(1);

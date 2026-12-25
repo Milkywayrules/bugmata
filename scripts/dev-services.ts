@@ -16,7 +16,7 @@ function compose(...args: string[]): void {
 export function startServices(): void {
   compose("up", "--detach", "--wait", "--quiet-pull");
   // This storage server keeps each bucket as a folder.
-  compose("exec", "-T", "storage", "mkdir", "-p", `/data/${devEnv().S3_BUCKET}`);
+  compose("exec", "-T", "storage", "mkdir", "-p", `/data/${devEnv().S3_FILES_BUCKET}`);
 }
 
 if (import.meta.main) {

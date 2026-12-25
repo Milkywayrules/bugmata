@@ -4,7 +4,7 @@ import { mayRedirectTo } from "../src/routes/connections.ts";
 import { failureOf, newReport, startApi } from "./setup.ts";
 
 const EXTENSION = "https://abcdefghijklmnop.chromiumapp.org/";
-const server = await startApi({ EXTENSION_REDIRECTS: `${EXTENSION}, https://two.example/` });
+const server = await startApi({ AUTH_EXTENSION_REDIRECTS: `${EXTENSION}, https://two.example/` });
 const ana = await server.signIn("ana@example.test");
 const nobody: api.ClientSettings = { server: "", fetch: server.send };
 const random = () => Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("base64url");
@@ -25,7 +25,7 @@ async function allow({ asks }: ReturnType<typeof program>) {
   );
   const back = new URL(redirect_to);
   expect(back.searchParams.get("state")).toBe(asks.state);
-  expect(back.searchParams.get("iss")).toBe(new URL(server.config.PUBLIC_URL).origin);
+  expect(back.searchParams.get("iss")).toBe(new URL(server.config.APP_PUBLIC_URL).origin);
   return { back, code: back.searchParams.get("code")! };
 }
 const finish = (code: string, code_verifier: string, redirect_uri: string) =>

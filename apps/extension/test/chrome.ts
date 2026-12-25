@@ -2,10 +2,10 @@
 import { fileURLToPath } from "node:url";
 import { AxeBuilder } from "@axe-core/playwright";
 import { type BrowserContext, test as base, chromium, expect, type Page } from "@playwright/test";
-import { EXTENSION_REDIRECTS, PORTS } from "../../../scripts/dev-env.ts";
+import { AUTH_EXTENSION_REDIRECTS, PORTS } from "../../../scripts/dev-env.ts";
 
 const folder = fileURLToPath(new URL("../.output/chrome-mv3-test", import.meta.url));
-const id = new URL(EXTENSION_REDIRECTS.chrome).hostname.replace(".chromiumapp.org", "");
+const id = new URL(AUTH_EXTENSION_REDIRECTS.chrome).hostname.replace(".chromiumapp.org", "");
 export const at = (page: string) => `chrome-extension://${id}/${page}`;
 export const server = `localhost:${PORTS.extensionTest}`;
 /** The title of the tab that the browser picks by itself when the video asks. */

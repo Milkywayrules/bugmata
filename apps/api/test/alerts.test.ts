@@ -17,7 +17,7 @@ test("an error that nobody heard of is told again", async () => {
   takeErrors();
   const heartbeat = createHeartbeat({
     APP_ENV: "staging",
-    HEARTBEAT_URL: "https://alerts.test/key",
+    HEALTHCHECKS_PING_URL: "https://alerts.test/key",
   });
   log({ level: "error", what: "crash" });
 
@@ -47,7 +47,10 @@ async function refusedAt(step: string, answer: string): Promise<string> {
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const { port } = server.address() as { port: number };
-  const send = createMailer({ MAIL_FROM: "a@example.test", SMTP_URL: `smtp://127.0.0.1:${port}` });
+  const send = createMailer({
+    MAIL_FROM: "a@example.test",
+    MAIL_SMTP_URL: `smtp://127.0.0.1:${port}`,
+  });
   const error = await send({ to: "qa@example.test", subject: "", text: "" }).catch((e: Error) => e);
   server.close();
   return (error as Error).message;

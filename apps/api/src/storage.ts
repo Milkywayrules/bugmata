@@ -9,13 +9,13 @@ const LINK_SECONDS = 5 * 60;
 /** Files live in any S3 service. Browsers send and load them directly. */
 export function createStorage(config: StorageConfig) {
   const client = new AwsClient({
-    accessKeyId: config.S3_ACCESS_KEY_ID,
-    secretAccessKey: config.S3_SECRET_ACCESS_KEY,
-    region: config.S3_REGION,
+    accessKeyId: config.S3_FILES_ACCESS_KEY_ID,
+    secretAccessKey: config.S3_FILES_SECRET_ACCESS_KEY,
+    region: config.S3_FILES_REGION,
     service: "s3",
     retries: 2,
   });
-  const base = `${config.S3_ENDPOINT.replace(/\/+$/, "")}/${config.S3_BUCKET}`;
+  const base = `${config.S3_FILES_ENDPOINT.replace(/\/+$/, "")}/${config.S3_FILES_BUCKET}`;
   const address = (key: string) => new URL(`${base}/${key}`);
 
   return {

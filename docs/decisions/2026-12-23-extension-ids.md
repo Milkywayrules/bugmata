@@ -12,7 +12,7 @@ A sign-in returns to an address that follows from the id of the extension, and o
 
 The store id for Firefox has a random part, so nobody can guess it. It stays out of this repository, its issues and its pull requests until our first upload. After that it is ours, and we write it down here.
 
-A production server lists only the store addresses in `EXTENSION_REDIRECTS`, never the ones for development. The API does not start in production when one of those is in the list.
+A production server lists only the store addresses in `AUTH_EXTENSION_REDIRECTS`, never the ones for development. The API does not start in production when one of those is in the list.
 
 ## Why
 

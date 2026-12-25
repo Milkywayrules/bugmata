@@ -228,7 +228,7 @@ test("old invitations, codes, tokens, sessions and counters go, and fresh ones s
 });
 
 test("the worker's role can run jobs", async () => {
-  const url = server.config.DATABASE_URL.replace("bugmata_app", "bugmata_worker");
+  const url = server.config.DB_APP_URL.replace("bugmata_app", "bugmata_worker");
   const boss = new PgBoss({ connectionString: url, max: 2, migrate: false, createSchema: false });
   await boss.start();
   try {

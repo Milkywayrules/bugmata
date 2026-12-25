@@ -11,7 +11,7 @@ import { createStorage } from "./storage.ts";
 
 // The only file that needs Bun's own server.
 const config = readApiConfig();
-const { pool, db } = connect(config.DATABASE_URL);
+const { pool, db } = connect(config.DB_APP_URL);
 // The worker brings the database up to date. In a deployment, both start together.
 await retry(() => assertMigrated(db), 5);
 await assertLimitedRole(db);

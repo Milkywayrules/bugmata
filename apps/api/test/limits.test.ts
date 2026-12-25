@@ -4,7 +4,7 @@ import { sampleCapture } from "@bugmata/contract/samples";
 import { LIMITS, take, takeMail } from "../src/limits.ts";
 import { failureOf, newReport, startApi } from "./setup.ts";
 
-const server = await startApi({ MAIL_PER_DAY: "100", TRUSTED_IP_HEADER: "x-real-ip" });
+const server = await startApi({ MAIL_PER_DAY: "100", AUTH_TRUSTED_IP_HEADER: "x-real-ip" });
 const qa = await server.signIn("qa@example.test");
 const errorOf = async (call: Promise<unknown>) => (await failureOf(call)).code;
 const setCount = (key: string, count: number) =>

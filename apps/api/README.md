@@ -50,7 +50,7 @@ A code works only in the browser that asked for it, which holds a secret in a co
 
 `src/limits.ts` holds every limit for a person or an address. The counters live in PostgreSQL, so they also hold with several API servers.
 
-`TRUSTED_IP_HEADER` names the header in which your proxy puts the caller's address, such as `x-real-ip`. The proxy must overwrite what the caller sends. Staging and production do not start without it, and send no code when it holds no address or more than one. Otherwise one caller could use up all sign-in emails.
+`AUTH_TRUSTED_IP_HEADER` names the header in which your proxy puts the caller's address, such as `x-real-ip`. The proxy must overwrite what the caller sends. Staging and production do not start without it, and send no code when it holds no address or more than one. Otherwise one caller could use up all sign-in emails.
 
 Set `MAIL_PER_DAY` when your mail provider has a daily limit. Invitations stop at 70% of it, so that people can still sign in, and the log then says `mail-limit-near`.
 
@@ -70,7 +70,7 @@ The reports of a removed member stay with them until an owner or admin hands the
 
 A deleted report is hidden at once. The worker removes it and its files within two hours, because an upload that was already allowed can still be on its way.
 
-The CLI and the extension sign in [through the browser](../../packages/contract/README.md#sign-in-through-the-browser). `EXTENSION_REDIRECTS` lists the addresses of our extensions. Without it, only the CLI can sign in this way.
+The CLI and the extension sign in [through the browser](../../packages/contract/README.md#sign-in-through-the-browser). `AUTH_EXTENSION_REDIRECTS` lists the addresses of our extensions. Without it, only the CLI can sign in this way.
 
 ## Not here yet
 

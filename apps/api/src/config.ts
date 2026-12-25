@@ -14,11 +14,11 @@ const DEVELOPMENT_EXTENSIONS = [
 
 /** Files and links to them travel over the internet, so a real server needs https. */
 function checkStorage(
-  env: { APP_ENV: string; S3_ENDPOINT: string },
+  env: { APP_ENV: string; S3_FILES_ENDPOINT: string },
   context: z.core.$RefinementCtx,
 ) {
-  if (env.APP_ENV !== "development" && !env.S3_ENDPOINT.startsWith("https://")) {
-    context.addIssue({ code: "custom", message: "S3_ENDPOINT must use https" });
+  if (env.APP_ENV !== "development" && !env.S3_FILES_ENDPOINT.startsWith("https://")) {
+    context.addIssue({ code: "custom", message: "S3_FILES_ENDPOINT must use https" });
   }
 }
 
@@ -30,32 +30,32 @@ const isEncrypted = (smtp: string) => {
 const shared = {
   APP_ENV: z.enum(["development", "staging", "production"]),
   /** Such as https://hc-ping.com/<ping key>. Without it, nobody hears about errors. */
-  HEARTBEAT_URL: z
+  HEALTHCHECKS_PING_URL: z
     .url({ protocol: /^https$/ })
     .transform((url) => url.replace(/\/+$/, ""))
     .optional(),
-  S3_ENDPOINT: z.url(),
-  S3_BUCKET: z.string().min(1),
-  S3_REGION: z.string().default("auto"),
-  S3_ACCESS_KEY_ID: z.string().min(1),
-  S3_SECRET_ACCESS_KEY: z.string().min(1),
+  S3_FILES_ENDPOINT: z.url(),
+  S3_FILES_BUCKET: z.string().min(1),
+  S3_FILES_REGION: z.string().default("auto"),
+  S3_FILES_ACCESS_KEY_ID: z.string().min(1),
+  S3_FILES_SECRET_ACCESS_KEY: z.string().min(1),
 };
 
 const apiSchema = z
   .object({
     ...shared,
     PORT: z.coerce.number().int().default(4601),
-    PUBLIC_URL: z.url().transform((url) => new URL(url).origin),
-    DATABASE_URL: databaseUrl("bugmata_app"),
+    APP_PUBLIC_URL: z.url().transform((url) => new URL(url).origin),
+    DB_APP_URL: databaseUrl("bugmata_app"),
     AUTH_SECRET: z.string().min(32),
     MAIL_FROM: z.string().min(3),
-    SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
+    MAIL_SMTP_URL: z.url({ protocol: /^smtps?$/ }).optional(),
     MAIL_FOLDER: z.string().optional(),
     /** What the mail provider allows in a day. Without it, nothing is counted. */
     MAIL_PER_DAY: z.coerce.number().int().min(1).optional(),
-    TRUSTED_IP_HEADER: z.string().optional(),
+    AUTH_TRUSTED_IP_HEADER: z.string().optional(),
     /** Answers of identity.getRedirectURL() in our extensions, with commas between them. */
-    EXTENSION_REDIRECTS: z
+    AUTH_EXTENSION_REDIRECTS: z
       .string()
       .default("")
       .transform((list) =>
@@ -69,8 +69,8 @@ const apiSchema = z
   .superRefine((env, context) => {
     checkStorage(env, context);
     if (env.APP_ENV === "development") {
-      if (!env.SMTP_URL && !env.MAIL_FOLDER) {
-        context.addIssue({ code: "custom", message: "Set SMTP_URL or MAIL_FOLDER" });
+      if (!env.MAIL_SMTP_URL && !env.MAIL_FOLDER) {
+        context.addIssue({ code: "custom", message: "Set MAIL_SMTP_URL or MAIL_FOLDER" });
       }
       return;
     }
@@ -78,9 +78,10 @@ const apiSchema = z
     if (env.MAIL_FOLDER) {
       context.addIssue({ code: "custom", message: "MAIL_FOLDER is for development only" });
     }
-    if (!env.SMTP_URL) context.addIssue({ code: "custom", message: "SMTP_URL is missing" });
-    else if (!isEncrypted(env.SMTP_URL)) {
-      const message = "SMTP_URL must start with smtps:// or end with ?requireTLS=true";
+    if (!env.MAIL_SMTP_URL)
+      context.addIssue({ code: "custom", message: "MAIL_SMTP_URL is missing" });
+    else if (!isEncrypted(env.MAIL_SMTP_URL)) {
+      const message = "MAIL_SMTP_URL must start with smtps:// or end with ?requireTLS=true";
       context.addIssue({ code: "custom", message });
     }
     if (env.AUTH_SECRET.includes(DEVELOPMENT_SECRET)) {
@@ -88,62 +89,64 @@ const apiSchema = z
     }
     if (
       env.APP_ENV === "production" &&
-      env.EXTENSION_REDIRECTS.some((url) => DEVELOPMENT_EXTENSIONS.includes(new URL(url).hostname))
+      env.AUTH_EXTENSION_REDIRECTS.some((url) =>
+        DEVELOPMENT_EXTENSIONS.includes(new URL(url).hostname),
+      )
     ) {
-      const message = "EXTENSION_REDIRECTS has an extension that is for development";
+      const message = "AUTH_EXTENSION_REDIRECTS has an extension that is for development";
       context.addIssue({ code: "custom", message });
     }
     // Without it, nothing limits how often a stranger asks for a code or guesses one.
-    if (!env.TRUSTED_IP_HEADER) {
-      context.addIssue({ code: "custom", message: "TRUSTED_IP_HEADER is missing" });
+    if (!env.AUTH_TRUSTED_IP_HEADER) {
+      context.addIssue({ code: "custom", message: "AUTH_TRUSTED_IP_HEADER is missing" });
     }
-    if (!env.PUBLIC_URL.startsWith("https://")) {
-      context.addIssue({ code: "custom", message: "PUBLIC_URL must use https" });
+    if (!env.APP_PUBLIC_URL.startsWith("https://")) {
+      context.addIssue({ code: "custom", message: "APP_PUBLIC_URL must use https" });
     }
   });
 export type ApiConfig = z.output<typeof apiSchema>;
 
 const workerSchema = z
-  .object({ ...shared, DATABASE_WORKER_URL: databaseUrl("bugmata_worker") })
+  .object({ ...shared, DB_WORKER_URL: databaseUrl("bugmata_worker") })
   .superRefine(checkStorage);
 export type WorkerConfig = z.output<typeof workerSchema>;
 
 const migrateSchema = z.object({
-  DATABASE_ADMIN_URL: z.url(),
-  DATABASE_URL: databaseUrl("bugmata_app"),
-  DATABASE_WORKER_URL: databaseUrl("bugmata_worker"),
+  DB_ADMIN_URL: z.url(),
+  DB_APP_URL: databaseUrl("bugmata_app"),
+  DB_WORKER_URL: databaseUrl("bugmata_worker"),
   /** Only a server that makes backups needs this role. */
-  DATABASE_BACKUP_URL: databaseUrl("bugmata_backup").optional(),
+  DB_BACKUP_URL: databaseUrl("bugmata_backup").optional(),
 });
 export type MigrateConfig = z.output<typeof migrateSchema>;
 
-const { APP_ENV, HEARTBEAT_URL } = shared;
+const { APP_ENV, HEALTHCHECKS_PING_URL } = shared;
 const https = z.url({ protocol: /^https$/ });
 const copyKeys = [
-  "BACKUP_COPY_S3_ENDPOINT",
-  "BACKUP_COPY_S3_BUCKET",
-  "BACKUP_COPY_S3_ACCESS_KEY_ID",
-  "BACKUP_COPY_S3_SECRET_ACCESS_KEY",
+  "S3_BACKUPS_COPY_ENDPOINT",
+  "S3_BACKUPS_COPY_BUCKET",
+  "S3_BACKUPS_COPY_ACCESS_KEY_ID",
+  "S3_BACKUPS_COPY_SECRET_ACCESS_KEY",
 ] as const;
 const opsSchema = z
   .object({
     APP_ENV,
-    HEARTBEAT_URL,
-    PUBLIC_URL: https.transform((url) => new URL(url).origin),
-    DATABASE_BACKUP_URL: databaseUrl("bugmata_backup"),
+    HEALTHCHECKS_PING_URL,
+    APP_PUBLIC_URL: https.transform((url) => new URL(url).origin),
+    DB_BACKUP_URL: databaseUrl("bugmata_backup"),
     /** Made with `backup-key`. Whoever holds it can read every backup. */
-    BACKUP_KEY: z.string().regex(/^AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]+$/),
-    BACKUP_S3_ENDPOINT: https,
-    BACKUP_S3_BUCKET: z.string().min(1),
-    BACKUP_S3_REGION: z.string().default("auto"),
-    BACKUP_S3_ACCESS_KEY_ID: z.string().min(1),
-    BACKUP_S3_SECRET_ACCESS_KEY: z.string().min(1),
+    BACKUP_ENCRYPTION_KEY: z.string().regex(/^AGE-SECRET-KEY-(PQ-)?1[0-9A-Z]+$/),
+    S3_BACKUPS_ENDPOINT: https,
+    S3_BACKUPS_BUCKET: z.string().min(1),
+    S3_BACKUPS_REGION: z.string().default("auto"),
+    S3_BACKUPS_ACCESS_KEY_ID: z.string().min(1),
+    S3_BACKUPS_SECRET_ACCESS_KEY: z.string().min(1),
     /** A second place, with another provider, for one backup of each week. */
-    BACKUP_COPY_S3_ENDPOINT: https.optional(),
-    BACKUP_COPY_S3_BUCKET: z.string().optional(),
-    BACKUP_COPY_S3_REGION: z.string().default("auto"),
-    BACKUP_COPY_S3_ACCESS_KEY_ID: z.string().optional(),
-    BACKUP_COPY_S3_SECRET_ACCESS_KEY: z.string().optional(),
+    S3_BACKUPS_COPY_ENDPOINT: https.optional(),
+    S3_BACKUPS_COPY_BUCKET: z.string().optional(),
+    S3_BACKUPS_COPY_REGION: z.string().default("auto"),
+    S3_BACKUPS_COPY_ACCESS_KEY_ID: z.string().optional(),
+    S3_BACKUPS_COPY_SECRET_ACCESS_KEY: z.string().optional(),
   })
   .refine((env) => new Set(copyKeys.map((key) => env[key] === undefined)).size === 1, {
     message: `Set all of these or none: ${copyKeys.join(", ")}`,
@@ -152,17 +155,35 @@ export type OpsConfig = z.output<typeof opsSchema>;
 
 export type StorageConfig = Pick<
   ApiConfig,
-  "S3_ENDPOINT" | "S3_BUCKET" | "S3_REGION" | "S3_ACCESS_KEY_ID" | "S3_SECRET_ACCESS_KEY"
+  | "S3_FILES_ENDPOINT"
+  | "S3_FILES_BUCKET"
+  | "S3_FILES_REGION"
+  | "S3_FILES_ACCESS_KEY_ID"
+  | "S3_FILES_SECRET_ACCESS_KEY"
 >;
 
 type Env = Record<string, string | undefined>;
+
+/**
+ * Names from before 2026-12-25. A forgotten one could leave the password of the
+ * database owner in the worker, or turn alerts off without a word.
+ */
+const OLD_NAME =
+  /^(DATABASE_(ADMIN_|WORKER_|BACKUP_)?URL|(BACKUP_(COPY_)?)?S3_(ENDPOINT|BUCKET|REGION|ACCESS_KEY_ID|SECRET_ACCESS_KEY)|BACKUP_KEY|SMTP_URL|HEARTBEAT_URL|PUBLIC_URL|TRUSTED_IP_HEADER|EXTENSION_REDIRECTS)$/;
 
 function read<T extends z.ZodType>(schema: T, env: Env): z.output<T> {
   // Coolify passes an empty string for a variable without a value.
   const filled = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ""));
   const result = schema.safeParse(filled);
-  if (result.success) return result.data;
-  const problems = result.error.issues.map((issue) => `- ${issue.path.join(".")} ${issue.message}`);
+  const old =
+    env["APP_ENV"] === "development"
+      ? []
+      : Object.keys(filled).filter((name) => OLD_NAME.test(name));
+  if (result.success && old.length === 0) return result.data;
+  const problems = (result.error?.issues ?? []).map(
+    (issue) => `- ${issue.path.join(".")} ${issue.message}`,
+  );
+  problems.push(...old.map((name) => `- ${name} is an old name. Delete it`));
   throw new Error(`The environment variables are not right:\n${problems.join("\n")}`);
 }
 

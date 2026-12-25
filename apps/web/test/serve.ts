@@ -9,7 +9,7 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const api = fileURLToPath(new URL("../../api", import.meta.url));
 const env = { ...process.env, ...devEnv(DATABASE, MAIL_FOLDER) };
 
-const admin = new Bun.SQL(devEnv("postgres").DATABASE_ADMIN_URL);
+const admin = new Bun.SQL(devEnv("postgres").DB_ADMIN_URL);
 await admin.unsafe(`drop database if exists ${DATABASE} with (force)`);
 await admin.unsafe(`create database ${DATABASE}`);
 await admin.close();

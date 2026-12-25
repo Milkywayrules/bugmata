@@ -8,9 +8,9 @@ import { onStop } from "./stop.ts";
 import { createStorage } from "./storage.ts";
 
 const config = readWorkerConfig();
-const { pool, db } = connect(config.DATABASE_WORKER_URL, 3);
+const { pool, db } = connect(config.DB_WORKER_URL, 3);
 const boss = new PgBoss({
-  connectionString: config.DATABASE_WORKER_URL,
+  connectionString: config.DB_WORKER_URL,
   max: 3,
   migrate: false,
   createSchema: false,

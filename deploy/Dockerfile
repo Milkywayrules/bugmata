@@ -51,7 +51,7 @@ CMD ["bun", "src/server.ts"]
 # Brings the database up to date, forgets the owner's password and then works.
 FROM server AS worker
 HEALTHCHECK --interval=10s --timeout=3s --start-period=300s --start-interval=2s CMD pgrep -xf "bun src/worker.ts"
-CMD ["sh", "-c", "bun src/db/migrate.ts && exec env -u DATABASE_ADMIN_URL -u DATABASE_URL -u DATABASE_BACKUP_URL bun src/worker.ts"]
+CMD ["sh", "-c", "bun src/db/migrate.ts && exec env -u DB_ADMIN_URL -u DB_APP_URL -u DB_BACKUP_URL bun src/worker.ts"]
 
 # Backups need PostgreSQL's own tools, of the same version as the database.
 FROM postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5 AS ops

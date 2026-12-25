@@ -34,14 +34,14 @@ export function connectionRoutes(app: OpenAPIHono<AppEnv>, { db, config }: Servi
   app.openapi(routes.answerConnection, async (c) => {
     const answer = c.req.valid("json");
     const { actor, run } = await enter(c, db, "person");
-    if (!mayRedirectTo(answer.client, answer.redirect_uri, config.EXTENSION_REDIRECTS)) {
+    if (!mayRedirectTo(answer.client, answer.redirect_uri, config.AUTH_EXTENSION_REDIRECTS)) {
       const message = "This server does not know the program that is asking.";
       throw new Failure("invalid_request", message, [{ path: "redirect_uri", message }]);
     }
     const back = new URL(answer.redirect_uri);
     back.searchParams.set("state", answer.state);
     // Says who answers. Otherwise a hostile server could pass a sign-in on to us and get the code.
-    back.searchParams.set("iss", new URL(config.PUBLIC_URL).origin);
+    back.searchParams.set("iss", new URL(config.APP_PUBLIC_URL).origin);
     if (answer.answer === "deny") {
       back.searchParams.set("error", "access_denied");
       return c.json({ redirect_to: back.href }, 200);

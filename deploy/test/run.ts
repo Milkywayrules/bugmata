@@ -49,8 +49,8 @@ await openssl("x509", "-req", "-in", "server.csr", ...signed);
 // The stand-ins read it as other users.
 await chmod(`${certs}/server.key`, 0o644);
 
-const BACKUP_KEY = (await $`docker run --rm bugmata-ops:test backup-key`.text()).trim();
-const env = { ...process.env, CERTS: certs, BACKUP_KEY };
+const BACKUP_ENCRYPTION_KEY = (await $`docker run --rm bugmata-ops:test backup-key`.text()).trim();
+const env = { ...process.env, CERTS: certs, BACKUP_ENCRYPTION_KEY };
 const compose = (...args: string[]) =>
   $`docker compose --file deploy/test/compose.yml ${args}`.env(env);
 const sql = (database: string, query: string) =>
@@ -87,7 +87,7 @@ try {
   const files = await compose("exec", "-T", "files", "ls", "/data/backups/hourly").text();
   const file = files.trim().split("\n").toSorted().at(-1);
   await sql("postgres", "create database restored");
-  const restored = "DATABASE_ADMIN_URL=postgres://postgres:owner@postgres:5432/restored";
+  const restored = "DB_ADMIN_URL=postgres://postgres:owner@postgres:5432/restored";
   const restore = () =>
     compose(
       "exec",

@@ -52,32 +52,34 @@ Staging and production each get their own domain, database, buckets, keys and se
 
 ### Variables
 
+The first word of a name says which part it belongs to: `APP`, `DB`, `S3`, `AUTH`, `MAIL`, `BACKUP` or `HEALTHCHECKS`. The next says what it is for, the last what it is. A new setting [follows this too](../docs/decisions/2026-12-25-names-of-settings.md).
+
 | Name | web | api | worker | ops | Value |
 | --- | --- | --- | --- | --- | --- |
 | `APP_ENV` | ✓ | ✓ | ✓ | ✓ | `staging` or `production` |
-| `S3_ENDPOINT` | ✓ | ✓ | ✓ | | Address of the file storage, with `https` |
-| `S3_BUCKET` | ✓ | ✓ | ✓ | | Name of the bucket for files |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | | ✓ | ✓ | | The key of that bucket |
-| `S3_REGION` | | ✓ | ✓ | | Only if the storage needs one |
-| `PUBLIC_URL` | | ✓ | | ✓ | `https://<domain>` |
-| `HEARTBEAT_URL` | | ✓ | ✓ | ✓ | `https://hc-ping.com/<ping key>` |
-| `DATABASE_URL` | | ✓ | ✓ | | `postgres://bugmata_app:<password 1>@<host>:5432/<database>` |
-| `DATABASE_WORKER_URL` | | | ✓ | | The same with `bugmata_worker:<password 2>` |
-| `DATABASE_BACKUP_URL` | | | ✓ | ✓ | The same with `bugmata_backup:<password 3>` |
-| `DATABASE_ADMIN_URL` | | | ✓ | | The address that Coolify shows for the database |
+| `APP_PUBLIC_URL` | | ✓ | | ✓ | `https://<domain>` |
+| `DB_APP_URL` | | ✓ | ✓ | | `postgres://bugmata_app:<password 1>@<host>:5432/<database>` |
+| `DB_WORKER_URL` | | | ✓ | | The same with `bugmata_worker:<password 2>` |
+| `DB_BACKUP_URL` | | | ✓ | ✓ | The same with `bugmata_backup:<password 3>` |
+| `DB_ADMIN_URL` | | | ✓ | | The address that Coolify shows for the database |
+| `S3_FILES_ENDPOINT` | ✓ | ✓ | ✓ | | Address of the file storage, with `https` |
+| `S3_FILES_BUCKET` | ✓ | ✓ | ✓ | | Name of the bucket for files |
+| `S3_FILES_ACCESS_KEY_ID`, `S3_FILES_SECRET_ACCESS_KEY` | | ✓ | ✓ | | The key of that bucket |
+| `S3_FILES_REGION` | | ✓ | ✓ | | Only if the storage needs one |
+| `S3_BACKUPS_ENDPOINT`, `S3_BACKUPS_BUCKET`, `S3_BACKUPS_ACCESS_KEY_ID`, `S3_BACKUPS_SECRET_ACCESS_KEY` | | | | ✓ | Bucket for backups and its key |
+| `S3_BACKUPS_REGION` | | | | ✓ | Only if the storage needs one |
+| `S3_BACKUPS_COPY_…`, the same five | | | | ✓ | The second provider. Leave them all out until you have one |
 | `AUTH_SECRET` | | ✓ | | | 32 random characters or more |
-| `SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `bugmata <hello@<domain>>` |
+| `AUTH_TRUSTED_IP_HEADER` | | ✓ | | | `x-real-ip`. Coolify's proxy overwrites it, whatever the caller sends |
+| `AUTH_EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions. Leave it out in production until the first upload to a store, which gives the address. Until then only the CLI can connect |
+| `MAIL_SMTP_URL`, `MAIL_FROM` | | ✓ | | | `smtps://<user>:<password>@<host>:465`, `bugmata <hello@<domain>>` |
 | `MAIL_PER_DAY` | | ✓ | | | What the mail provider allows in a day |
-| `TRUSTED_IP_HEADER` | | ✓ | | | `x-real-ip`. Coolify's proxy overwrites it, whatever the caller sends |
-| `EXTENSION_REDIRECTS` | | ✓ | | | Addresses of our extensions. Leave it out in production until the first upload to a store, which gives the address. Until then only the CLI can connect |
-| `BACKUP_KEY` | | | | ✓ | From step 3 |
-| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY_ID`, `BACKUP_S3_SECRET_ACCESS_KEY` | | | | ✓ | Bucket for backups and its key |
-| `BACKUP_S3_REGION` | | | | ✓ | Only if the storage needs one |
-| `BACKUP_COPY_S3_…`, the same five | | | | ✓ | The second provider. Leave them all out until you have one |
+| `BACKUP_ENCRYPTION_KEY` | | | | ✓ | From step 3 |
+| `HEALTHCHECKS_PING_URL` | | ✓ | ✓ | ✓ | `https://hc-ping.com/<ping key>` |
 
 Passwords 1 to 3 are new, and letters and digits are enough. The worker creates these three roles, or changes their passwords. It holds the administrator's address only while it updates the database.
 
-If a service such as a content delivery network stands in front of the proxy, `x-real-ip` holds that service's address, and everyone shares one limit. Then change `TRUSTED_IP_HEADER` first.
+If a service such as a content delivery network stands in front of the proxy, `x-real-ip` holds that service's address, and everyone shares one limit. Then change `AUTH_TRUSTED_IP_HEADER` first.
 
 ## New versions
 
@@ -85,7 +87,7 @@ If a service such as a content delivery network stands in front of the proxy, `x
 
 - **Staging** uses the `-staging` tags. When the secrets `DEPLOY_URL` and `DEPLOY_TOKEN` are set in the GitHub environment `staging`, a merge updates it. Let this environment accept only the branch `main`, or anyone who can push a branch can read its secrets. The address is `https://<coolify>/api/v1/deploy?uuid=<worker>,<api>,<web>,<ops>`, and the token may only have the permission `deploy`.
 - **Production** uses the tags of one commit that worked on staging. The owner puts them into Coolify by hand.
-- **Going back** means putting in the tags of the commit before. The database stays as it is, which works because each migration also fits the version before.
+- **Going back** means putting in the tags of the commit before. The database stays as it is, which works because each migration also fits the version before. Versions from before 25 December 2026 use [other names for settings](../docs/decisions/2026-12-25-names-of-settings.md). To go back that far, swap the names. Never keep both, because an old name can leave the password of the database owner in the worker.
 
 ## Alerts
 
@@ -117,7 +119,7 @@ Only the name of the part, and which kinds of errors it had, leave our server. T
 4. Open the terminal of `ops` in Coolify and run this. It refuses a database that already holds something.
 
    ```sh
-   DATABASE_ADMIN_URL='<address of the new database>' bun src/ops/main.ts restore hourly/<time>.dump.age
+   DB_ADMIN_URL='<address of the new database>' bun src/ops/main.ts restore hourly/<time>.dump.age
    ```
 
 5. Put the new database into the variables of all parts. Start `worker`, then the others.

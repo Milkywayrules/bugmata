@@ -12,14 +12,14 @@ x-ours: &ours
 
 x-env: &env
   APP_ENV: staging
-  PUBLIC_URL: https://app.staging.test
+  APP_PUBLIC_URL: https://app.staging.test
   NODE_EXTRA_CA_CERTS: /certs/ca.pem
-  HEARTBEAT_URL: https://alerts.staging.test/key
-  S3_ENDPOINT: https://files.staging.test
-  S3_BUCKET: files
-  S3_REGION: us-east-1
-  S3_ACCESS_KEY_ID: test
-  S3_SECRET_ACCESS_KEY: testtest
+  HEALTHCHECKS_PING_URL: https://alerts.staging.test/key
+  S3_FILES_ENDPOINT: https://files.staging.test
+  S3_FILES_BUCKET: files
+  S3_FILES_REGION: us-east-1
+  S3_FILES_ACCESS_KEY_ID: test
+  S3_FILES_SECRET_ACCESS_KEY: testtest
 
 services:
   web:
@@ -32,40 +32,40 @@ services:
     image: bugmata-api:test
     environment:
       <<: *env
-      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
+      DB_APP_URL: postgres://bugmata_app:app@postgres:5432/bugmata
       AUTH_SECRET: only-for-this-test-only-for-this-test
       MAIL_FROM: bugmata <hello@staging.test>
-      SMTP_URL: smtps://mail.staging.test:1025
+      MAIL_SMTP_URL: smtps://mail.staging.test:1025
       MAIL_PER_DAY: "100"
-      TRUSTED_IP_HEADER: x-real-ip
+      AUTH_TRUSTED_IP_HEADER: x-real-ip
 
   worker:
     <<: *ours
     image: bugmata-worker:test
     environment: &worker
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
-      DATABASE_URL: postgres://bugmata_app:app@postgres:5432/bugmata
-      DATABASE_WORKER_URL: postgres://bugmata_worker:worker@postgres:5432/bugmata
-      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
+      DB_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
+      DB_APP_URL: postgres://bugmata_app:app@postgres:5432/bugmata
+      DB_WORKER_URL: postgres://bugmata_worker:worker@postgres:5432/bugmata
+      DB_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
 
   ops:
     <<: *ours
     image: bugmata-ops:test
     environment:
       <<: *env
-      DATABASE_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
-      BACKUP_KEY: ${BACKUP_KEY}
-      BACKUP_S3_ENDPOINT: https://files.staging.test
-      BACKUP_S3_BUCKET: backups
-      BACKUP_S3_REGION: us-east-1
-      BACKUP_S3_ACCESS_KEY_ID: test
-      BACKUP_S3_SECRET_ACCESS_KEY: testtest
-      BACKUP_COPY_S3_ENDPOINT: https://files.staging.test
-      BACKUP_COPY_S3_BUCKET: copies
-      BACKUP_COPY_S3_REGION: us-east-1
-      BACKUP_COPY_S3_ACCESS_KEY_ID: test
-      BACKUP_COPY_S3_SECRET_ACCESS_KEY: testtest
+      DB_BACKUP_URL: postgres://bugmata_backup:backup@postgres:5432/bugmata
+      BACKUP_ENCRYPTION_KEY: ${BACKUP_ENCRYPTION_KEY}
+      S3_BACKUPS_ENDPOINT: https://files.staging.test
+      S3_BACKUPS_BUCKET: backups
+      S3_BACKUPS_REGION: us-east-1
+      S3_BACKUPS_ACCESS_KEY_ID: test
+      S3_BACKUPS_SECRET_ACCESS_KEY: testtest
+      S3_BACKUPS_COPY_ENDPOINT: https://files.staging.test
+      S3_BACKUPS_COPY_BUCKET: copies
+      S3_BACKUPS_COPY_REGION: us-east-1
+      S3_BACKUPS_COPY_ACCESS_KEY_ID: test
+      S3_BACKUPS_COPY_SECRET_ACCESS_KEY: testtest
 
   # Only started by hand, after a restore.
   migrate-restored:
@@ -75,7 +75,7 @@ services:
     command: ["bun", "src/db/migrate.ts"]
     environment:
       <<: *worker
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/restored
+      DB_ADMIN_URL: postgres://postgres:owner@postgres:5432/restored
 
   # Looks at everything as a person, from the same network.
   check:
@@ -86,7 +86,7 @@ services:
     volumes: ["${CERTS}:/certs:ro", "./check.ts:/app/apps/api/check/check.ts:ro"]
     environment:
       <<: *env
-      DATABASE_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
+      DB_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
 
   postgres:
     image: postgres:18-alpine

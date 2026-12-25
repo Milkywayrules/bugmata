@@ -17,10 +17,10 @@ export const isRefusedAddress = (message: string) => /refused this address: 5\d\
 
 /** Any SMTP server works. In development, mail lands in a folder instead. */
 export function createMailer(
-  config: Pick<ApiConfig, "MAIL_FROM" | "SMTP_URL" | "MAIL_FOLDER">,
+  config: Pick<ApiConfig, "MAIL_FROM" | "MAIL_SMTP_URL" | "MAIL_FOLDER">,
 ): SendMail {
-  if (config.SMTP_URL) {
-    const transport = createTransport(config.SMTP_URL, { from: config.MAIL_FROM });
+  if (config.MAIL_SMTP_URL) {
+    const transport = createTransport(config.MAIL_SMTP_URL, { from: config.MAIL_FROM });
     return async (mail) => {
       try {
         await transport.sendMail(mail);
