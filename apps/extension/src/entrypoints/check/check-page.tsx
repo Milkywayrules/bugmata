@@ -217,8 +217,10 @@ function Check({
       await saving.current;
       onSent(await send(draft, choices, setShare));
     } catch (error) {
+      // First what was saved, because it says whether the server may have a part.
+      const saved = await readDraft(draft.id).catch(() => undefined);
+      setDraft(saved ?? { ...draft, reported: true });
       setShare(undefined);
-      setDraft((await readDraft(draft.id)) ?? draft);
       if (error instanceof Problem) {
         return setProblem({ title: problemText.notSent.title, text: error.message });
       }
@@ -243,6 +245,9 @@ function Check({
   }, [waiting]);
 
   async function removeAll() {
+    if (busy) return;
+    // Otherwise it could go out while it is being deleted.
+    setWaiting(false);
     await saving.current;
     await forget(draft.id, false);
     onDeleted({ mayBeOnServer: mayBeOnServer(draft) });

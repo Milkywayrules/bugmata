@@ -591,6 +591,27 @@ test("says after deleting whether a part may be on the server", async ({ context
   await expect(check.getByText("Nothing was sent")).toHaveCount(0);
 });
 
+test("remembers an earlier try when the server refuses the next one", async ({ context, shop }) => {
+  await record(shop);
+  const check = await stop(shop);
+  await fillIn(check, "Refused later");
+  const storage = "http://127.0.0.1:4690/**";
+  await context.route(storage, (route) => route.abort());
+  await submit(check);
+  await expect(check.getByRole("alert")).toBeVisible();
+  // What the server answers when somebody has deleted the report meanwhile.
+  await context.route(/\/projects\/[^/]+\/reports$/, (route) =>
+    route.fulfill({
+      status: 400,
+      json: { error: { code: "invalid_request", message: "Already used", fields: [] } },
+    }),
+  );
+  await submit(check);
+  await expect(check.getByLabel("Title")).toBeEditable();
+  await remove(check);
+  await expect(check.getByText("Part of it may already be on the server.")).toBeVisible();
+});
+
 test("opens a recording in one tab only", async ({ context, shop }) => {
   await record(shop);
   const check = await stop(shop);
