@@ -145,7 +145,11 @@ function loop(browser: BrowserName) {
             reproductions[bug.id]!.whenBroken,
           );
           const full = await person.read(await submit(bug));
-          assert.deepEqual(lacks(full, bug), []);
+          const { steps, network, logs } = full;
+          // Without this, nobody can tell later whether one entry or all of them were lost.
+          const got = { steps, requests: network.length, logs: logs.length };
+          const lost = lacks(full, bug);
+          assert.deepEqual(lost, [], `${lost.join("\n")}\nThe report has ${JSON.stringify(got)}`);
           await assertNoLeaks(full.everything);
         });
       }

@@ -304,6 +304,8 @@ export async function take(
 ): Promise<void> {
   const live = await readLive();
   if (!live || sender.tab?.id !== live.tabId) return;
+  // A page that hung or slept can still have something of the recording from before.
+  if (message.recording !== live.id) return;
   // Our script stays in an open page after QA takes the permission back. A frame
   // without an address of its own belongs to its page.
   // While the recording is paused, only the page that QA just left may finish its part.
@@ -453,8 +455,8 @@ export async function finish(): Promise<string | undefined> {
   }
   const endedAt = Date.now();
   try {
-    await leaveTab(live);
-    // What the tab sent just now waits behind us in the queue, so let it in first.
+    await leaveTab(live, true);
+    // The page waits until we have its last entries, but its frames do not.
     await new Promise((resolve) => {
       setTimeout(resolve, 150);
     });
@@ -465,9 +467,9 @@ export async function finish(): Promise<string | undefined> {
   }
 }
 
-async function leaveTab(live: Live): Promise<void> {
+async function leaveTab(live: Live, keep: boolean): Promise<void> {
   await unwatchSites();
-  const message: Broadcast = { type: "finish_tab" };
+  const message: Broadcast = { type: "finish_tab", keep };
   await browser.tabs.sendMessage(live.tabId, message).catch(() => undefined);
 }
 
@@ -519,7 +521,7 @@ async function makeDraft(id: string, endedAt: number): Promise<string | undefine
 export async function discard(): Promise<void> {
   const live = await readLive();
   if (!live) return;
-  await leaveTab(live);
+  await leaveTab(live, false);
   await forget(live.id, true);
   await showState(undefined);
   await toPages({ type: "finished", draftId: null });

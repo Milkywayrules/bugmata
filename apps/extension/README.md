@@ -32,6 +32,8 @@ flowchart LR
 | Video | [entrypoints/video](src/entrypoints/video) | One tab in Chrome, one window in Firefox |
 | Check | [entrypoints/check](src/entrypoints/check) | Shows everything, and sends it |
 
+The browser may stop the background at any time, also in the middle of a message. So the script beside the page sends an entry again when no answer comes, up to three times in a row. At the end it waits up to two seconds for the last answers. Each message names its recording, so that nothing late gets into the next one.
+
 Our scripts run only in allowed sites and only during a recording. On any other site the recording pauses, and a video turns black and silent. The browser tells us about another site only after it is there, so a piece of video is stored only once we saw that the tab was still on an allowed site. That costs up to half a second of video before QA leaves, more on a busy machine, and up to about two seconds after they come back, until the page is painted.
 
 **What it does not see:** requests from workers, `sendBeacon`, `WebSocket` and the loading of images, scripts and pages. Frames from sites that QA did not allow. A page can also notice the recorder and switch off its view of requests and console messages. Whatever happened before QA pressed Record. The report lists worker requests and frames as missing.

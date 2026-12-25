@@ -30,6 +30,8 @@ import { isEditShortcut, isTextKey, leavesValue, mayEdit, nameOfKey } from "./ke
 import type { Broadcast, Entry, Hidden, HelloAnswer, TabMessage } from "./messages.ts";
 
 const SEND_EVERY = 200;
+const MOST_FAILURES = 3;
+const LONGEST_GOODBYE = 2000;
 /** Moving the mouse less than this while pressing is a click. */
 const DRAG_PIXELS = 10;
 const SCROLL_PAUSE = 1000;
@@ -104,6 +106,11 @@ function isWell(message: PageMessage): boolean {
   return message?.type === "moved";
 }
 
+const pause = (ms: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
 export function watchTab(onEnd: () => void): void {
   const typed = new TypedValues();
   const isTop = window === window.top;
@@ -117,6 +124,13 @@ export function watchTab(onEnd: () => void): void {
   let session: HelloAnswer | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let entries = 0;
+  /** What we sent and the background does not have yet, by the number of the message. */
+  const onTheWay = new Map<number, { sent: [string, Draft][]; newFrames: string[] }>();
+  /** The last message with this entry, because an entry can change and go out again. */
+  const newest = new Map<string, number>();
+  let messages = 0;
+  let failures = 0;
+  let again: ReturnType<typeof setTimeout> | undefined;
 
   // ---- Sending -------------------------------------------------------------
 
@@ -156,26 +170,69 @@ export function watchTab(onEnd: () => void): void {
   function send(): void {
     clearTimeout(timer);
     timer = undefined;
-    if (!session) return;
+    if (!session || ended) return;
     for (const frame of document.querySelectorAll<HTMLIFrameElement>("iframe,frame")) {
       const address = URL.parse(frame.src, document.baseURI);
       if (address && /^https?:$/.test(address.protocol)) frames.add(address.origin);
     }
     const newFrames = [...frames].filter((frame) => !toldFrames.has(frame));
     if (waiting.size === 0 && newFrames.length === 0) return;
+    const sent = [...waiting];
     const message: TabMessage = {
       type: "entries",
-      entries: [...waiting].map(finishEntry),
+      recording: session.id,
+      entries: sent.map(finishEntry),
       frames: newFrames,
     };
     waiting.clear();
     for (const frame of newFrames) toldFrames.add(frame);
+    messages += 1;
+    const number = messages;
+    onTheWay.set(number, { sent, newFrames });
+    for (const [key] of sent) newest.set(key, number);
     try {
-      browser.runtime.sendMessage(message).catch(end);
+      browser.runtime.sendMessage(message).then(
+        (taken) => (taken ? arrived(number) : failed(number, false)),
+        () => failed(number, true),
+      );
     } catch {
       // The extension was updated or removed, and nobody listens anymore.
       end();
     }
+  }
+
+  function arrived(number: number): void {
+    failures = 0;
+    for (const [key] of onTheWay.get(number)?.sent ?? []) {
+      if (newest.get(key) === number) newest.delete(key);
+    }
+    onTheWay.delete(number);
+  }
+
+  /** Lets the entries of a message wait again, except those that have changed since then. */
+  function takeBack(number: number): void {
+    const { sent, newFrames } = onTheWay.get(number)!;
+    onTheWay.delete(number);
+    for (const [key, draft] of sent) {
+      if (newest.get(key) === number && !waiting.has(key)) waiting.set(key, draft);
+    }
+    for (const frame of newFrames) toldFrames.delete(frame);
+  }
+
+  /** The browser can stop the background in the middle of a message, and starts it for the next. */
+  function failed(number: number, isGone: boolean): void {
+    if (ended || !onTheWay.has(number)) return;
+    // Several messages can fail at once, and that counts as one time.
+    if (!again && ++failures > MOST_FAILURES) {
+      onTheWay.delete(number);
+      if (isGone) end();
+      return;
+    }
+    takeBack(number);
+    again ??= setTimeout(() => {
+      again = undefined;
+      send();
+    }, SEND_EVERY);
   }
 
   // ---- Steps ---------------------------------------------------------------
@@ -756,13 +813,26 @@ export function watchTab(onEnd: () => void): void {
     cleanups.push(() => target.removeEventListener(name, guarded, options));
   }
 
-  async function hello(): Promise<void> {
-    const answer = (await browser.runtime
-      .sendMessage({ type: "hello" } satisfies TabMessage)
-      .catch(() => null)) as HelloAnswer | null | undefined;
+  let isGreeted = false;
+  /** `old` is what a page that slept has kept of the recording from before. */
+  async function hello(old?: { recording: string; keys: string[] }, tries = 0): Promise<void> {
+    let answer: HelloAnswer | null | undefined;
+    try {
+      answer = await browser.runtime.sendMessage({ type: "hello" } satisfies TabMessage);
+    } catch {
+      if (tries === MOST_FAILURES) return end();
+      await pause(SEND_EVERY);
+      return ended ? undefined : hello(old, tries + 1);
+    }
     // This tab is not the one that QA records, or the recording is over.
     if (!answer) return end();
-    const isNew = !session;
+    const isNew = !isGreeted;
+    isGreeted = true;
+    if (old && old.recording !== answer.id) {
+      for (const key of old.keys) waiting.delete(key);
+      open.clear();
+      quiet = undefined;
+    }
     session = answer;
     if (isNew && performance.timeOrigin > answer.startedAt) {
       const steps = [...waiting];
@@ -776,22 +846,38 @@ export function watchTab(onEnd: () => void): void {
   const onMessage = (message: Broadcast, _: unknown, reply: (answer: unknown) => void) => {
     if (message.type === "are_you_there" && isTop) reply(true);
     if (message.type === "finish_tab") {
-      try {
-        finishEdit();
-        send();
-      } finally {
-        end();
+      if (!message.keep) end();
+      const left = leave().catch(console.debug);
+      if (isTop) {
+        void left.then(() => reply(true));
+        // Keeps the connection open until the answer is there.
+        return true;
       }
-      if (isTop) reply(true);
     }
     return undefined;
   };
+
+  /** Waits until the background has everything, but not for long, because we have to leave. */
+  async function leave(): Promise<void> {
+    try {
+      if (ended) return;
+      finishEdit();
+      send();
+      const until = Date.now() + LONGEST_GOODBYE;
+      // Someone can also stop so soon that we don't know yet which recording this is.
+      const isDone = () => ended || (session && waiting.size === 0 && onTheWay.size === 0);
+      while (!isDone() && Date.now() < until) await pause(20);
+    } finally {
+      end();
+    }
+  }
 
   let ended = false;
   function end(): void {
     if (ended) return;
     ended = true;
     clearTimeout(timer);
+    clearTimeout(again);
     for (const cleanup of cleanups) cleanup();
     window.dispatchEvent(new CustomEvent(TO_PAGE));
     onEnd();
@@ -828,9 +914,13 @@ export function watchTab(onEnd: () => void): void {
   });
   listen(window, "pageshow", (event: PageTransitionEvent) => {
     if (!event.persisted) return;
-    // The page was only asleep. The recording may be over since then.
+    // The page was only asleep. The recording may be over since then, or another one is on.
+    // A message that was on its way when it fell asleep never gets an answer.
+    for (const number of onTheWay.keys()) takeBack(number);
+    const old = session && { recording: session.id, keys: [...waiting.keys()] };
+    session = undefined;
     onMoved(Date.now());
-    void hello();
+    void hello(old);
   });
   browser.runtime.onMessage.addListener(onMessage as never);
   cleanups.push(() => browser.runtime.onMessage.removeListener(onMessage as never));
