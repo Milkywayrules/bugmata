@@ -6,12 +6,12 @@ description: Writes or fixes text so it sounds like a person, in English or Indo
 People will read this text in a feed, a chat or the app. It has to sound like a colleague wrote it. Posts do not announce that AI helped, because that reads as a disclaimer. When someone asks, we say yes, and we turn on a platform's AI label where its rules ask for it.
 
 1. **Name the reader and the place.** One person, one place, such as "a QA in a Jakarta startup, on Threads".
-2. **Write each language from the idea, never from the other text.** For Indonesian, read [references/indonesian.md](references/indonesian.md) first, put the English text away, and write what that reader would say to a colleague. The two versions may have different jokes, examples and lengths. Only the facts must match.
-3. **For posts, videos and jokes, give it a speaker.** Skip this step for app text, errors, payments, security and customer messages, which stay short and clear. Decide who says this line, how they feel right now and what they want from the other person. Then follow [Sound like somebody](#sound-like-somebody).
+2. **Write each language from the idea, never from the other text.** For Indonesian, read [references/indonesian.md](references/indonesian.md) first, put the English text away, and write what that reader would say to a colleague. The two versions may have different jokes, examples and lengths. Only the facts must match. For an Indonesian caption, post or reply on social media, also follow [references/netizen.md](references/netizen.md).
+3. **For posts, videos and jokes, give it a speaker.** Skip this step for app text, errors, payments, security and customer messages, which stay short and clear. Decide who says this line, how they feel right now and what they want from the other person. Then follow [Sound like somebody](#sound-like-somebody). For a video, or a post that has to stop somebody, pick an opening from [references/openings.md](references/openings.md).
 4. **Cut what sounds generated.** Go through the list below.
 5. **Say it out loud.** Change every sentence that you would not say to a colleague.
 6. **Run the check.** `python3 .claude/skills/bugmata-write-like-a-human/scripts/check_text.py <file>`, or pipe text into it. It finds known phrases only, so a clean result does not prove that the text sounds natural.
-7. **Learn from corrections.** When the owner changes a line, add the before and after to the table in `references/indonesian.md`, or to the English one below.
+7. **Learn from corrections.** When the owner changes a line, add the before and after to the table in `references/indonesian.md`, or to the English one below. These files are the source. A document or page made for the owner only shows them, so nothing may live there alone.
 
 ## Sound like somebody
 

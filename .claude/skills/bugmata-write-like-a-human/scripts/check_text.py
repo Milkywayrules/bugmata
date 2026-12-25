@@ -12,13 +12,14 @@ PATTERNS = {
     "long dash": r"[—]",
     "stock English phrase": r"\b(?:seamless(?:ly)?|game[- ]changer|unlock|delve|leverage|elevate|in today's|here's the thing|let that sink in|at its core)\b",
     "not X, it's Y": r"\b(?:it's|this is) not (?:just |only )?[^.\n]{1,40}[,.] it's\b",
-    "tidak hanya, tetapi juga": r"\b(?:tidak|nggak|bukan) (?:hanya|cuma|sekadar)\b[^.\n]{1,60}\b(?:tetapi|tapi|melainkan)\b",
+    "tidak hanya, tetapi juga": r"\b(?:tidak|nggak|gak|ga|bukan) (?:hanya|cuma|sekadar)\b[^.\n]{1,60}\b(?:tetapi|tapi|melainkan)\b",
     "office Indonesian": r"\b(?:dalam rangka|di era digital|adapun|guna meningkatkan|dapat dengan mudah)\b",
     "English idiom in Indonesian": r"\b(?:kata terakhir|di penghujung hari|level berikutnya|akar masalahnya)\b",
+    "brand slang": r"\b(?:(?:halo|hai) (?:gaes|guys|sobat)|gaes|kuy|santuy|mantul|gercep)\b",
     "translated tech word": r"\b(?:kutu|galat|peramban|tangkapan layar|jalur bahagia)\b",
 }
 FORMAL = r"\bAnda\b"
-CASUAL = r"\b(?:nggak|gak|udah|banget|kok|sih|nge-\w+)\b"
+CASUAL = r"\b(?:nggak|gak|(?-i:ga)|gabisa|gatau|gausah|gaada|kalo|udah|banget|kok|sih|nge-\w+)\b"
 
 
 def check(text):
@@ -41,10 +42,16 @@ def self_test():
         "Kata terakhir di tangan manusia.",
         "Ada kutu di halaman bayar.",
         "A seamless way — really.",
+        "Halo gaes, bug-nya udah di-fix.",
+        "Anda ga perlu daftar.",
+        "Anda gabisa login.",
+        "Ga cuma cepet, tapi juga gampang.",
     ]
     good = [
         "Udah aku fix, coba lagi ya.",
         "Test-nya ijo semua, soalnya test-nya yang diganti.",
+        "Anda bisa memakai GA untuk statistik.",
+        "gaada yg jalan kalo servernya mati",
         "Read the test diff before the code diff.",
         "Pembayaran berhasil. Anda bisa menutup halaman ini.",
     ]

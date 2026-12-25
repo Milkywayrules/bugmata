@@ -6,14 +6,16 @@ Translated Indonesian is easy to spot: the grammar is right, but nobody talks li
 
 | Place | Reader is | We are | Tone |
 | --- | --- | --- | --- |
-| TikTok, Instagram, Threads, Facebook | kamu | kami, or nobody | Casual: udah, nggak, banget, sih, kok |
-| LinkedIn, X, Bluesky, Reddit | kamu, kalian | kami, or aku for a person | Casual, with fewer jokes and full sentences on LinkedIn |
+| TikTok, Instagram, Threads, Facebook | kamu | kami, or nobody | Casual, typed the way people type: ga, udah, kalo, yg. See [netizen.md](netizen.md) |
+| Voices and subtitles in videos | kamu, or lo | the character | Casual, as spoken: nggak, udah, kalau, sih, kok |
+| X, Bluesky | kamu, kalian | kami, or aku for a person | Casual, also typed as in [netizen.md](netizen.md) |
+| LinkedIn, Reddit | kamu, kalian | kami, or aku for a person | Casual with normal spelling, fewer jokes and full sentences |
 | Message to someone we know | kamu, or their name | aku | Casual and short |
 | Message to a community or company | Kak, Bapak/Ibu, or the team's name | kami | Polite, but not a letter from an office |
 | App and website | kamu | kami | Neutral: sudah, tidak. No slang |
 | Legal and payment pages | Anda | kami | Formal |
 
-Don't mix registers in one text. "Anda" next to "nggak" sounds wrong. Leave out Jakarta's "lo/gue" unless the owner asks for it.
+Don't mix registers in one text. "Anda" next to "nggak" sounds wrong. Use Jakarta's "lo/gue" only for a character or a piece that is labelled for it.
 
 ## Keep the English words that people use at work
 
@@ -78,10 +80,11 @@ The first rows come from our own first drafts. Add every correction from the own
 | Tes hijau belum tentu bug-nya hilang. | Test-nya ijo semua, soalnya test-nya yang diganti. | Lesson replaced by the situation |
 | Baru fix | Beneran fix | "Baru" also reads as "just now" |
 | Pesanku belum mendapat jawaban. | Udah nanya dari tadi, nggak dibales-bales. | This is how people complain |
+| Captions with "nggak", "kalau" and "yang" everywhere | ga, kalo, and yg mixed with yang | Correct, but almost nobody types that. The owner picked the typed version |
 | siapa yang berhak bilang bug udah beres? | siapa yang boleh nge-close tiket: dev atau QA? | A question that people can answer |
 
 ## Where this comes from
 
-The general method follows [blader/humanizer](https://github.com/blader/humanizer), and the "which English sentence is behind this" question comes from [adhiprib/humanizer-indonesia](https://github.com/adhiprib/humanizer-indonesia). Both are MIT. We did not install the Indonesian one: it is made for academic and semi-formal text, and it asks for English terms in italics with a translation, which is the opposite of what a caption needs.
+The general method follows [blader/humanizer](https://github.com/blader/humanizer), and the "which English sentence is behind this" question comes from [adhiprib/humanizer-indonesia](https://github.com/adhiprib/humanizer-indonesia). Both are MIT. How people type on social media comes from [warganetizer](https://github.com/dipqi/warganetizer), see [netizen.md](netizen.md#where-this-comes-from). We did not install humanizer-indonesia: it is made for academic and semi-formal text, and it asks for English terms in italics with a translation, which is the opposite of what a caption needs.
 
 The word lists are a first version based on judgment. The owner's corrections win over anything on this page.
