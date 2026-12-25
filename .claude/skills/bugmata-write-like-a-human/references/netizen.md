@@ -9,7 +9,7 @@ Text on a screen and text in a mouth are two things. Captions follow this page. 
 | Written so far | Typed |
 | --- | --- |
 | nggak | ga. On Facebook gak is just as common |
-| nggak ada, nggak bisa, nggak tahu, nggak usah | gaada, gabisa, gatau, gausah. Mostly X and TikTok comments |
+| nggak ada, nggak bisa, nggak tahu, nggak usah | gaada, gabisa, gatau, gausah. Mostly X and Threads. Written apart is fine too |
 | kalau | kalo |
 | yang | yg and yang mixed in the same text |
 | banget | bgt or banget |

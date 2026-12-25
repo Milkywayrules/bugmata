@@ -4,11 +4,11 @@ Read this before you write a video or a post that has to stop somebody. Not ever
 
 | Way | What it is | Good for | Example |
 | --- | --- | --- | --- |
-| Hook | The first line makes you ask something, and the piece answers it | a mystery or a result | "I asked! I swear, I kept asking!" |
-| Start in the middle | No greeting, the scene is already running | arguments, chases, chats | A seller already shouts "Everything's broken!" |
-| Open question | We say early that something will happen, and show it late | rankings, races, ghost stories | "And then there's this one." |
-| That's so me | The viewer sees their own day | office jokes, comics | "And everyone goes, eh, just rerun it." |
-| Loop | The end runs into the start | very short pieces | The ticket that keeps coming back |
+| Hook | The first line makes you ask something, and the piece answers it | a mystery or a result | "Who deletes a backup at lunch?" |
+| Start in the middle | No greeting, the scene is already running | arguments, chases, chats | Two people already argue about whose laptop it is |
+| Open question | We say early that something will happen, and show it late | rankings, races, ghost stories | "Number one still has a job here." |
+| That's so me | The viewer sees their own day | office jokes, comics | "Any update on this?", ten minutes after the last one |
+| Loop | The end runs into the start | very short pieces | A page that reloads into the first scene |
 
 ## The first two seconds
 
@@ -22,8 +22,8 @@ Read this before you write a video or a post that has to stop somebody. Not ever
 
 | Opened with | Better | Why |
 | --- | --- | --- |
-| Hi. I'm a test. Most days, I pass. | Nobody believes me. / Nggak ada yang percaya sama aku. | A feeling before the explanation |
-| Good evening! Twenty bugs, and three kinds of reports! | We just lost our own competition. / Kita kalah di lomba bikinan sendiri. | You want to know how |
+| Hello! Today we talk about passwords. | I've reset it four times today. / Hari ini aja udah empat kali reset. | A person with a problem, before the topic |
+| Here are three tips for a calm release. | It was a calm release until someone said so. / Rilisnya aman, sampai ada yang bilang aman. | You want to know what happened |
 
 ## What we know, and how sure we are
 
