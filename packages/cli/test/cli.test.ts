@@ -760,7 +760,7 @@ test("the package for npm holds only the command, its licenses and its page", as
   expect(packed.exitCode).toBe(0);
   const archive = readdirSync(folder).find((name) => name.endsWith(".tgz"))!;
   const listed = Bun.spawnSync(["tar", "-tzf", join(folder, archive)]);
-  expect(listed.stdout.toString().trim().split("\n").sort()).toEqual([
+  expect(listed.stdout.toString().trim().split("\n").toSorted()).toEqual([
     "package/LICENSE",
     "package/README.md",
     "package/dist/cli.js",

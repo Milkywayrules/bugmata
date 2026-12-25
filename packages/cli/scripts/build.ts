@@ -27,7 +27,7 @@ function read(folder: string): { name?: string; version?: string; license?: stri
   return JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
 }
 
-const texts = [...folders].sort().map((folder) => {
+const texts = [...folders].toSorted().map((folder) => {
   const { name, version, license } = read(folder);
   const file = readdirSync(folder).find((entry) => /^licen[sc]e(\.|$)/i.test(entry));
   if (!file) throw new Error(`${name} is in the bundle and has no license file`);
