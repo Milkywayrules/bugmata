@@ -29,6 +29,14 @@ async function arrived(check: Page) {
   return readReport((await open.getAttribute("href"))!);
 }
 
+async function submitAndGetSteps(check: Page) {
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  await check.close();
+  return steps.map(({ action }) => action);
+}
+
 async function record(shop: Page) {
   await (await openPopup(shop)).press("Record");
   // The popup closes when the recording runs.
@@ -869,6 +877,79 @@ test("hides a text that is gone from its field, and names the editor", async ({ 
     "draft: [masked]",
   ]);
   expect(all).not.toMatch(/Rina|Budi|"Bi"/);
+});
+
+test("loses no step when the browser stops our background", async ({ context, settings, shop }) => {
+  const devtools = await context.newCDPSession(settings);
+  await devtools.send("ServiceWorker.enable");
+  // Nothing scrolls then.
+  await shop.setViewportSize({ width: 1000, height: 3000 });
+  await shop.evaluate(() => {
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `<div role="listbox" tabindex="0" aria-label="City" aria-activedescendant="oslo">
+        <div role="option" id="oslo">Oslo</div><div role="option">Lima</div></div>`,
+    );
+  });
+  await record(shop);
+  let clicks = 0;
+  for (let round = 0; round < 12; round++) {
+    // One message or several, so that the browser stops us in the middle of them.
+    const count = round % 2 ? 1 : 5;
+    clicks += count;
+    const clicked = shop.mouse.click(300, 5).then(async () => {
+      for (let more = 1; more < count; more++) await shop.mouse.click(300 + more, 5);
+    });
+    await shop.waitForTimeout(round * 2);
+    await devtools.send("ServiceWorker.stopAllWorkers");
+    await clicked;
+    await shop.waitForTimeout(100);
+  }
+  // The choice takes the place of the key before it, and must not lose it again.
+  const choices = 6;
+  for (let round = 0; round < choices; round++) {
+    await shop.getByLabel("City").focus();
+    const chosen = Promise.all(["ArrowDown", "Enter"].map((key) => shop.keyboard.press(key)));
+    await shop.waitForTimeout(20 + round * 3);
+    await devtools.send("ServiceWorker.stopAllWorkers");
+    await chosen;
+    await shop.waitForTimeout(400);
+  }
+  expect(await submitAndGetSteps(await stop(shop))).toEqual([
+    ...Array(clicks).fill("click"),
+    ...Array(choices).fill("select"),
+  ]);
+});
+
+test("a page that slept stays in its own recording", async ({ shop }) => {
+  const other = `http://${server}/shop?other`;
+  const clickAndLeave = async () => {
+    await shop.mouse.click(300, 5);
+    await shop.evaluate((url) => location.assign(url), other);
+    await shop.waitForURL(other);
+  };
+  const first = shop.url();
+  // A page that wakes up does not load again.
+  const goBack = async () => {
+    await shop.evaluate(() => history.back());
+    await expect.poll(() => shop.url()).toBe(first);
+    expect(await shop.evaluate(() => "isSame" in window)).toBe(true);
+  };
+  await shop.evaluate(() => void Object.assign(window, { isSame: true }));
+  await record(shop);
+  await clickAndLeave();
+  await goBack();
+  expect(await submitAndGetSteps(await stop(shop))).toEqual(["click", "navigate", "navigate"]);
+
+  // The script has left the page, so the next recording has a new one.
+  await record(shop);
+  await clickAndLeave();
+  // This recording ends while the first page sleeps.
+  expect(await submitAndGetSteps(await stop(shop))).toEqual(["click", "navigate"]);
+  await record(shop);
+  await goBack();
+  await shop.mouse.click(300, 5);
+  expect(await submitAndGetSteps(await stop(shop))).toEqual(["navigate", "click"]);
 });
 
 test("says that a person left a field empty, and not that the page did", async ({ shop }) => {

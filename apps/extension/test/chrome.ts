@@ -22,6 +22,8 @@ export const test = base.extend<{ context: BrowserContext; settings: Page; shop:
         "--disable-background-timer-throttling",
         "--disable-renderer-backgrounding",
         "--disable-backgrounding-occluded-windows",
+        // A page that someone leaves can sleep and come back.
+        "--disable-back-forward-cache",
       ],
       args: [
         `--disable-extensions-except=${folder}`,

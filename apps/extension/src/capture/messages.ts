@@ -23,7 +23,8 @@ export type Entry = { key: string; hidden: Hidden } & (
 /** From a page that is being recorded. The page can fake these, so the background checks each one. */
 export type TabMessage =
   | { type: "hello" }
-  | { type: "entries"; entries: Entry[]; frames: string[] };
+  /** `recording` is the id that the answer to `hello` gave. */
+  | { type: "entries"; recording: string; entries: Entry[]; frames: string[] };
 
 export interface HelloAnswer {
   /** Changes with each recording. */
@@ -73,7 +74,8 @@ export type Answer = { live: LiveState | null; problem?: string; draftId?: strin
 
 /** From the background to the tabs and the pages of the extension. */
 export type Broadcast =
-  | { type: "finish_tab" }
+  /** `keep` is false when QA deletes the recording. Otherwise the page answers once we have it all. */
+  | { type: "finish_tab"; keep: boolean }
   | { type: "are_you_there" }
   | { type: "changed"; live: LiveState | null }
   /** The recording ended. The page that records the video stops and answers true. */

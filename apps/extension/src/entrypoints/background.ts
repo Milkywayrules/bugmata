@@ -93,7 +93,8 @@ export default defineBackground(() => {
       if (!sender.url?.startsWith(browser.runtime.getURL("/"))) {
         const said = message as TabMessage;
         if (said.type === "hello") inTurn(() => greet(sender)).then(reply, fail);
-        else if (said.type === "entries") inTurn(() => take(said, sender)).then(reply, fail);
+        else if (said.type === "entries")
+          inTurn(() => take(said, sender)).then(() => reply(true), fail);
         else return undefined;
         return true;
       }
