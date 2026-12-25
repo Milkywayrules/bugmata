@@ -813,26 +813,29 @@ export function watchTab(onEnd: () => void): void {
     cleanups.push(() => target.removeEventListener(name, guarded, options));
   }
 
+  /** A page that slept can still have something of a recording that ended in the meantime. */
+  function forgetBefore(startedAt: number): void {
+    const isOld = (data: Partial<Step> | Partial<NetworkRequest>) =>
+      Number("start_ms" in data ? data.start_ms : (data as Partial<Step>).t_ms) < startedAt;
+    for (const [key, { data }] of waiting) if (isOld(data)) waiting.delete(key);
+    for (const [id, { data }] of open) if (isOld(data)) open.delete(id);
+  }
+
   let isGreeted = false;
-  /** `old` is what a page that slept has kept of the recording from before. */
-  async function hello(old?: { recording: string; keys: string[] }, tries = 0): Promise<void> {
+  async function hello(tries = 0): Promise<void> {
     let answer: HelloAnswer | null | undefined;
     try {
       answer = await browser.runtime.sendMessage({ type: "hello" } satisfies TabMessage);
     } catch {
       if (tries === MOST_FAILURES) return end();
       await pause(SEND_EVERY);
-      return ended ? undefined : hello(old, tries + 1);
+      return ended ? undefined : hello(tries + 1);
     }
     // This tab is not the one that QA records, or the recording is over.
     if (!answer) return end();
     const isNew = !isGreeted;
     isGreeted = true;
-    if (old && old.recording !== answer.id) {
-      for (const key of old.keys) waiting.delete(key);
-      open.clear();
-      quiet = undefined;
-    }
+    forgetBefore(answer.startedAt);
     session = answer;
     if (isNew && performance.timeOrigin > answer.startedAt) {
       const steps = [...waiting];
@@ -862,6 +865,8 @@ export function watchTab(onEnd: () => void): void {
     try {
       if (ended) return;
       finishEdit();
+      // What happens from here on is not a part of it, and the next recording can begin.
+      quit();
       send();
       const until = Date.now() + LONGEST_GOODBYE;
       // Someone can also stop so soon that we don't know yet which recording this is.
@@ -872,15 +877,22 @@ export function watchTab(onEnd: () => void): void {
     }
   }
 
-  let ended = false;
-  function end(): void {
-    if (ended) return;
-    ended = true;
-    clearTimeout(timer);
-    clearTimeout(again);
+  let hasQuit = false;
+  /** Stops watching. What we have can still go out. */
+  function quit(): void {
+    if (hasQuit) return;
+    hasQuit = true;
     for (const cleanup of cleanups) cleanup();
     window.dispatchEvent(new CustomEvent(TO_PAGE));
     onEnd();
+  }
+
+  let ended = false;
+  function end(): void {
+    ended = true;
+    clearTimeout(timer);
+    clearTimeout(again);
+    quit();
   }
 
   rememberPasswords();
@@ -917,10 +929,12 @@ export function watchTab(onEnd: () => void): void {
     // The page was only asleep. The recording may be over since then, or another one is on.
     // A message that was on its way when it fell asleep never gets an answer.
     for (const number of onTheWay.keys()) takeBack(number);
-    const old = session && { recording: session.id, keys: [...waiting.keys()] };
     session = undefined;
+    // What someone does now is a step of its own, because the one before can be from then.
+    last = undefined;
+    quiet = undefined;
     onMoved(Date.now());
-    void hello(old);
+    void hello();
   });
   browser.runtime.onMessage.addListener(onMessage as never);
   cleanups.push(() => browser.runtime.onMessage.removeListener(onMessage as never));

@@ -935,7 +935,16 @@ test("a page that slept stays in its own recording", async ({ shop }) => {
     await expect.poll(() => shop.url()).toBe(first);
     expect(await shop.evaluate(() => "isSame" in window)).toBe(true);
   };
-  await shop.evaluate(() => void Object.assign(window, { isSame: true }));
+  await shop.evaluate(() => {
+    Object.assign(window, {
+      isSame: true,
+      // A request that gets its answer at the moment when the page wakes up.
+      fetch: () =>
+        new Promise((resolve) => {
+          addEventListener("pageshow", () => resolve(new Response("")), { once: true });
+        }),
+    });
+  });
   await record(shop);
   await clickAndLeave();
   await goBack();
@@ -943,13 +952,31 @@ test("a page that slept stays in its own recording", async ({ shop }) => {
 
   // The script has left the page, so the next recording has a new one.
   await record(shop);
+  await shop.evaluate(() => void fetch("/from-before"));
   await clickAndLeave();
   // This recording ends while the first page sleeps.
   expect(await submitAndGetSteps(await stop(shop))).toEqual(["click", "navigate"]);
   await record(shop);
   await goBack();
   await shop.mouse.click(300, 5);
-  expect(await submitAndGetSteps(await stop(shop))).toEqual(["navigate", "click"]);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, requests } = await arrived(check);
+  expect(steps.map(({ action }) => action)).toEqual(["navigate", "click"]);
+  expect(requests).toEqual([]);
+});
+
+test("a busy frame is part of a recording that starts right after another", async ({ shop }) => {
+  await shop.goto(`${shop.url()}?frame`);
+  const frame = shop.frameLocator("[title=Shop]");
+  await frame.locator("body").evaluate(() => void setInterval(() => console.log("busy"), 5));
+  await record(shop);
+  await (await stop(shop)).close();
+  await record(shop);
+  await frame.getByRole("button", { name: "Open Priya" }).click();
+  const steps = await submitAndGetSteps(await stop(shop));
+  expect(steps).toEqual(["click"]);
 });
 
 test("says that a person left a field empty, and not that the page did", async ({ shop }) => {
