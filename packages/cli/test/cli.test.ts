@@ -752,3 +752,24 @@ test("a hostile server cannot put its own command into the ones we show", async 
   expect(commands.filter((line) => line.includes("curl"))).toEqual([]);
   expect(out).toContain("bugmata report show <id> --capture <id>");
 });
+
+test("the package for npm holds only the command, its licenses and its page", async () => {
+  const packed = Bun.spawnSync(["bun", "pm", "pack", "--destination", folder], {
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
+  });
+  expect(packed.exitCode).toBe(0);
+  const archive = readdirSync(folder).find((name) => name.endsWith(".tgz"))!;
+  const listed = Bun.spawnSync(["tar", "-tzf", join(folder, archive)]);
+  expect(listed.stdout.toString().trim().split("\n").sort()).toEqual([
+    "package/LICENSE",
+    "package/README.md",
+    "package/dist/cli.js",
+    "package/dist/third-party-licenses.txt",
+    "package/package.json",
+  ]);
+  const read = (name: string) =>
+    Bun.spawnSync(["tar", "-xzOf", join(folder, archive), `package/${name}`]).stdout.toString();
+  expect(read("dist/third-party-licenses.txt")).toContain("commander");
+  // Nothing to install, so nothing of ours is looked up on npm.
+  expect(JSON.parse(read("package.json")).dependencies).toBeUndefined();
+});
