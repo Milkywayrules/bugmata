@@ -55,6 +55,8 @@ One TypeScript monorepo on Bun. Each folder has a README, so read it before you 
 
 Code under Apache-2.0 must not import code under AGPL-3.0. A check enforces it.
 
+Name a setting (environment variable) by the part it belongs to, what it is for and what it is, such as `S3_BACKUPS_BUCKET`. When you rename or remove one, a real server refuses to start while the old name has a value, and its log says which name to delete. The [decision](docs/decisions/2026-12-25-names-of-settings.md) has the details.
+
 | To | Run |
 | --- | --- |
 | install | `bun install` |
