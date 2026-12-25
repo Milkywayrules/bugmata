@@ -35,6 +35,9 @@ const STARTS: Record<NewFile["media_type"], RegExp> = {
   "video/webm": /^[^]\x45\xdf\xa3/,
 };
 
+/** The most that our own server takes for a file: MAX_VIDEO_BYTES in the contract. */
+export const MAX_BYTES = 200 * 1024 * 1024;
+
 /** Talks to the file storage. Its address holds a signature, so no error may repeat it. */
 async function storage(
   address: string,
@@ -82,6 +85,10 @@ async function readUpTo(response: Response, limit: number): Promise<Uint8Array> 
 export async function download(asset: Asset, folder: string, client: ClientSettings) {
   const ending = ENDINGS[asset.media_type];
   if (!ending) throw new Failed("This version does not know this type of file.");
+  // The limit below comes from the server, so it needs a limit of its own.
+  if (!Number.isInteger(asset.bytes) || asset.bytes < 1 || asset.bytes > MAX_BYTES) {
+    throw new Failed("The server gave an impossible size for a file.");
+  }
   const path = join(folder, `${checkId(asset.id)}.${ending}`);
   const { url } = await getAssetLink(asset.id, { client });
   const response = await storage(url, client, {});
