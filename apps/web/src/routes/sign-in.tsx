@@ -55,8 +55,8 @@ function SignIn() {
           {send.isSuccess
             ? `We sent a code to ${email}. It works for 10 minutes.`
             : hasCode
-              ? `Type the newest code that we sent to ${email}.`
-              : "We send you a code by email. If you are new, this also makes your account."}
+              ? `Enter the newest code we sent to ${email}.`
+              : "We'll email you a code. New here? This also creates your account."}
         </p>
       </header>
       <form onSubmit={submit}>
@@ -79,7 +79,7 @@ function SignIn() {
                 aria-invalid={enter.isError || undefined}
                 aria-describedby="code-help"
               />
-              <FieldDescription id="code-help">Six digits, from the email.</FieldDescription>
+              <FieldDescription id="code-help">The six digits from the email.</FieldDescription>
               {enter.isError && <FieldError>{enter.error.message}</FieldError>}
             </Field>
           ) : (

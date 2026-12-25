@@ -81,7 +81,7 @@ test("the tour runs by keyboard and gives focus back", async ({ page }) => {
   await start.focus();
   await page.keyboard.press("Enter");
   const card = page.getByRole("dialog");
-  await expect(card).toHaveAccessibleName("Follow what happened");
+  await expect(card).toHaveAccessibleName("Go to any moment");
   await expect(card).toContainText("Step 1 of 4");
   await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
   await expect(card.getByRole("button", { name: "Back" })).toHaveCount(0);
@@ -91,7 +91,7 @@ test("the tour runs by keyboard and gives focus back", async ({ page }) => {
   // Going back removes the Back button that has the focus.
   await card.getByRole("button", { name: "Back" }).focus();
   await page.keyboard.press("Enter");
-  await expect(card).toHaveAccessibleName("Follow what happened");
+  await expect(card).toHaveAccessibleName("Go to any moment");
   await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
 
   for (let presses = 0; presses < 6; presses++) {
@@ -113,7 +113,7 @@ test("the offer starts the tour, and focus has a place to go when the offer is g
   page,
 }) => {
   await openSample(page);
-  await page.getByRole("region", { name: "New to reports?" }).getByRole("button").last().click();
+  await page.getByRole("region", { name: "First time here?" }).getByRole("button").last().click();
   const card = page.getByRole("dialog");
   await expect(card).toBeVisible();
   await expect(card.getByRole("button", { name: "Next" })).toBeFocused();
@@ -126,7 +126,7 @@ test("the offer starts the tour, and focus has a place to go when the offer is g
   await expect(page.locator("output")).toHaveText(
     JSON.stringify({ outcome: "skipped", lastStep: "events" }),
   );
-  await expect(page.getByText("New to reports?")).toHaveCount(0);
+  await expect(page.getByText("First time here?")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Show me around" })).toBeFocused();
 });
 
@@ -191,7 +191,7 @@ test("the tour leaves out a part that is not on the screen", async ({ page }) =>
   await expect(card).toContainText("Step 1 of 3");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(card).toHaveAccessibleName("QA has the last word");
+  await expect(card).toHaveAccessibleName("QA makes the call");
   await expect(card.getByRole("button", { name: "Done" })).toBeVisible();
 });
 

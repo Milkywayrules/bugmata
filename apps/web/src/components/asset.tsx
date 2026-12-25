@@ -76,7 +76,7 @@ function AssetView({ asset, name, video }: { asset: Asset; name: string; video?:
   if (link.isError || (link.data && broken === link.data.url)) {
     return (
       <Notice>
-        <span role="alert">This file could not load.</span>
+        <span role="alert">This file didn't load.</span>
         <Button
           variant="outline"
           size="sm"

@@ -27,7 +27,7 @@ export async function pickPicture({ pageSound }: Choice): Promise<MediaStream> {
     if (error instanceof DOMException && error.name === "NotFoundError") {
       throw new Problem("Your browser found nothing to record.");
     }
-    throw new Problem("Nothing was chosen, so nothing is recorded. Try again when you are ready.");
+    throw new Problem("Nothing is being recorded. Choose what to share, and try again.");
   }
 }
 
@@ -36,7 +36,7 @@ export async function pickVoice(): Promise<MediaStream> {
     return await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
     throw new Problem(
-      "Your browser did not allow the microphone. Allow it, or turn off your voice and try again.",
+      "Your browser didn't allow the microphone. Allow it, or turn off your voice and try again.",
     );
   }
 }

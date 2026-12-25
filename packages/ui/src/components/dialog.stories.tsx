@@ -18,7 +18,9 @@ const content = (
   <DialogContent>
     <DialogHeader>
       <DialogTitle>Hand over the fix</DialogTitle>
-      <DialogDescription>QA compares before and after, and has the last word.</DialogDescription>
+      <DialogDescription>
+        QA compares before and after, and decides if it's fixed.
+      </DialogDescription>
     </DialogHeader>
     <DialogFooter>
       <Button>Hand over</Button>

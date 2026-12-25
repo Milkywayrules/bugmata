@@ -53,7 +53,7 @@ function Invitations() {
         toast.add({ title: "Invitation declined" });
         return;
       }
-      toast.add({ title: "You are in the team now" });
+      toast.add({ title: "You're on the team now" });
       // This never fails. Without an answer the next page asks again, and says so.
       await client.invalidateQueries({ queryKey: meQuery.queryKey });
       const joined = client
@@ -81,7 +81,7 @@ function Invitations() {
       </h1>
       {answer.isError && (
         <Alert variant="destructive">
-          <AlertTitle>That did not work</AlertTitle>
+          <AlertTitle>That didn't work</AlertTitle>
           <AlertDescription>{answer.error.message}</AlertDescription>
         </Alert>
       )}
@@ -90,8 +90,8 @@ function Invitations() {
           <EmptyHeader>
             <EmptyTitle>No invitations</EmptyTitle>
             <EmptyDescription>
-              You are signed in as {me.person.email}. If the invitation went to another address,
-              sign in with that one.
+              You're signed in as {me.person.email}. If the invitation went to another address, sign
+              in with that one.
             </EmptyDescription>
           </EmptyHeader>
         </Empty>
@@ -113,8 +113,8 @@ function Invitations() {
                 aria-describedby="name-help"
               />
               <FieldDescription id="name-help">
-                Your new team sees it, so that they know who you are. Its owners and admins also see
-                your email address.
+                Your new team sees it, so they know who you are. Its owners and admins also see your
+                email address.
               </FieldDescription>
             </Field>
           )}

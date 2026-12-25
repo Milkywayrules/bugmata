@@ -24,7 +24,7 @@ export const Fields: Story = {
         <Field data-invalid>
           <FieldLabel htmlFor="email">Email</FieldLabel>
           <Input id="email" defaultValue="qa@" aria-invalid aria-describedby="email-error" />
-          <FieldError id="email-error">This email address is not complete.</FieldError>
+          <FieldError id="email-error">This email address is incomplete.</FieldError>
         </Field>
         <Button type="submit">Continue</Button>
       </FieldGroup>

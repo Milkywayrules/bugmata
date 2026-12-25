@@ -24,25 +24,25 @@ export const actionText: Record<ActionName, string> = {
   hand_over: "Hand over for checking",
   confirm: "It's fixed",
   still_broken: "Still broken",
-  cannot_check: "Cannot check",
+  cannot_check: "Can't check it",
   close: "Close report",
   decline_close: "Keep it open",
-  reopen: "Open it again",
+  reopen: "Reopen it",
 };
 
 /** What the page says after an action worked. */
 export const doneText: Record<ActionName, string> = {
-  assign: "Teammate assigned",
-  allow_attempt: "Another attempt is allowed",
-  accept: "You are fixing this report",
-  hand_back: "The report is open again. Anyone can take it",
-  hand_over: "Handed over. QA compares before and after next",
+  assign: "Assigned",
+  allow_attempt: "One more attempt is allowed",
+  accept: "You're fixing this one",
+  hand_back: "It's open again",
+  hand_over: "Handed over. QA takes it from here",
   confirm: "Fix confirmed",
-  still_broken: "The report is open again. Nobody is assigned",
-  cannot_check: "The report is open again. This does not count as a failed attempt",
+  still_broken: "It's open again, with nobody assigned",
+  cannot_check: "It's open again. This one doesn't count as a failed attempt",
   close: "Report closed",
-  decline_close: "The report stays open",
-  reopen: "The report is open again",
+  decline_close: "OK, it stays open",
+  reopen: "It's open again",
 };
 
 export const closeReasonText: Record<CloseReason, string> = {
@@ -53,56 +53,57 @@ export const closeReasonText: Record<CloseReason, string> = {
 
 export const blockText: Record<Block, { title: string; text: string }> = {
   close_proposed: {
-    title: "QA decides if this report closes",
-    text: "The fixer proposes to close it. Nobody can take the report until QA closes it or keeps it open.",
+    title: "QA has to decide if this gets closed",
+    text: "The fixer asked to close it. Nobody can take it until QA closes it or keeps it open.",
   },
   attempt_limit: {
-    title: "Three fixes did not work",
-    text: "Someone has to allow each new attempt from here. It helps to talk to the reporter first.",
+    title: "Three fixes, still broken",
+    text: "From here on, someone has to allow each new attempt. Maybe talk to the reporter before that.",
   },
 };
 
 export const fixText = {
-  title: "Who fixes this?",
+  title: "Who's fixing this?",
   ai: "Hand to AI",
   aiTitle: "Run this where your AI works",
-  previousFixer: (name: string) => `${name} worked on it last. Anyone can take it.`,
+  previousFixer: (name: string) => `${name} had it last, but anyone can take it.`,
 };
 
 export const confirmText = {
   title: "Is it fixed?",
-  nothingYet: "Nothing to confirm yet. You compare before and after here once there is a fix.",
+  nothingYet: "Not yet. Once there's a fix, you can compare before and after here.",
   original: "Your report",
   before: "Before the fix",
   after: "After the fix",
-  filesOnly: "Files from the fixer. We have not checked or cleaned them.",
+  filesOnly: "These files came from the fixer. We haven't checked or cleaned them.",
   test: "A test for this bug",
   testNotChecked:
-    "The fixer ran this test, and we did not. It can also be about another bug, so compare it with your report.",
+    "The fixer ran this test, we didn't. It could be about a different bug, so compare it with your report.",
   noEvidence: "No recording. The fixer says why:",
   stillBrokenNote: "What did you see?",
   cannotCheckNote: "Why can't you check it?",
-  noteMissing: "Write one line, so that the next person knows what to do.",
+  noteMissing: "Write one line, so the next person knows what to do.",
   recordAgain: "Record it again",
-  recordAgainHelp: "Optional. A new recording sits next to the first one and never replaces it.",
-  otherBug: "Something else broke? Confirm this fix, then start a new report that links to it.",
+  recordAgainHelp: "Optional. The new recording goes next to the first one and never replaces it.",
+  otherBug:
+    "Something else broke? That's a new bug. Confirm this fix, then start a new report that links to it.",
 };
 
 export const captureText = {
   record: "Record",
   screenshot: "Screenshot",
-  screenshotHelp: "For a bug that already happened.",
+  screenshotHelp: "Already happened? A screenshot works too.",
   video: "Add video",
   voice: "Add my voice",
   title: "Title",
   expected: "What did you expect?",
   actual: "What happened?",
-  required: "One line is enough, but it can't be empty.",
+  required: "This can't be empty. One line is enough.",
   names: "Names on what you clicked",
   namesHelp:
-    "We can't tell a person's name from a button label. Hide the ones that should stay private. What was chosen in a dropdown is hidden until you show it.",
+    "We can't tell a person's name from a button label, so hide the ones that should stay private. What you picked in a dropdown stays hidden until you show it.",
   check:
-    "Passwords and tokens that we recognize are hidden already. We can miss some, so look before you submit.",
+    "We already hid the passwords and tokens we recognized. We can miss some, so look before you submit.",
   notSentYet: "Nothing leaves your browser until you press Submit.",
   submit: "Submit",
   submitted: "Report submitted",
@@ -111,36 +112,36 @@ export const captureText = {
 
 export const problemText = {
   offline: {
-    title: "You are offline",
-    text: "What you submit is saved on this device, and goes out when the connection is back.",
+    title: "You're offline",
+    text: "Your report is saved on this device and goes out when the connection is back.",
   },
   notSent: {
-    title: "The report was not sent",
-    text: "It is still on this device. Check your connection, then press Submit again.",
+    title: "The report wasn't sent",
+    text: "It's still on this device. Check your connection, then press Submit again.",
   },
   notLoaded: {
-    title: "The report did not load",
+    title: "The report didn't load",
     text: "Nothing is lost. Try again in a moment.",
   },
   notFound: {
-    title: "This report is not here",
-    text: "It was deleted, or you don't have access. Ask the person who sent you the link.",
+    title: "We can't find this report",
+    text: "It was deleted, or you don't have access. Ask whoever sent you the link.",
   },
   someoneWasFaster: {
-    title: "This report has changed",
-    text: "Someone else updated it while you were here. Look at it again before you go on.",
+    title: "Someone just changed this report",
+    text: "Take another look before you go on.",
   },
-  fileGone: (since: string) => `This file is gone since ${since}.`,
+  fileGone: (since: string) => `This file has been gone since ${since}.`,
 };
 
 export const emptyText = {
   noReports: {
     title: "No reports yet",
-    text: "Reports that you submit from the extension show up here. The sample shows what one looks like.",
+    text: "Reports you send from the extension show up here. Want to see one first? Open the sample.",
     action: "Open the sample",
   },
   noMatches: {
-    title: "No report matches",
+    title: "Nothing matches",
     text: "Try fewer filters or other words.",
     action: "Clear filters",
   },
@@ -155,26 +156,26 @@ export const firstRunText = {
     account: { title: "Create your account" },
     extension: {
       title: "Add the browser extension",
-      text: "It records the bug. It works in Chrome and Firefox, and asks you to connect it to this project.",
-      noStore: "It is not in the browser stores yet, so you add it by hand and then connect it.",
+      text: "It records the bug, in Chrome or Firefox. It'll ask you to connect it to this project.",
+      noStore: "It's not in the browser stores yet, so you add it by hand and then connect it.",
       action: "Add the extension",
       guide: "Show me how",
     },
     report: {
       title: "Record a bug",
       text: "Press the bugmata button in your browser. Any page works.",
-      practice: "Or use our practice page, which has bugs on purpose.",
+      practice: "No bug at hand? Our practice page has bugs on purpose.",
       action: "Open the practice page",
     },
     ai: {
       title: "Connect your AI",
-      text: "Engineers can take and fix bugs without it.",
+      text: "You can skip this. Engineers can take and fix bugs without it.",
       action: "Show the command",
     },
   },
   command: {
     title: "Run this where your AI works",
-    text: "It needs the bugmata command line tool. Your browser opens and asks if it may read reports and work on them. It can never confirm a fix.",
+    text: "You need the bugmata command line tool for this. Your browser opens and asks if it may read reports and work on them. It can never confirm a fix.",
     copy: "Copy",
     guide: "About the command line tool",
   },
@@ -183,15 +184,15 @@ export const firstRunText = {
 /** What the page of the extension says once this browser is connected. */
 export const extensionWelcomeText = {
   pin: {
-    title: "Keep bugmata in reach",
+    title: "Pin bugmata to your toolbar",
     chrome: "Open the puzzle menu next to the address bar and press the pin next to bugmata.",
     firefox: "Open the puzzle menu, press the gear next to bugmata and choose Pin to Toolbar.",
-    done: "bugmata is on your toolbar.",
+    done: "Done, it's on your toolbar.",
   },
   record: {
     title: "Record a bug",
     text: "Go to the page with the bug and press the bugmata button.",
-    practice: "No bug at hand? Try our practice page, which has bugs on purpose.",
+    practice: "No bug at hand? Our practice page has bugs on purpose.",
     action: "Open the practice page",
   },
   shortcuts: {
@@ -201,7 +202,7 @@ export const extensionWelcomeText = {
     screenshot: "Take a screenshot",
     none: "Not set",
     /** Another extension can hold the same keys, and then Chrome gives us none. */
-    missing: "Your browser did not give us every shortcut. You can choose your own keys.",
+    missing: "Your browser didn't give us all of these shortcuts. You can pick your own keys.",
     change: "Change shortcuts",
   },
 };
@@ -242,5 +243,5 @@ export const shortcuts: {
 
 export const shortcutSettingText = {
   title: "Single-letter shortcuts",
-  text: "Turn these off if you use voice control, because spoken words can trigger them.",
+  text: "Using voice control? Turn these off, or the words you say can trigger them.",
 };

@@ -1,10 +1,10 @@
 # bugmata
 
-**The person who found the bug decides when it is fixed.**
+**Fixed? Show me.**
 
-bugmata is an open source tool for QA people and the engineers they work with. QA captures a bug in the browser, an engineer or an AI coding agent fixes it, and QA checks the result before the fix counts as confirmed.
+bugmata is an open source tool for QA people and the engineers they work with. QA records a bug in the browser, and an engineer or an AI coding agent fixes it. Then it goes back to QA, because a bug isn't fixed until QA has looked and says so.
 
-> **Status: we are building the first release.** Its code is in this repository, but there is no release to install yet.
+> **Status: we're still building the first release.** The code is all here, but there's nothing to install yet.
 
 ## How it works
 
@@ -17,24 +17,24 @@ flowchart TD
   D -->|Not yet| B
 ```
 
-Say a checkout button does nothing on the second click. QA captures it, and someone fixes it. QA then sees the original capture, the bug before the fix and the result after it, side by side. If the second click still does nothing, the report opens again with nobody assigned, however sure the fixer was. Any engineer or AI can then take it.
+Say a checkout button does nothing on the second click. QA records it, and someone hands over a fix. Now QA gets three things side by side: the original recording, the bug before the fix and the result after it. If the second click still does nothing, the report opens again with nobody assigned, no matter how sure the fixer was, and any engineer or AI can take it.
 
-## In the first release
+## What's in the first release
 
-- **A browser extension** for Chrome and Firefox that captures the bug: the steps QA took, the browser's console messages and the requests the page made (not their contents), with a screenshot. Video is recorded only when QA presses Record: the tab in Chrome, or a window that QA picks in Firefox. A filter hides secrets it recognizes, but it can't find every one, such as a password visible in a screenshot or video. So QA looks through everything before it is uploaded, and can remove parts.
+- **A browser extension** for Chrome and Firefox that captures the bug: the steps QA took, the browser's console messages and the requests the page made (not their contents), with a screenshot. Video is recorded only when QA presses Record: the tab in Chrome, or a window that QA picks in Firefox. A filter hides the secrets it recognizes, but it can't find every one, such as a password visible in a screenshot or video. So QA looks through everything before it's uploaded, and can remove parts.
 - **A web app** where a team reads reports, assigns them and confirms fixes.
-- **A command-line tool (CLI)** and a skill file, so that AI coding tools can work on the same reports.
+- **A command-line tool (CLI)** and a skill file, so AI coding tools can work on the same reports.
 
-You will be able to host bugmata yourself with every core feature. We also plan a hosted version, with a free plan and a paid one for teams.
+You'll be able to host bugmata yourself, with every core feature. We're also planning a hosted version, with a free plan and a paid one for teams.
 
 Planned for the second release: instant replay (the moments just before a bug), connections to Telegram and to issue trackers, and a small read-only MCP server (MCP is a standard way for AI tools to connect to other software).
 
 ## What exists today
 
-The extension, the web app with its API, and the CLI are being built and tested here. None of them is released.
+We're building and testing the extension, the web app with its API, and the CLI here. None of them is released.
 
-- **Code:** [extension](apps/extension/README.md), [web app](apps/web/README.md), [API](apps/api/README.md), [CLI](packages/cli/README.md) and [hosting](deploy/README.md). The first four pages say what is still missing.
-- [Decisions](docs/decisions/README.md): what is settled, and why. Start with [the position and first release](docs/decisions/2026-12-23-position-and-first-release.md).
+- **Code:** [extension](apps/extension/README.md), [web app](apps/web/README.md), [API](apps/api/README.md), [CLI](packages/cli/README.md) and [hosting](deploy/README.md). The first four pages say what's still missing.
+- [Decisions](docs/decisions/README.md): what's settled, and why. Start with [the position and first release](docs/decisions/2026-12-23-position-and-first-release.md).
 - [Research](docs/research/README.md): what the decisions rest on, such as [the test with 20 old bugs](docs/research/twenty-bug-test/deep-research-brief.md).
 - [The crew](crew/README.md): the AI agents that do much of the work here, including writing this page. A human owner makes the big calls.
 
@@ -42,9 +42,9 @@ The [topic tree](docs/topic-tree.md) shows what is still open.
 
 ## Take part
 
-Do you hand over bugs, or receive them? [Open an issue](https://github.com/Milkywayrules/bugmata/issues/new/choose), pick the **Idea** form and tell us where that goes wrong for you. Issues are public, so please leave out company names, customer data and internal links.
+Do you report bugs, or get them assigned to you? Tell us where that goes wrong. [Open an issue](https://github.com/Milkywayrules/bugmata/issues/new/choose) and pick the **Idea** form. Issues are public, so please leave out company names, customer data and internal links.
 
-We can't accept outside code yet; [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
+We can't take outside code yet. [CONTRIBUTING.md](CONTRIBUTING.md) explains why.
 
 Please report security problems [privately](SECURITY.md).
 

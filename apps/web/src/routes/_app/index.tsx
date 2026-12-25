@@ -7,5 +7,5 @@ export const Route = createFileRoute("/_app/")({
       throw redirect({ to: "/projects/$projectId", params: { projectId: project.id } });
     }
   },
-  component: () => <h1 className="text-2xl font-semibold">You have no project yet</h1>,
+  component: () => <h1 className="text-2xl font-semibold">You don't have a project yet</h1>,
 });

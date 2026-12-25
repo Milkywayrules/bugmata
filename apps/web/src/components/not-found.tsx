@@ -11,7 +11,7 @@ export function NotFound() {
       <EmptyHeader>
         <EmptyTitle>
           <h1 ref={heading} tabIndex={-1} className="outline-none">
-            There is nothing here
+            There's nothing here
           </h1>
         </EmptyTitle>
         <EmptyDescription>The link may be wrong, or the page is gone.</EmptyDescription>

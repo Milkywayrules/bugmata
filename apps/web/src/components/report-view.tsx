@@ -122,7 +122,7 @@ export function ReportView({
                     ? fixText.title
                     : report.assignee?.member === meId
                       ? doneText.accept
-                      : `With ${report.assignee ? nameOf(report.assignee.member) : "someone"} now`}
+                      : `${report.assignee ? nameOf(report.assignee.member, true) : "Someone"} is on it`}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -133,7 +133,7 @@ export function ReportView({
                   </p>
                 )}
                 {report.status === "open" && report.assignee && (
-                  <p>Assigned to {nameOf(report.assignee.member)}. Anyone can still take it.</p>
+                  <p>Assigned to {nameOf(report.assignee.member)}, but anyone can still take it.</p>
                 )}
                 {report.status === "open" &&
                   report.previous_fixer &&
@@ -205,11 +205,11 @@ const WAITING: Record<Report["report"]["status"], string> = {
   in_progress: confirmText.nothingYet,
   fix_ready: "",
   confirmed: "Yes. QA confirmed the fix.",
-  closed: "This report is closed, so there is nothing to confirm.",
+  closed: "This report is closed, so there's nothing to confirm.",
 };
 
 const PARTS: Record<Missing["what"], string> = {
-  request_bodies: "what requests and answers contained",
+  request_bodies: "the contents of requests and answers",
   typed_values: "typed values",
   url_parameters: "values in addresses",
   page_text: "text on the page",
@@ -232,7 +232,7 @@ const WHY: Record<Missing["why"], string> = {
   not_recorded: "Not recorded",
   removed_by_qa: "Removed before it was sent",
   expired: "Expired",
-  never_arrived: "The upload did not finish",
+  never_arrived: "The upload didn't finish",
   deleted: "Deleted",
 };
 
@@ -275,7 +275,7 @@ function Details({ data }: { data: Report }) {
             {redactions.headers === 1 ? "header" : "headers"}
           </Fact>
           {gaps.length > 0 && (
-            <Fact name="What this report cannot show">
+            <Fact name="What's not in this report">
               <ul className="list-disc pl-5">
                 {gaps.map((gap) => (
                   <li key={gap}>{gap}</li>
@@ -290,9 +290,9 @@ function Details({ data }: { data: Report }) {
 }
 
 const VERDICT = {
-  fixed: "said it is fixed",
-  still_broken: "said it is still broken",
-  cannot_check: "could not check it",
+  fixed: "said it's fixed",
+  still_broken: "said it's still broken",
+  cannot_check: "couldn't check it",
 };
 
 /** What QA answered, in one line. */

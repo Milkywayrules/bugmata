@@ -99,15 +99,13 @@ function Connections() {
         <h1 ref={heading} tabIndex={-1} className="text-3xl font-bold outline-none">
           Connections
         </h1>
-        <p>
-          These programs work in your name. End the ones that you don't know or don't use any more.
-        </p>
+        <p>These programs work in your name. End any that you don't know or no longer use.</p>
         {missing.length > 0 && !isLoading && (
           <Alert variant="destructive">
-            <AlertTitle>This list is not complete</AlertTitle>
+            <AlertTitle>This list is incomplete</AlertTitle>
             <AlertDescription className="space-y-3">
               <p className="wrap-anywhere">
-                We could not load the connections of {missing.map(({ name }) => name).join(", ")}.
+                We couldn't load the connections of {missing.map(({ name }) => name).join(", ")}.
               </p>
               <Button variant="outline" size="sm" onClick={() => void refresh()}>
                 Try again
@@ -121,7 +119,7 @@ function Connections() {
             <EmptyHeader>
               <EmptyTitle>Nothing is connected</EmptyTitle>
               <EmptyDescription>
-                The extension and the command line tool show up here after you connect them.
+                The extension and the command line tool show up here once you connect them.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -197,12 +195,12 @@ function Connections() {
                 End <bdi>{ending.connection.name}</bdi>?
               </AlertDialogTitle>
               <AlertDialogDescription>
-                It stops working at once. You can connect again at any time.
+                It stops working right away. You can connect again any time.
               </AlertDialogDescription>
             </AlertDialogHeader>
             {end.isError && (
               <Alert variant="destructive">
-                <AlertTitle>That did not work</AlertTitle>
+                <AlertTitle>That didn't work</AlertTitle>
                 <AlertDescription>{end.error.message}</AlertDescription>
               </Alert>
             )}
@@ -302,7 +300,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
             </Field>
             {make.isError && (
               <Alert variant="destructive">
-                <AlertTitle>That did not work</AlertTitle>
+                <AlertTitle>That didn't work</AlertTitle>
                 <AlertDescription>{make.error.message}</AlertDescription>
               </Alert>
             )}
@@ -326,7 +324,7 @@ function Secret({ token, onDone }: { token: NewToken; onDone: () => void }) {
       <h2 className="font-bold wrap-anywhere">
         Copy the token “<bdi>{token.name}</bdi>” now. You can't see it again.
       </h2>
-      <p>Keep both as secrets of your CI or cloud session, never in a file of your code.</p>
+      <p>Keep both as secrets in your CI or cloud session, never in a file in your code.</p>
       {lines.map(([variable, value]) => (
         <div key={variable} className="space-y-2">
           <p className="font-mono wrap-anywhere">

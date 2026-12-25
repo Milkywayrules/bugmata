@@ -252,7 +252,7 @@ test("leaves out what QA hides, removes and covers", async ({ shop }) => {
     .filter({ hasText: "Priya" })
     .getByRole("button", { name: /Hide/ })
     .click();
-  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  const list = check.getByRole("list", { name: "Everything we recorded" });
   await expect(list).not.toContainText("Priya");
   await list
     .getByRole("listitem")
@@ -351,7 +351,7 @@ test("sends a chosen option only when QA shows it", async ({ shop }) => {
   await expect(body).not.toContainText(/Asthma|Peru|rina/);
   const names = check.locator("section", { hasText: "Names on what you clicked" });
   const country = names.getByRole("listitem").filter({ hasText: /Country|Name hidden/ });
-  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  const list = check.getByRole("list", { name: "Everything we recorded" });
   await country.getByRole("button", { name: 'Show option chosen in "Country"' }).click();
   await expect(country).toContainText('Chose "Peru" in "Country"');
   await expect(list).toContainText('Chose "Peru" in "Country"');
@@ -396,7 +396,7 @@ test("shows the options of a report that has to go out again", async ({ context,
   await record(shop);
   expect((await stored(check)).memory).toEqual([]);
   await check.reload();
-  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  const list = check.getByRole("list", { name: "Everything we recorded" });
   await expect(list).toContainText('Chose "Peru" in "Country"');
   await submit(check);
   const { steps } = await arrived(check);
@@ -436,7 +436,7 @@ test("stops reading a site at once when QA takes the permission back", async ({
   await expect(settings.getByRole("heading", { name: "Sites you allowed" })).toHaveCount(0);
   await makeTheBugHappen(shop);
   const check = await stop(shop);
-  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  const list = check.getByRole("list", { name: "Everything we recorded" });
   await expect(list).toContainText("Recording paused on a site that is not allowed");
   await expect(list).not.toContainText(/Clicked|Typed|POST/);
 });
@@ -523,7 +523,7 @@ test("sends nothing by itself while QA can still change it", async ({ context, s
   await fillIn(check);
   await context.setOffline(true);
   await submit(check);
-  await expect(check.getByText("You are offline")).toBeVisible();
+  await expect(check.getByText("You're offline")).toBeVisible();
   await expect(check.getByLabel("Title")).not.toBeEditable();
   await expectAccessible(check);
   await check.getByRole("button", { name: "Change it before it goes out" }).click();
@@ -583,7 +583,7 @@ test("sees a page change through a hook that was there before", async ({ shop })
   await shop.evaluate(() => history.replaceState(null, "", "/shop/first"));
   await shop.evaluate(() => history.pushState(null, "", "/shop/later"));
   const check = await stop(shop);
-  await expect(check.getByRole("list", { name: "Everything that was recorded" })).toContainText(
+  await expect(check.getByRole("list", { name: "Everything we recorded" })).toContainText(
     "Opened http://localhost:4603/shop/later",
   );
   await expect(check.getByRole("listitem").filter({ hasText: "/shop/later" })).toHaveCount(1);
@@ -627,7 +627,7 @@ test("changes nothing for the page, and a page cannot stop it", async ({ shop })
   await shop.keyboard.press("Escape");
   await shop.keyboard.press("ArrowDown");
   const check = await stop(shop);
-  const list = check.getByRole("list", { name: "Everything that was recorded" });
+  const list = check.getByRole("list", { name: "Everything we recorded" });
   await expect(list).toContainText("[masked] days");
   await expect(list).not.toContainText(/cell-[78]/);
   await expect(list).not.toContainText(/Lima|Cusco|Oslo|Quito|checkbox/);
@@ -1124,6 +1124,6 @@ test("stops even when the last screenshot cannot be saved", async ({ context, sh
     globalThis.createImageBitmap = () => Promise.reject(new Error("The disk is full"));
   });
   const check = await stop(shop);
-  await expect(check.getByText("There is no screenshot")).toBeVisible();
+  await expect(check.getByText("No screenshot here")).toBeVisible();
   expect(await badge(shop)).toBe("");
 });

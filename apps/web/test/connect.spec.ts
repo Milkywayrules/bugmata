@@ -153,7 +153,7 @@ test("a program that the server does not know gets no answer", async ({ page }) 
   }
   program.stop();
   await page.goto("/connect?client=cli&state=short");
-  await expect(page.getByRole("heading", { name: "This link is not complete" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "This link is incomplete" })).toBeVisible();
   await expect(allow(page)).toBeHidden();
   await expectAccessible(page);
 });
@@ -268,7 +268,7 @@ test("a refusal shows at once, also when nothing else answers", async ({ page })
     route.request().method() === "POST" ? route.abort() : undefined,
   );
   await allow(page).click();
-  await expect(page.getByRole("alert")).toContainText("That did not work");
+  await expect(page.getByRole("alert")).toContainText("That didn't work");
   await expect(allow(page)).toBeEnabled();
   program.stop();
 });
@@ -287,7 +287,7 @@ test("the page goes away when the person changes the account", async ({ page }) 
   await expect(page.getByRole("heading", { name: "Signing out…" })).toBeFocused();
   await expect(page.getByRole("button")).toHaveCount(0);
   answers[0]!();
-  await expect(page.getByRole("heading", { name: "You are signed out" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "You're signed out" })).toBeVisible();
   await expect(page.getByRole("main")).not.toContainText("@example.test");
   program.stop();
 });

@@ -41,13 +41,13 @@ const LOOK: Partial<Record<Name, Look>> = {
   accept: {},
   allow_attempt: {},
   assign: { member: true },
-  hand_back: { ask: "Why do you give it back?", reason: "optional" },
+  hand_back: { ask: "Why are you giving it back?", reason: "optional" },
   confirm: {},
   still_broken: { ask: confirmText.stillBrokenNote },
   cannot_check: { ask: confirmText.cannotCheckNote },
   close: { ask: "Why is there nothing to fix?", reason: "needed" },
-  decline_close: { ask: "Why is this a bug?" },
-  reopen: { ask: "Why do you open it again?" },
+  decline_close: { ask: "Why should it stay open?" },
+  reopen: { ask: "Why are you reopening it?" },
 };
 /** The next thing that somebody has to do. Everything else is quieter. */
 const MAIN: readonly Name[] = ["accept", "allow_attempt", "confirm"];
@@ -92,7 +92,7 @@ export function Actions({
       // The card around the buttons can go away when the report loads again, and
       // a message in it would go too. The check page keeps its form.
       if (!asking || !VERDICTS.includes(action.action)) {
-        toast.add({ title: "That did not work", description: error.message, priority: "high" });
+        toast.add({ title: "That didn't work", description: error.message, priority: "high" });
       }
     },
     // Also after a refusal, because it often means that someone was faster.
