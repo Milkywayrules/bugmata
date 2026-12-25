@@ -237,6 +237,19 @@ test("a real server refuses settings that are only safe in development", () => {
   ] as const) {
     expect(() => readApiConfig({ ...real, [name]: value })).toThrow(name);
   }
+  // Left behind, these would keep a password in the worker or turn something off unseen.
+  for (const name of [
+    "DATABASE_ADMIN_URL",
+    "HEARTBEAT_URL",
+    "BACKUP_COPY_S3_ENDPOINT",
+    "S3_REGION",
+    "EXTENSION_REDIRECTS",
+  ]) {
+    const start = () => readWorkerConfig({ ...real, [name]: "a-secret-value" });
+    expect(start).toThrow(`${name} is an old name`);
+    expect(start).not.toThrow("a-secret-value");
+    expect(readWorkerConfig({ ...real, [name]: "" }).APP_ENV).toBe("staging");
+  }
   // Staging is for our own builds, so only production refuses the ids that are public.
   for (const address of env.AUTH_EXTENSION_REDIRECTS.split(",")) {
     const production = { ...real, APP_ENV: "production", AUTH_EXTENSION_REDIRECTS: address };

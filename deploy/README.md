@@ -87,7 +87,7 @@ If a service such as a content delivery network stands in front of the proxy, `x
 
 - **Staging** uses the `-staging` tags. When the secrets `DEPLOY_URL` and `DEPLOY_TOKEN` are set in the GitHub environment `staging`, a merge updates it. Let this environment accept only the branch `main`, or anyone who can push a branch can read its secrets. The address is `https://<coolify>/api/v1/deploy?uuid=<worker>,<api>,<web>,<ops>`, and the token may only have the permission `deploy`.
 - **Production** uses the tags of one commit that worked on staging. The owner puts them into Coolify by hand.
-- **Going back** means putting in the tags of the commit before. The database stays as it is, which works because each migration also fits the version before.
+- **Going back** means putting in the tags of the commit before. The database stays as it is, which works because each migration also fits the version before. Versions from before 25 December 2026 use [other names for settings](../docs/decisions/2026-12-25-names-of-settings.md). To go back that far, swap the names. Never keep both, because an old name can leave the password of the database owner in the worker.
 
 ## Alerts
 

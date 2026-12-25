@@ -5,7 +5,7 @@
 
 While setting up staging, the owner had to tell `BACKUP_KEY` from `BACKUPS_KEY`: one locks the backup files, the other opens the bucket. A mix-up like that can leave a backup that nobody can open.
 
-Each environment variable of our server has up to three parts, in this order:
+A setting of our server has up to three parts, in this order. It leaves out a part that says nothing new, as in `MAIL_FROM`.
 
 | Part | Says | Examples |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Each environment variable of our server has up to three parts, in this order:
 - `KEY` alone is not enough. Say which kind: `ENCRYPTION_KEY`, `ACCESS_KEY_ID`, `API_KEY` or `PING_KEY`.
 - The same pattern holds for shared variables in the hosting tool. There the group is the service the value comes from, such as `R2` or `RESEND`.
 - `PORT` stays as it is, because hosting tools expect it.
-- An old name is not read as a second choice. Nothing was running with it when we changed.
+- An old name is not read as a second choice. Staging and production do not start while one still has a value, so that no old password stays behind and no alert turns off unseen.
 
 The list of all names is in [the hosting guide](../../deploy/README.md#variables).
 

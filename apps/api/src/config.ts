@@ -164,12 +164,26 @@ export type StorageConfig = Pick<
 
 type Env = Record<string, string | undefined>;
 
+/**
+ * Names from before 2026-12-25. A forgotten one could leave the password of the
+ * database owner in the worker, or turn alerts off without a word.
+ */
+const OLD_NAME =
+  /^(DATABASE_(ADMIN_|WORKER_|BACKUP_)?URL|(BACKUP_(COPY_)?)?S3_(ENDPOINT|BUCKET|REGION|ACCESS_KEY_ID|SECRET_ACCESS_KEY)|BACKUP_KEY|SMTP_URL|HEARTBEAT_URL|PUBLIC_URL|TRUSTED_IP_HEADER|EXTENSION_REDIRECTS)$/;
+
 function read<T extends z.ZodType>(schema: T, env: Env): z.output<T> {
   // Coolify passes an empty string for a variable without a value.
   const filled = Object.fromEntries(Object.entries(env).filter(([, value]) => value !== ""));
   const result = schema.safeParse(filled);
-  if (result.success) return result.data;
-  const problems = result.error.issues.map((issue) => `- ${issue.path.join(".")} ${issue.message}`);
+  const old =
+    env["APP_ENV"] === "development"
+      ? []
+      : Object.keys(filled).filter((name) => OLD_NAME.test(name));
+  if (result.success && old.length === 0) return result.data;
+  const problems = (result.error?.issues ?? []).map(
+    (issue) => `- ${issue.path.join(".")} ${issue.message}`,
+  );
+  problems.push(...old.map((name) => `- ${name} is an old name. Delete it`));
   throw new Error(`The environment variables are not right:\n${problems.join("\n")}`);
 }
 
