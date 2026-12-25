@@ -285,7 +285,11 @@ async function expectArrived(
   }
   // The server knows a capture by its id, so with a new one it takes the files again.
   const { sent: _, ...open } = draft;
-  await saveDraft({ ...open, capture: { ...open.capture, client_id: crypto.randomUUID() } });
+  await saveDraft({
+    ...open,
+    reported: true,
+    capture: { ...open.capture, client_id: crypto.randomUUID() },
+  });
   throw new Problem(
     `Report number ${report} arrived without its pictures or video, and it is too late to add them. Everything is still here. Press Submit to send it as a new report, then close number ${report}.`,
   );

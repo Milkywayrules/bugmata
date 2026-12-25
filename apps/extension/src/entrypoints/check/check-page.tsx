@@ -64,11 +64,14 @@ const onlyHere = () =>
       .catch(() => resolve(false));
   }));
 
+const PART_ON_SERVER = "Part of it may already be on the server.";
+const mayBeOnServer = ({ sent, reported }: Draft) => sent !== undefined || reported === true;
+
 export function CheckPage() {
   const [draft, setDraft] = useState<Draft | null>();
   const [choices, setChoices] = useState<Choices>(new Map());
   const [sent, setSent] = useState<Sent>();
-  const [deleted, setDeleted] = useState(false);
+  const [deleted, setDeleted] = useState<{ mayBeOnServer: boolean }>();
   const [twice, setTwice] = useState(false);
   useEffect(() => {
     void onlyHere()
@@ -104,7 +107,7 @@ export function CheckPage() {
       <Message title={deleted ? "Recording deleted" : "This recording isn't here anymore"}>
         <p>
           {deleted
-            ? "Nothing was sent. You can close this tab."
+            ? `${deleted.mayBeOnServer ? PART_ON_SERVER : "Nothing was sent."} You can close this tab.`
             : "It was submitted or deleted. You can close this tab."}
         </p>
       </Message>
@@ -117,9 +120,7 @@ export function CheckPage() {
       </main>
     );
   }
-  return (
-    <Check first={draft} choices={choices} onSent={setSent} onDeleted={() => setDeleted(true)} />
-  );
+  return <Check first={draft} choices={choices} onSent={setSent} onDeleted={setDeleted} />;
 }
 
 function Message({ title, children }: { title: ReactNode; children: ReactNode }) {
@@ -168,7 +169,7 @@ function Check({
   first: Draft;
   choices: Choices;
   onSent: (sent: Sent) => void;
-  onDeleted: () => void;
+  onDeleted: (deleted: { mayBeOnServer: boolean }) => void;
 }) {
   const [draft, setDraft] = useState(first);
   const [shots, setShots] = useState<Shot[]>([]);
@@ -244,7 +245,7 @@ function Check({
   async function removeAll() {
     await saving.current;
     await forget(draft.id, false);
-    onDeleted();
+    onDeleted({ mayBeOnServer: mayBeOnServer(draft) });
   }
 
   return (
@@ -355,8 +356,8 @@ function Check({
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this recording?</AlertDialogTitle>
             <AlertDialogDescription>
-              {draft.sent
-                ? "It will be deleted on this device. Part of it may already be on the server."
+              {mayBeOnServer(draft)
+                ? `It will be deleted on this device. ${PART_ON_SERVER}`
                 : "Nothing was sent yet, so it'll be gone for good."}
             </AlertDialogDescription>
           </AlertDialogHeader>
