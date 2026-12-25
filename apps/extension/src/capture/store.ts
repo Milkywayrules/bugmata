@@ -49,6 +49,8 @@ export interface Draft {
     /** The server's id for each file, by its place in the report. */
     files: Record<number, string>;
   };
+  /** Set when an earlier try may have reached the server, although this can change again. */
+  reported?: true;
 }
 
 export interface Shot {

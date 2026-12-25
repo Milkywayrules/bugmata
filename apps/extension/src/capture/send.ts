@@ -220,12 +220,13 @@ export async function send(draft: Draft, choices: Choices, onProgress: OnProgres
     });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    // A clear no means that the server kept nothing, so QA can change the draft again.
+    // A clear no means that the server kept nothing of this try, so QA can change the draft again.
     // After an earlier try that got no answer, only a no to the content itself is clear.
     const { status } = error;
     if (draft.sent ? [400, 413, 422].includes(status) : status >= 400 && status < 500) {
       const { sent: _, ...open } = sealed;
-      await saveDraft(open);
+      // An earlier try may have made a report, even one that somebody has deleted since.
+      await saveDraft(draft.sent ? { ...open, reported: true } : open);
     }
     if (status === 401) {
       throw new Problem("This browser is no longer connected. Connect it again, then submit.");
@@ -285,7 +286,11 @@ async function expectArrived(
   }
   // The server knows a capture by its id, so with a new one it takes the files again.
   const { sent: _, ...open } = draft;
-  await saveDraft({ ...open, capture: { ...open.capture, client_id: crypto.randomUUID() } });
+  await saveDraft({
+    ...open,
+    reported: true,
+    capture: { ...open.capture, client_id: crypto.randomUUID() },
+  });
   throw new Problem(
     `Report number ${report} arrived without its pictures or video, and it is too late to add them. Everything is still here. Press Submit to send it as a new report, then close number ${report}.`,
   );

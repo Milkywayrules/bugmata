@@ -558,9 +558,58 @@ test("keeps files that the server did not get in time", async ({ context, shop }
   await expect(check.getByText("arrived without its pictures")).toBeVisible();
   await context.unroute(reports);
   await expect(check.getByLabel("Title")).toBeEditable();
+  await check.getByRole("button", { name: "Delete this recording" }).click();
+  await expect(check.getByRole("alertdialog")).toContainText("may already be on the server");
+  await check.getByRole("button", { name: "Keep it" }).click();
   await submit(check);
   const { report } = await arrived(check);
   expect(report.capture.assets).toMatchObject([{ state: "ready" }]);
+});
+
+async function remove(check: Page) {
+  await check.getByRole("button", { name: "Delete this recording" }).click();
+  await check.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(check.getByRole("heading", { name: "Recording deleted" })).toBeVisible();
+}
+
+test("says after deleting whether a part may be on the server", async ({ context, shop }) => {
+  await record(shop);
+  const unsent = await stop(shop);
+  await remove(unsent);
+  await expect(unsent.getByText("Nothing was sent.")).toBeVisible();
+  await unsent.close();
+
+  await shop.bringToFront();
+  await record(shop);
+  const check = await stop(shop);
+  await fillIn(check, "Half sent");
+  await context.route("http://127.0.0.1:4690/**", (route) => route.abort());
+  await submit(check);
+  await expect(check.getByRole("alert")).toBeVisible();
+  await remove(check);
+  await expect(check.getByText("Part of it may already be on the server.")).toBeVisible();
+  await expect(check.getByText("Nothing was sent")).toHaveCount(0);
+});
+
+test("remembers an earlier try when the server refuses the next one", async ({ context, shop }) => {
+  await record(shop);
+  const check = await stop(shop);
+  await fillIn(check, "Refused later");
+  const storage = "http://127.0.0.1:4690/**";
+  await context.route(storage, (route) => route.abort());
+  await submit(check);
+  await expect(check.getByRole("alert")).toBeVisible();
+  // What the server answers when somebody has deleted the report meanwhile.
+  await context.route(/\/projects\/[^/]+\/reports$/, (route) =>
+    route.fulfill({
+      status: 400,
+      json: { error: { code: "invalid_request", message: "Already used", fields: [] } },
+    }),
+  );
+  await submit(check);
+  await expect(check.getByLabel("Title")).toBeEditable();
+  await remove(check);
+  await expect(check.getByText("Part of it may already be on the server.")).toBeVisible();
 });
 
 test("opens a recording in one tab only", async ({ context, shop }) => {
