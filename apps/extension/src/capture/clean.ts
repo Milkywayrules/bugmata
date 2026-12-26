@@ -107,6 +107,8 @@ function decoded(text: string): string {
   }
 }
 
+/** A field can hold a whole book. Its start is enough to find it, and the rest costs time. */
+const LONGEST_VALUE = 5000;
 /** Hides each of these texts, also in the form that it has in an address. */
 export function hideAll(text: string, values: string[]): { text: string; count: number } {
   let count = 0;
@@ -114,7 +116,7 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
   // A page can put anything into a field, also half of a character, or a whole book.
   const whole = values
     .filter(({ length }) => length <= text.length)
-    .map((value) => value.slice(0, 5000).toWellFormed());
+    .map((value) => value.slice(0, LONGEST_VALUE).toWellFormed());
   for (const value of whole.toSorted((a, b) => b.length - a.length)) {
     const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
     for (const form of forms) {
@@ -163,7 +165,7 @@ export function hideFields(name: string, values: string[]): { text: string; coun
 /** Short words are left out. Otherwise "test" in a field would hide half of the page. */
 function isWorth({ value, secret }: { value: string; secret: boolean }): boolean {
   const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
-  return value.length >= least && value.length <= 5000;
+  return value.length >= least && value.length <= LONGEST_VALUE;
 }
 
 /** What is gone from a text, as a number of letters, and what is new in it. */
@@ -182,6 +184,8 @@ function changeOf(before: string, after: string): { gone: number; added: string 
  */
 export type ChangedBy = { person: true } | { person: false; key?: string | undefined };
 
+/** A page can have endless fields. */
+const MOST_VALUES = 200;
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
   #values = new Map<object, { value: string; secret: boolean; byPerson: boolean }>();
@@ -212,7 +216,7 @@ export class TypedValues {
       secret: secret || before?.secret === true,
       byPerson: by.person || (isSame && before.byPerson),
     });
-    if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
+    if (this.#values.size > MOST_VALUES) this.#values.delete(this.#values.keys().next().value!);
   }
 
   /** Hides a text that is in no field, or not anymore. */
@@ -221,7 +225,8 @@ export class TypedValues {
     if (!isWorth({ value: text, secret })) return;
     this.#earlier.delete(text);
     this.#earlier.add(text);
-    if (this.#earlier.size > 200) this.#earlier.delete(this.#earlier.values().next().value!);
+    if (this.#earlier.size > MOST_VALUES)
+      this.#earlier.delete(this.#earlier.values().next().value!);
   }
 
   hideIn(text: string): { text: string; count: number } {

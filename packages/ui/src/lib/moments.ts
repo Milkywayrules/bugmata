@@ -1,4 +1,6 @@
-import { MASKED, type LogEntry, type NetworkRequest, type Step } from "@bugmata/contract";
+import type { LogEntry, NetworkRequest, Step } from "@bugmata/contract";
+import { requestFailed } from "@bugmata/contract/rules";
+import { MASKED } from "@bugmata/contract/text";
 
 /** One line in the event list, from any part of a capture. */
 export interface Moment {
@@ -52,9 +54,6 @@ export function describeStep(step: Step): string {
       return "Recording paused on a site that is not allowed";
   }
 }
-
-export const requestFailed = (request: NetworkRequest) =>
-  request.error !== undefined || (request.status ?? 0) >= 400;
 
 export function describeRequest(request: NetworkRequest): string {
   const outcome = request.error

@@ -1,4 +1,5 @@
 import type { CaptureInput } from "@bugmata/contract";
+import { MAX_ENTRIES } from "@bugmata/contract/rules";
 import { forgetChoices } from "./choices.ts";
 import type { Entry, Intent, LiveState, VideoInfo } from "./messages.ts";
 import type { Mark } from "./picture.ts";
@@ -123,6 +124,8 @@ export const saveLive = (live: Live) => put("live", "current", live);
 
 export const saveIntent = (intent: Intent) =>
   put("intent", "current", { ...intent, at: Date.now() });
+/** The question of the browser can stay open for a while. */
+const INTENT_LASTS = 2 * 60_000;
 /**
  * Reads it and forgets it, so that it happens once. In Firefox a refusal can stay
  * unheard, and a permission given much later must not start anything.
@@ -130,14 +133,14 @@ export const saveIntent = (intent: Intent) =>
 export async function takeIntent(): Promise<Intent | undefined> {
   const intent = await get<Intent & { at: number }>("intent", "current");
   await remove("intent", "current");
-  return intent && Date.now() - intent.at < 2 * 60_000 ? intent : undefined;
+  return intent && Date.now() - intent.at < INTENT_LASTS ? intent : undefined;
 }
 
 /** The sites that QA allowed, as patterns such as `https://shop.example/*`. */
 export const readSites = async () => (await get<string[]>("sites", "all")) ?? [];
 export const saveSites = (sites: string[]) => put("sites", "all", sites);
 
-export const MOST_ENTRIES = 5000;
+/** So many more may come before we drop some, because each time costs a look at all of them. */
 const MARGIN = 500;
 
 /** Adds entries, and drops the oldest of a kind when there are too many. Says whether it did. */
@@ -151,11 +154,11 @@ export async function saveEntries(id: string, entries: Entry[]): Promise<boolean
       const range = under(`${id}/${kind}/`);
       const count = store.count(range);
       count.addEventListener("success", () => {
-        if (count.result <= MOST_ENTRIES + MARGIN) return;
+        if (count.result <= MAX_ENTRIES + MARGIN) return;
         dropped = true;
         const all = store.getAll(range);
         all.addEventListener("success", () => {
-          const oldest = byTime(all.result as Entry[]).slice(0, count.result - MOST_ENTRIES);
+          const oldest = byTime(all.result as Entry[]).slice(0, count.result - MAX_ENTRIES);
           for (const entry of oldest) store.delete(`${id}/${kind}/${entry.key}`);
         });
       });

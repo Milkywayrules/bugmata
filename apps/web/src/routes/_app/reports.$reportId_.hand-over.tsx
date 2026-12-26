@@ -1,4 +1,15 @@
-import { MAX_FILES, MIN_TEST_RUNS, visibleText } from "@bugmata/contract";
+import {
+  handoverSchema,
+  MAX_COMMIT,
+  MAX_FILES,
+  MAX_NOTE,
+  MAX_PULL_REQUEST_URL,
+  MAX_TEST_LINE,
+  MAX_TEST_RUNS,
+  MAX_TEST_URL,
+  MIN_COMMIT,
+  MIN_TEST_RUNS,
+} from "@bugmata/contract";
 import {
   actOnReport,
   ApiError,
@@ -116,29 +127,11 @@ const isSameForm = (one: Try, other: Try) =>
   one.files.length === other.files.length &&
   one.files.every((file, index) => file === other.files[index]);
 
-// The server replaces hidden characters, trims texts and writes addresses in one way.
-const plainText = (text: string) => visibleText(text).trim();
-const plainAddress = (url = "") => URL.parse(url)?.href ?? url;
-const plainEvidence = (evidence: Evidence) =>
-  evidence.kind === "none"
-    ? [plainText(evidence.reason)]
-    : evidence.kind === "capture"
-      ? [evidence.capture_id]
-      : evidence.file_ids;
-const plainHandover = (one: Handover) =>
-  JSON.stringify([
-    plainText(one.note),
-    one.commit,
-    plainAddress(one.test_url),
-    plainAddress(one.pull_request_url),
-    [one.before, one.after].map((evidence) => [evidence.kind, plainEvidence(evidence)]),
-    one.test && [
-      plainText(one.test.path),
-      plainText(one.test.checks),
-      one.test.failed_before,
-      one.test.passed_after,
-    ],
-  ]);
+/** As the server stores it: it replaces hidden characters, trims texts and writes addresses in one way. */
+const asStored = (one: Handover) => {
+  const { data } = handoverSchema.safeParse(one);
+  return data && JSON.stringify(data);
+};
 
 /** Why the server or the page said no, with the names of the fields. */
 const Reason = ({ error }: { error: Error }) => (
@@ -260,9 +253,8 @@ function HandOverForm({ data }: { data: Report }) {
     );
     if (mine.length === 0) return "nothing";
     const sent = unanswered.current.find((one) => isSameForm(one, current))?.sent;
-    return sent && mine.some(({ handover }) => plainHandover(sent) === plainHandover(handover))
-      ? "this"
-      : "other";
+    const stored = sent && asStored(sent);
+    return stored && mine.some(({ handover }) => asStored(handover) === stored) ? "this" : "other";
   };
 
   const send = useAction({
@@ -323,7 +315,7 @@ function HandOverForm({ data }: { data: Report }) {
               id={`${id}-note`}
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              maxLength={1000}
+              maxLength={MAX_NOTE}
               required
               aria-describedby={`${id}-note-help`}
             />
@@ -342,7 +334,7 @@ function HandOverForm({ data }: { data: Report }) {
                 placeholder="https://"
                 value={testUrl}
                 onChange={(event) => setTestUrl(event.target.value)}
-                maxLength={2000}
+                maxLength={MAX_TEST_URL}
               />
             </Field>
             <Field>
@@ -353,7 +345,7 @@ function HandOverForm({ data }: { data: Report }) {
                 placeholder="https://"
                 value={pullRequest}
                 onChange={(event) => setPullRequest(event.target.value)}
-                maxLength={500}
+                maxLength={MAX_PULL_REQUEST_URL}
               />
             </Field>
             <Field>
@@ -363,8 +355,8 @@ function HandOverForm({ data }: { data: Report }) {
                 className="font-mono"
                 value={commit}
                 onChange={(event) => setCommit(event.target.value)}
-                pattern="\s*[0-9a-fA-F]{7,64}\s*"
-                title="7 to 64 letters and digits, such as 4f2c9ab"
+                pattern={`\\s*[0-9a-fA-F]{${MIN_COMMIT},${MAX_COMMIT}}\\s*`}
+                title={`${MIN_COMMIT} to ${MAX_COMMIT} letters and digits, such as 4f2c9ab`}
                 autoComplete="off"
                 spellCheck={false}
               />
@@ -422,7 +414,7 @@ function HandOverForm({ data }: { data: Report }) {
                       onChange={(event) => setTest({ ...test, [name]: event.target.value })}
                       pattern=".*\S.*"
                       title="At least one letter"
-                      maxLength={300}
+                      maxLength={MAX_TEST_LINE}
                       required
                     />
                   </Field>
@@ -435,7 +427,7 @@ function HandOverForm({ data }: { data: Report }) {
                         id={`${id}-${name}`}
                         type="number"
                         min={MIN_TEST_RUNS}
-                        max={1000}
+                        max={MAX_TEST_RUNS}
                         value={test[name]}
                         onChange={(event) => setTest({ ...test, [name]: event.target.value })}
                         required
@@ -595,7 +587,7 @@ function ProofFields({
                 id={`${id}-reason`}
                 value={proof.reason}
                 onChange={(event) => onChange({ reason: event.target.value })}
-                maxLength={1000}
+                maxLength={MAX_NOTE}
                 required
               />
             </Field>

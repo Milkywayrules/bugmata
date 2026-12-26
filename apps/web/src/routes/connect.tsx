@@ -1,4 +1,4 @@
-import { connectionAnswerSchema } from "@bugmata/contract";
+import { connectionAnswerSchema, TOKEN_DAYS } from "@bugmata/contract";
 import { answerConnection, ApiError } from "@bugmata/contract/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
@@ -163,7 +163,7 @@ function Connect() {
                 onChange={setProjectId}
               />
               <p>{program.may} It can never confirm a fix. Only a person can do that here.</p>
-              <p>The connection ends after 90 days.</p>
+              <p>The connection ends after {TOKEN_DAYS} days.</p>
               {/* The program wrote the name, so it must not look like words of ours. */}
               <dl className="border-t pt-4">
                 <dt className="text-muted-foreground text-sm">

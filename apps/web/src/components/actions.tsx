@@ -1,4 +1,5 @@
 import { type Action, actOnReport, type Report } from "@bugmata/contract/client";
+import { MAX_NOTE } from "@bugmata/contract/rules";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
 import { Alert, AlertDescription } from "@bugmata/ui/alert";
@@ -340,7 +341,7 @@ function ReasonForm({
             id={`${id}-note`}
             value={note}
             onChange={(event) => setNote(event.target.value)}
-            maxLength={1000}
+            maxLength={MAX_NOTE}
             required
           />
         </Field>

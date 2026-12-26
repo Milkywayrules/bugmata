@@ -9,6 +9,7 @@ import {
   updateMember,
   WorkspaceRole,
 } from "@bugmata/contract/client";
+import { FIRST_WORKSPACE_NAME, MAX_EMAIL, MAX_NAME } from "@bugmata/contract/rules";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
@@ -333,9 +334,6 @@ function Remove({ member, name, close, focusAfter }: AboutMember) {
   );
 }
 
-/** What apps/api calls a workspace that nobody has named yet. */
-const FIRST_NAME = "My workspace";
-
 /** The form may be gone after a refusal, so this can't stand inside it. */
 const isRefusal = (error: Error | null) =>
   error instanceof ApiError && error.code === "not_allowed";
@@ -356,12 +354,12 @@ function Invite() {
     is_qa: false,
   });
   const [workspaceName, setWorkspaceName] = useState("");
-  const isUnnamed = workspace.name === FIRST_NAME;
+  const isUnnamed = workspace.name === FIRST_WORKSPACE_NAME;
   const invite = useAction({
     mutationFn: async (to: string) => {
       if (isUnnamed) {
         const name = workspaceName.replace(/\s+/g, " ").trim();
-        if (!name || name === FIRST_NAME) {
+        if (!name || name === FIRST_WORKSPACE_NAME) {
           throw new Error("Give the workspace its own name first, such as your team's name.");
         }
         await renameWorkspace(workspace.id, { name });
@@ -419,14 +417,14 @@ function Invite() {
                     id="invite-workspace"
                     value={workspaceName}
                     onChange={(event) => setWorkspaceName(event.target.value)}
-                    maxLength={100}
+                    maxLength={MAX_NAME}
                     required
                     autoComplete="organization"
                     aria-describedby="invite-workspace-help"
                   />
                   <FieldDescription id="invite-workspace-help">
-                    Your team or company, for example. Theirs is called “{FIRST_NAME}” too, so they
-                    couldn't tell the two apart.
+                    Your team or company, for example. Theirs is called “{FIRST_WORKSPACE_NAME}”
+                    too, so they couldn't tell the two apart.
                   </FieldDescription>
                 </Field>
               )}
@@ -437,7 +435,7 @@ function Invite() {
                   type="email"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  maxLength={254}
+                  maxLength={MAX_EMAIL}
                   required
                   autoComplete="off"
                   aria-describedby="invite-help"
@@ -557,7 +555,7 @@ function Rename() {
             id="workspace-name"
             value={name}
             onChange={(event) => setTyped(event.target.value)}
-            maxLength={100}
+            maxLength={MAX_NAME}
             required
             autoComplete="off"
           />

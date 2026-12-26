@@ -1,4 +1,5 @@
 import { type AccessToken, createToken, revokeToken, TokenScope } from "@bugmata/contract/client";
+import { MAX_NAME, MAX_TOKEN_DAYS, TOKEN_DAYS } from "@bugmata/contract/rules";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
@@ -227,7 +228,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
   const { me } = Route.useRouteContext();
   const [name, setName] = useState("");
   const [picked, setProjectId] = useState("");
-  const [days, setDays] = useState("90");
+  const [days, setDays] = useState(String(TOKEN_DAYS));
   const projectId = stillChosen(
     me.workspaces.flatMap(({ projects }) => projects),
     picked,
@@ -271,7 +272,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
                 id="token-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                maxLength={100}
+                maxLength={MAX_NAME}
                 required
                 pattern=".*\S.*"
                 title="Type a name for it"
@@ -286,7 +287,7 @@ function MakeToken({ onMade }: { onMade: (token: NewToken) => void }) {
                 id="token-days"
                 type="number"
                 min={1}
-                max={365}
+                max={MAX_TOKEN_DAYS}
                 value={days}
                 onChange={(event) => setDays(event.target.value)}
                 required

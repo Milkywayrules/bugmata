@@ -1,4 +1,12 @@
-import { MAX_FILES, MAX_SCREENSHOT_BYTES, MAX_VIDEO_BYTES, mediaTypeOf } from "@bugmata/contract";
+import {
+  ALREADY_UPLOADED,
+  FILE_ENDINGS,
+  MAX_FILES,
+  MAX_SCREENSHOT_BYTES,
+  MAX_VIDEO_BYTES,
+  MEDIA_TYPE_BYTES,
+  mediaTypeOf,
+} from "@bugmata/contract/rules";
 import {
   addFiles,
   ApiError,
@@ -8,7 +16,7 @@ import {
 } from "@bugmata/contract/client";
 
 /** For the file dialog. The server checks the content of each file. */
-export const ACCEPTED = "image/png,image/jpeg,image/webp,video/mp4,video/webm";
+export const ACCEPTED = Object.keys(FILE_ENDINGS).join(",");
 
 interface Sending {
   reportId: string;
@@ -19,7 +27,7 @@ interface Sending {
 const known = new WeakMap<File, Sending>();
 
 async function describe(file: File): Promise<NewFile> {
-  const type = mediaTypeOf(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
+  const type = mediaTypeOf(new Uint8Array(await file.slice(0, MEDIA_TYPE_BYTES).arrayBuffer()));
   if (!type) {
     throw new Error(`“${file.name}” is not a PNG, JPEG, WebP, MP4 or WebM file.`);
   }
@@ -48,8 +56,7 @@ async function send(file: File, sending: Sending) {
       body: file,
       credentials: "omit",
     }).catch(() => undefined);
-    // 412 says that it is already there.
-    if (!answer?.ok && answer?.status !== 412) {
+    if (!answer?.ok && answer?.status !== ALREADY_UPLOADED) {
       // The storage said no, for example because the address is too old. Ask for a new one.
       if (answer && answer.status < 500) known.delete(file);
       throw new Error(`“${file.name}” could not be sent. Check your connection and try again.`);

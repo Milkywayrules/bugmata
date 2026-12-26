@@ -72,6 +72,8 @@ export interface VideoRecording {
 }
 
 const PIECE_MS = 250;
+/** The recording stops a little before the server would refuse the file. */
+const FULL_AT = 0.95;
 
 /** A clock that stays on time while QA looks at another tab. */
 function makeTimer() {
@@ -172,7 +174,7 @@ export function recordVideo(
   };
   const save = (piece: VideoPiece) => {
     bytes += piece.data.size;
-    if (bytes > MAX_VIDEO_BYTES * 0.95) finish("full");
+    if (bytes > MAX_VIDEO_BYTES * FULL_AT) finish("full");
     return saveVideoPiece(id, pieces++, piece);
   };
   /** One after the other, so that the pieces stay in order. */

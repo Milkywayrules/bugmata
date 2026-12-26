@@ -20,7 +20,6 @@ import {
 import {
   captureSchema,
   logSchema,
-  MAX_FILES,
   newFileSchema,
   requestSchema,
   stepSchema,
@@ -36,6 +35,17 @@ import {
   reportSchema,
   reportSummarySchema,
 } from "./report.ts";
+import {
+  MAX_CURSOR,
+  MAX_EMAIL,
+  MAX_FILES,
+  MAX_ID,
+  MAX_NOTE,
+  MAX_PAGE,
+  MAX_TITLE,
+  MAX_TOKEN_DAYS,
+  TOKEN_DAYS,
+} from "./rules.ts";
 import { reportStatusSchema } from "./status.ts";
 
 export { API_PREFIX } from "./prefix.ts";
@@ -45,7 +55,7 @@ const ok = <T extends z.ZodType>(schema: T) => ({ ...json(schema), description: 
 const body = <T extends z.ZodType>(schema: T) => ({ ...json(schema), required: true });
 const failed = { ...json(errorSchema), description: "Could not do it" };
 
-const id = z.string().min(1).max(64);
+const id = z.string().min(1).max(MAX_ID);
 const params = <T extends z.ZodRawShape>(shape: T) => z.object(shape);
 type Security = Record<string, string[]>[];
 const signedIn: Security = [{ session: [] }, { token: [] }];
@@ -53,8 +63,8 @@ const sessionOnly: Security = [{ session: [] }];
 const tokenOnly: Security = [{ token: [] }];
 
 const page = z.object({
-  cursor: z.string().max(200).optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(50),
+  cursor: z.string().max(MAX_CURSOR).optional(),
+  limit: z.coerce.number().int().min(1).max(MAX_PAGE).default(50),
 });
 const nextCursor = z
   .string()
@@ -171,7 +181,7 @@ export const createInvitation = createRoute({
     params: params({ workspaceId: id }),
     body: body(
       z.object({
-        email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
+        email: z.string().trim().toLowerCase().max(MAX_EMAIL).pipe(z.email()),
         role: invitedRoleSchema.default("member"),
         is_qa: z.boolean().default(false),
       }),
@@ -267,7 +277,7 @@ export const createToken = createRoute({
       z.object({
         name: nameSchema,
         scopes: z.array(tokenScopeSchema).min(1).max(3),
-        expires_in_days: z.int().min(1).max(365).default(90),
+        expires_in_days: z.int().min(1).max(MAX_TOKEN_DAYS).default(TOKEN_DAYS),
       }),
     ),
   },
@@ -340,9 +350,9 @@ export const createReport = createRoute({
     params: params({ projectId: id }),
     body: body(
       z.object({
-        title: writtenText(200),
-        expected: writtenText(1000),
-        actual: writtenText(1000),
+        title: writtenText(MAX_TITLE),
+        expected: writtenText(MAX_NOTE),
+        actual: writtenText(MAX_NOTE),
         follows: id.optional().describe("An earlier report whose fix may have caused this bug"),
         capture: captureSchema,
       }),

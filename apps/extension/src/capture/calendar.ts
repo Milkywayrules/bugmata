@@ -216,7 +216,7 @@ export function isCalendar(element: Element): boolean {
   // A form with a calendar in it is more than a calendar.
   if (element.querySelector(SKIP)) return false;
   const inside = element.getElementsByTagName("*");
-  if (inside.length < 28 || inside.length > MOST_ELEMENTS) return false;
+  if (inside.length < KINDS[0]!.least || inside.length > MOST_ELEMENTS) return false;
   const first = [...inside].find((each) => !each.matches(SKIP) && KINDS[0]!.is(ownText(each)));
   const grid = first && gridAround(first, KINDS[0]!);
   return grid !== undefined && element.contains(grid);

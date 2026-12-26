@@ -3,6 +3,7 @@ import {
   declineInvitation,
   type ReceivedInvitation,
 } from "@bugmata/contract/client";
+import { MAX_NAME } from "@bugmata/contract/rules";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Alert, AlertDescription, AlertTitle } from "@bugmata/ui/alert";
@@ -105,7 +106,7 @@ function Invitations() {
                 id="name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                maxLength={100}
+                maxLength={MAX_NAME}
                 required
                 pattern=".*\S.*"
                 title="Type your name"

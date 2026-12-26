@@ -1,20 +1,27 @@
 import { z } from "zod";
+import {
+  MAX_ADDRESS,
+  MAX_CAPTURE_MS,
+  MAX_CHOSEN,
+  MAX_ENTRIES,
+  MAX_LOCALE,
+  MAX_MISSING_FRAMES,
+  MAX_SCREENSHOT_BYTES,
+  MAX_SCREENSHOTS,
+  MAX_VIDEO_BYTES,
+} from "./rules.ts";
 import { cutText, maskAddress, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "./text.ts";
 
 export const CAPTURE_SCHEMA = "bugmata.capture.v1";
 
-/** The most entries of one kind in a capture. The extension drops the oldest first. */
-export const MAX_ENTRIES = 5000;
-export const MAX_SCREENSHOTS = 10;
-export const MAX_SCREENSHOT_BYTES = 10 * 1024 * 1024;
-export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
-
+/** A text up to this many times its limit is cut. A longer one is refused. */
+const CUT_UP_TO = 20;
 // The extension already cleans and cuts text. The server does it again, because
 // it cannot trust that a request really came from the extension.
 export const capturedText = (limit = TEXT_LIMIT) =>
   z
     .string()
-    .max(limit * 20)
+    .max(limit * CUT_UP_TO)
     .transform((text) => cutText(visibleText(text), limit).text);
 
 /** What a person or an AI writes. Too long is an error, because a cut would lose their words. */
@@ -26,13 +33,12 @@ export const writtenText = (limit: number) =>
     .pipe(z.string().min(1));
 
 // The mask can make a short value longer, so the limit counts before it.
-const address = capturedText(2000).transform(maskAddress);
+const address = capturedText(MAX_ADDRESS).transform(maskAddress);
 
-const milliseconds = z
-  .int()
-  .min(0)
-  .max(24 * 60 * 60 * 1000);
-const count = z.int().min(0).max(1_000_000);
+const milliseconds = z.int().min(0).max(MAX_CAPTURE_MS);
+/** More than any real recording has. */
+const MAX_COUNT = 1_000_000;
+const count = z.int().min(0).max(MAX_COUNT);
 const token = (pattern: RegExp) => z.string().max(64).regex(pattern);
 
 export const stepActionSchema = z
@@ -142,7 +148,7 @@ export const stepSchema = z
       .literal(MASKED)
       .optional()
       .describe("Says that something was typed or chosen, never what"),
-    chosen: capturedText(200)
+    chosen: capturedText(MAX_CHOSEN)
       .optional()
       .describe(
         "The option chosen in a select step, in place of `value`. Only there when QA revealed it on the check screen",
@@ -270,12 +276,12 @@ export const environmentSchema = z
     device_pixel_ratio: z.number().positive().max(20),
     timezone: z
       .string()
-      .max(64)
+      .max(MAX_LOCALE)
       .transform(knownTimezone)
       .describe("Such as Asia/Jakarta. A name that we do not know becomes Etc/Unknown"),
     language: z
       .string()
-      .max(64)
+      .max(MAX_LOCALE)
       .transform(knownLanguage)
       .describe("Such as en-US. Anything else becomes und, which means undetermined"),
   })
@@ -338,9 +344,6 @@ export const newAssetSchema = z
   .meta({ id: "NewAsset" });
 export type NewAsset = z.output<typeof newAssetSchema>;
 
-/** The most files that can stand in for one capture. */
-export const MAX_FILES = 10;
-
 /** An image or video that did not come from our extension, such as one that an AI made. */
 export const newFileSchema = z
   .discriminatedUnion("kind", [
@@ -359,20 +362,6 @@ export const newFileSchema = z
 
 /** Every type of file that we store. Others, such as SVG and HTML, can carry scripts. */
 export type MediaType = NewAsset["media_type"] | z.output<typeof newFileSchema>["media_type"];
-
-/**
- * The type of a file by its first bytes, or undefined when it is not one that we
- * store. It needs about 64 bytes.
- */
-export function mediaTypeOf(start: Uint8Array): MediaType | undefined {
-  const text = String.fromCharCode(...start.subarray(0, 64));
-  if (text.startsWith("\x89PNG\r\n\x1a\n")) return "image/png";
-  if (text.startsWith("\xff\xd8\xff")) return "image/jpeg";
-  if (text.startsWith("RIFF") && text.startsWith("WEBP", 8)) return "image/webp";
-  if (text.startsWith("ftyp", 4)) return "video/mp4";
-  if (text.startsWith("\x1a\x45\xdf\xa3") && text.includes("webm")) return "video/webm";
-  return undefined;
-}
 
 /** The lists that only a recording has. */
 export const SECTIONS = ["steps", "network", "logs"] as const;
@@ -397,7 +386,7 @@ export const captureSchema = z
       title: capturedText().default(""),
       missing_frames: z
         .array(capturedText(300).transform(maskAddress))
-        .max(50)
+        .max(MAX_MISSING_FRAMES)
         .default([])
         .describe("Sites of the frames that were not captured"),
     }),
@@ -465,7 +454,7 @@ export const captureSchema = z
       })) ?? null;
     const redactions = {
       ...capture.redactions,
-      headers: Math.min(capture.redactions.headers + dropped, 1_000_000),
+      headers: Math.min(capture.redactions.headers + dropped, MAX_COUNT),
     };
     const steps = capture.steps?.map(hideChoice) ?? null;
     return { ...capture, steps, network, redactions };

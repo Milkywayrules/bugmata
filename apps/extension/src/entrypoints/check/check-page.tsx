@@ -16,6 +16,7 @@ import { NameCheck } from "@bugmata/ui/name-check";
 import { captureText, problemText } from "@bugmata/ui/text";
 import { Textarea } from "@bugmata/ui/textarea";
 import { ApiError } from "@bugmata/contract/client";
+import { MAX_NOTE, MAX_TITLE } from "@bugmata/contract/rules";
 import { CircleCheck, Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { browser } from "wxt/browser";
@@ -152,9 +153,9 @@ const Done = ({ sent }: { sent: Sent }) => (
 
 type Fields = keyof Draft["words"];
 const FIELDS: { name: Fields; label: string; most: number }[] = [
-  { name: "title", label: captureText.title, most: 200 },
-  { name: "expected", label: captureText.expected, most: 1000 },
-  { name: "actual", label: captureText.actual, most: 1000 },
+  { name: "title", label: captureText.title, most: MAX_TITLE },
+  { name: "expected", label: captureText.expected, most: MAX_NOTE },
+  { name: "actual", label: captureText.actual, most: MAX_NOTE },
 ];
 
 const without = (list: string[], key: string) =>

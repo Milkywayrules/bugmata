@@ -1,3 +1,4 @@
+import { SIGN_IN_CODE_MINUTES } from "@bugmata/contract/rules";
 import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { Button } from "@bugmata/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@bugmata/ui/field";
@@ -53,7 +54,7 @@ function SignIn() {
         <h1 className="text-3xl font-semibold">Sign in to bugmata</h1>
         <p className="text-muted-foreground">
           {send.isSuccess
-            ? `We sent a code to ${email}. It works for 10 minutes.`
+            ? `We sent a code to ${email}. It works for ${SIGN_IN_CODE_MINUTES} minutes.`
             : hasCode
               ? `Enter the newest code we sent to ${email}.`
               : "We'll email you a code. New here? This also creates your account."}

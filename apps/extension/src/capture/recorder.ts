@@ -3,12 +3,17 @@ import {
   CAPTURE_SCHEMA,
   type CaptureInput,
   logSchema,
+  MAX_ADDRESS,
+  MAX_CAPTURE_MS,
+  MAX_ENTRIES,
+  MAX_LOCALE,
+  MAX_MISSING_FRAMES,
   MAX_SCREENSHOTS,
   requestSchema,
   type Step,
   stepSchema,
 } from "@bugmata/contract";
-import { cutText, visibleText } from "@bugmata/contract/text";
+import { cutText, TEXT_LIMIT, visibleText } from "@bugmata/contract/text";
 import { type Browser, browser } from "wxt/browser";
 import { readConnection } from "../lib/connection.ts";
 import { browserName, systemName } from "./browser-name.ts";
@@ -154,14 +159,17 @@ async function environmentOf(tab: Browser.tabs.Tab): Promise<CaptureInput["envir
     ],
     device_pixel_ratio: here?.ratio || 1,
     // A page can replace these, and the server refuses anything longer.
-    timezone: (here?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone).slice(0, 64),
-    language: (here?.language || navigator.language).slice(0, 64),
+    timezone: (here?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone).slice(
+      0,
+      MAX_LOCALE,
+    ),
+    language: (here?.language || navigator.language).slice(0, MAX_LOCALE),
   };
 }
 
 const pageOf = (tab: Browser.tabs.Tab) => ({
-  url: cutText(visibleText(cleanAddress(tab.url ?? "").text), 2000).text,
-  title: cutText(visibleText(cleanText(tab.title ?? "").text), 500).text,
+  url: cutText(visibleText(cleanAddress(tab.url ?? "").text), MAX_ADDRESS).text,
+  title: cutText(visibleText(cleanText(tab.title ?? "").text), TEXT_LIMIT).text,
 });
 
 // ---- Recording --------------------------------------------------------------
@@ -215,10 +223,8 @@ async function addStep(live: Live, step: Step, key: string = crypto.randomUUID()
   return key;
 }
 
-/** The server takes nothing longer than a day. */
-const LONGEST = 24 * 60 * 60 * 1000;
 const clockOf = (live: Live, at = Date.now()) =>
-  Math.min(Math.max(0, at - live.startedAt), LONGEST);
+  Math.min(Math.max(0, at - live.startedAt), MAX_CAPTURE_MS);
 
 /** Called when the recorded tab shows another page. Pauses on a site that QA did not allow. */
 export async function lookAtTab(tabId: number, status?: string): Promise<void> {
@@ -313,7 +319,7 @@ export async function take(
   if (live.pausedKey && sender.frameId !== 0) return;
   const site = siteOf(sender.origin) ?? siteOf(sender.url) ?? siteOf(sender.tab.url);
   if (!site || !(await allowedSites()).includes(site)) return;
-  const entries = message.entries.slice(0, 5000).flatMap(checked);
+  const entries = message.entries.slice(0, MAX_ENTRIES).flatMap(checked);
   if (entries.length) {
     // Without the option, a report is still a report.
     await keepChoices(live.id, entries).catch(console.error);
@@ -327,9 +333,12 @@ export async function take(
     );
   }
   const origins = message.frames.map((frame) => URL.parse(frame)?.origin).filter((each) => !!each);
-  const frames = [...new Set([...live.frames, ...(origins as string[])])].slice(0, 50);
+  const frames = [...new Set([...live.frames, ...(origins as string[])])].slice(
+    0,
+    MAX_MISSING_FRAMES,
+  );
   if (frames.length > live.frames.length) await saveLive({ ...live, frames });
-  if (clockOf(live) >= LONGEST) void finish().catch(console.error);
+  if (clockOf(live) >= MAX_CAPTURE_MS) void finish().catch(console.error);
 }
 
 export async function addNewTab(openerId: number | undefined): Promise<void> {
@@ -438,6 +447,8 @@ export async function videoStarted(video: VideoInfo): Promise<Live> {
 const checkPage = (id: string) => browser.runtime.getURL(`/check.html?id=${id}`);
 export const openCheck = (id: string) => browser.tabs.create({ url: checkPage(id) });
 
+/** How long frames may still send entries after Stop, in milliseconds. */
+const FRAMES_SETTLE = 150;
 let finishing: string | undefined;
 
 /** Stops, and opens the page where QA checks everything. */
@@ -458,7 +469,7 @@ export async function finish(): Promise<string | undefined> {
     await leaveTab(live, true);
     // The page waits until we have its last entries, but its frames do not.
     await new Promise((resolve) => {
-      setTimeout(resolve, 150);
+      setTimeout(resolve, FRAMES_SETTLE);
     });
     return await inTurn(() => makeDraft(live.id, endedAt));
   } finally {
@@ -479,9 +490,9 @@ async function makeDraft(id: string, endedAt: number): Promise<string | undefine
   const length = clockOf(live, endedAt);
   const all = (await readEntries(live.id)).filter((entry) => timeOf(entry) <= length);
   const count = (kind: Entry["kind"]) => all.filter((entry) => entry.kind === kind).length;
-  const tooMany = (["step", "request", "log"] as const).some((kind) => count(kind) >= 5000);
+  const tooMany = (["step", "request", "log"] as const).some((kind) => count(kind) >= MAX_ENTRIES);
   const entries = (["step", "request", "log"] as const).flatMap((kind) =>
-    all.filter((entry) => entry.kind === kind).slice(-5000),
+    all.filter((entry) => entry.kind === kind).slice(-MAX_ENTRIES),
   );
   const sites = await allowedSites();
   const missing_frames = live.frames.filter((frame) => !sites.includes(siteOf(frame) ?? ""));
