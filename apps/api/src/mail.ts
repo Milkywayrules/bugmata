@@ -34,7 +34,10 @@ export async function checkMail(
     // Only the number, because the server's own words can quote the user name.
     const { code, responseCode } = error as { code?: string; responseCode?: number };
     // A number from 400 to 499 means "try again later".
-    if (responseCode ? responseCode < 500 : code !== "EAUTH") throw error;
+    if (responseCode && responseCode < 500) {
+      throw Object.assign(new Error("Try later"), { code: String(responseCode) });
+    }
+    if (!responseCode && code !== "EAUTH") throw error;
     return `refused: ${responseCode ?? code}`;
   }
   const { username } = new URL(config.MAIL_SMTP_URL);

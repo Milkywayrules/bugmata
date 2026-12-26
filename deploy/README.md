@@ -125,12 +125,15 @@ Open the log of the part that has the problem. Each line is JSON, and `message` 
 | `S3_FILES_ENDPOINT is missing or is not an https address` in `web` | `web` needs the address and name of the bucket too | Add both to `web` |
 | `mail refused: 535` | The mail server does not accept the user or password | Make a new key at the mail provider and correct `MAIL_SMTP_URL`. Look for encoded characters |
 | `mail ok`, but no mail arrives, and the log says `code-mail` | The login works, but the provider refuses `MAIL_FROM` or the recipient | Verify the domain at the provider, and use it in `MAIL_FROM` |
-| `mail not reached` | No answer from the mail server | Check host and port in `MAIL_SMTP_URL`. Some servers block port 465, then use `smtp://…:587?requireTLS=true` |
+| `mail not reached: 4…` | The mail server answered, and said to try later | Wait. Look at the status page of the provider if it stays |
+| `mail not reached` with a word | No answer from the mail server | Check host and port in `MAIL_SMTP_URL`. Some servers block port 465, then use `smtp://…:587?requireTLS=true` |
 | `storage refused: 403 …` | The key is wrong, belongs to another bucket, or may only read | Compare the ID, secret and name of the bucket. Make a key that may read, write and delete |
 | `storage refused: 404 NoSuchBucket` | There is no bucket with this name | Correct `S3_FILES_BUCKET`, and take the name out of `S3_FILES_ENDPOINT` |
 | `storage not reached` | No answer from the storage | Check `S3_FILES_ENDPOINT` |
 | `alerts refused: 404` | The ping key is wrong | Copy the ping key again into `HEALTHCHECKS_PING_URL` of all three parts |
+| `alerts not reached` | No answer from the alert service | Check the address in `HEALTHCHECKS_PING_URL`. If it is right, wait for the next sign |
 | `alerts are off` | `HEALTHCHECKS_PING_URL` is missing | Add it, or nobody hears of a failure |
+| `database refused: 28P01` in `worker` | The password of the administrator is wrong | Copy the address from Coolify into `DB_ADMIN_URL` again. Another word there, such as `ECONNREFUSED`, means that the database did not answer |
 | `password authentication failed` | The password in an address is not the one of the database | Use the same `DB_APP_URL` in `api` and `worker`, and the same `DB_BACKUP_URL` in `ops` and `worker`. Deploy `worker` first, because it sets the passwords |
 | `api` is not healthy for minutes, and has no `started` line | It waits for the worker to update the database | Look in the log of `worker` |
 | The page opens, but signing in fails at once | The address in the browser is not `APP_PUBLIC_URL`, or `/api` does not reach the API | Compare the address, then look at step 6 |
@@ -150,9 +153,10 @@ Keep the old address until the new one works. Only one address at a time can sig
 4. Change `APP_PUBLIC_URL` in `api` and `ops`, and deploy both. You see: `"what":"started"` in both logs.
 5. Sign in at the new address, open a report with a picture and send yourself an invitation. You see: the link in that mail has the new address.
 6. Connect the extension and the CLI again, with the new address. Everybody has to sign in again, so tell them.
-7. Only now remove the old domain from `web` and `api`, and then its DNS record. You see: the check `<env>-site` stays up.
+7. Ask everybody to open **Connections** and end their own connections from before the move, because nobody can do that for somebody else. A program that nobody connected again still sends its token to the old address.
+8. Only now remove the old domain from `web` and `api`, and then its DNS record. You see: the check `<env>-site` stays up. Keep the domain itself registered for a year, the longest that a token can last, so that nobody else gets those requests.
 
-To go back before step 7, put the old address into `APP_PUBLIC_URL` again. If the sender of mails changes too, let the mail provider verify the new domain before you change `MAIL_FROM`.
+To go back before step 8, put the old address into `APP_PUBLIC_URL` again. If the sender of mails changes too, let the mail provider verify the new domain before you change `MAIL_FROM`.
 
 ## New versions
 
@@ -165,7 +169,7 @@ To go back before step 7, put the old address into `APP_PUBLIC_URL` again. If th
 
 ### Updates of packages and images
 
-Every Monday, Dependabot proposes updates that are at least three days old, see [dependabot.yml](../.github/dependabot.yml). It groups them by packages, GitHub actions and images. Review them like any other change. It never proposes a new major version of PostgreSQL, because the database has to move at the same time.
+Every Monday, Dependabot proposes updates that are at least three days old, see [dependabot.yml](../.github/dependabot.yml). It groups them by packages, GitHub actions, server images, and services for development. A new major version of a package comes alone. Review them like any other change. It never proposes a new major version of PostgreSQL, because the database has to move at the same time.
 
 ## Alerts
 

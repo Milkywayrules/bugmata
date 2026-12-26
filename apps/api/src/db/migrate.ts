@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate as runMigrations } from "drizzle-orm/node-postgres/migrator";
 import { Client } from "pg";
 import { PgBoss } from "pg-boss";
+import { reasonOf } from "../check.ts";
 import {
   type MigrateConfig,
   readMigrateConfig,
@@ -10,6 +11,7 @@ import {
   settingsOrStop,
 } from "../config.ts";
 import { createQueues } from "../jobs.ts";
+import { log } from "../log.ts";
 import { retry } from "../retry.ts";
 
 const LOCK = 7_207_831;
@@ -74,7 +76,11 @@ async function canConnect(connectionString: string) {
 if (import.meta.main) {
   // The worker starts right after this, so name what is wrong for both at once.
   const config = settingsOrStop(readMigrateConfig, readWorkerConfig);
-  await retry(() => canConnect(config.DB_ADMIN_URL), 1);
+  await retry(() => canConnect(config.DB_ADMIN_URL), 1).catch((error) => {
+    // Its own words name the administrator, so only the reason goes into the log.
+    log({ level: "error", what: "database", message: `database refused: ${reasonOf(error)}` });
+    process.exit(1);
+  });
   await migrate(config);
   console.log("The database is up to date.");
 }

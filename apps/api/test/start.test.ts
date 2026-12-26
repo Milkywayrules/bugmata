@@ -89,7 +89,7 @@ test("the log says whether the mail server takes our login, and no mail goes out
   for (const [answer, level, message] of [
     ["235 ok", "info", "mail ok"],
     ["535 5.7.8 no", "error", "mail refused: 535"],
-    ["454 later", "warn", "mail not reached: EAUTH"],
+    ["454 later", "warn", "mail not reached: 454"],
   ] as const) {
     using server = await mailServer(answer);
     const url = `smtp://me:mail-secret@127.0.0.1:${server.port}`;

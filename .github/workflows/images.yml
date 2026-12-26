@@ -12,6 +12,8 @@ on:
       - apps/web/**
       - packages/**
       - package.json
+      - apps/*/package.json
+      - LICENSE
       - bun.lock
       - .dockerignore
       - bunfig.toml
@@ -25,6 +27,8 @@ on:
       - apps/web/**
       - packages/**
       - package.json
+      - apps/*/package.json
+      - LICENSE
       - bun.lock
       - .dockerignore
       - bunfig.toml
