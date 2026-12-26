@@ -64,7 +64,7 @@ test("when storage fails, the file stays for the next run", async () => {
   const { report } = await newReport(qa.client, qa.project.id, { assets: image });
   const broken = { ...server.storage, remove: () => Promise.reject(new Error("storage is down")) };
   const later = new Date(Date.now() + 31 * DAY);
-  expect(cleanUp(server.worker, broken, later)).rejects.toThrow("storage is down");
+  await expect(cleanUp(server.worker, broken, later)).rejects.toThrow("storage is down");
   await Bun.sleep(200);
   const shown = await api.getReport(report.id, undefined, { client: qa.client });
   expect(shown.capture.assets[0]!.state).toBe("waiting_for_upload");

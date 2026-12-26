@@ -95,7 +95,7 @@ services:
     tmpfs: ["/var/lib/postgresql"]
 
   proxy:
-    image: traefik:v3.6
+    image: traefik:v3.8
     command:
       - --entrypoints.https.address=:443
       - --providers.file.filename=/etc/routes.yml
@@ -123,6 +123,6 @@ services:
         aliases: [mail.staging.test]
 
   alerts:
-    image: oven/bun:1.4.5-alpine
+    image: oven/bun:1.5.0-alpine
     command: ["bun", "/alerts.ts"]
     volumes: ["./alerts.ts:/alerts.ts:ro"]

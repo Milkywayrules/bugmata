@@ -184,14 +184,14 @@ describe("the database itself", () => {
         sql`insert into projects (id, workspace_id, name) values ('prj_x', ${ana.workspace.id}, 'x')`,
       ),
     );
-    expect(write).rejects.toThrow();
+    await expect(write).rejects.toThrow();
   });
 
   test("history cannot be changed", async () => {
     const write = asPerson(server.db, { userId: ana.me.person.id }, (tx) =>
       tx.execute(sql`update events set note = 'x'`),
     );
-    expect(write).rejects.toThrow();
+    await expect(write).rejects.toThrow();
   });
 
   test("every table in the product has row security", async () => {
@@ -210,8 +210,8 @@ describe("the database itself", () => {
 
   test("the server refuses to start as the owner", async () => {
     const owner = connect(devEnv("postgres").DB_ADMIN_URL, 1);
-    expect(assertLimitedRole(owner.db)).rejects.toThrow("row security");
-    expect(assertLimitedRole(server.db)).resolves.toBeUndefined();
+    await expect(assertLimitedRole(owner.db)).rejects.toThrow("row security");
+    await expect(assertLimitedRole(server.db)).resolves.toBeUndefined();
     await Bun.sleep(100);
     await owner.pool.end();
   });
