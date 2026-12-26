@@ -1,6 +1,6 @@
 # The extension records with three permissions and asks for each site
 
-- Status: accepted
+- Status: accepted. A fourth permission, `storage`, [came later](2026-12-24-storage-permission.md)
 - Decided by: captain, within the [founding decisions](2026-12-23-founding-decisions.md)
 
 | Permission | Why |
