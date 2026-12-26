@@ -7,7 +7,7 @@ This covers the 68 pull requests merged since [the first one](2026-12-23-first-r
 | Question | Answer |
 | --- | --- |
 | Did `git diff origin/main` work in every new clone? | No failure is recorded, and `scripts/setup.sh` fetches `main`. We keep no record of each clone, so "every" is unknown |
-| Did a reviewer read each edit made after the last round? | Unknown. #21 says so. #79 changed a text after its review and names no reader. Of the 55 merged since #30 made reviews a condition for merging, 36 do not mention one |
+| Did a reviewer read each edit made after the last round? | Unknown. #21 says so. #79 changed a text after its review and names no reader. Of the 55 numbered after #30, which made reviews a condition for merging, 36 do not mention one |
 | Did someone look at the README diagram on GitHub? | No record. #21 left it open, and the diagram is still there |
 | Did the new role steps help? | Unknown. No text names a role step, so none was removed |
 | Are both product questions decided? | Yes: [a rejected fix](../decisions/2026-12-23-when-qa-rejects-a-fix.md) and [what a capture contains](../decisions/2026-12-23-what-a-capture-contains.md) |
