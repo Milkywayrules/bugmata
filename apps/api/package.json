@@ -20,7 +20,7 @@
     "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",
     "hono": "catalog:",
-    "nodemailer": "10.6.8",
+    "nodemailer": "11.1.0",
     "pg": "8.23.1",
     "pg-boss": "12.43.0",
     "zod": "catalog:"
