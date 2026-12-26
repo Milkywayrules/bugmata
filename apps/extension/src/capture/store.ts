@@ -208,7 +208,6 @@ export async function forget(id: string, live: boolean): Promise<void> {
 }
 
 export const saveShot = (shot: Shot) => put("shots", `${shot.draftId}/${shot.key}`, shot);
-export const removeShot = (shot: Shot) => remove("shots", `${shot.draftId}/${shot.key}`);
 export const listShots = async (draftId: string) =>
   (
     (await run<Shot[]>("shots", "readonly", (tx) =>
