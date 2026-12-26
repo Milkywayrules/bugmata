@@ -146,7 +146,7 @@
         "@axe-core/playwright": "4.14.1",
         "@playwright/test": "catalog:",
         "@storybook/addon-a11y": "10.6.11",
-        "@storybook/addon-docs": "10.6.11",
+        "@storybook/addon-docs": "11.1.0",
         "@storybook/react-vite": "10.6.11",
         "@tailwindcss/vite": "catalog:",
         "@types/bun": "catalog:",
@@ -617,7 +617,7 @@
 
     "@storybook/addon-a11y": ["@storybook/addon-a11y@10.6.11", "", { "dependencies": { "@storybook/global": "^5.0.0", "axe-core": "^4.2.0" }, "peerDependencies": { "storybook": "^10.6.11" } }, "sha512-DhuN14qaGj5Q68LiS25wwqK6HpXf5Ffe4rwJGrgPRFDEnFkI+mUTVYeY61W/OiEDz3UH8n264BZdW1VGAZu/2w=="],
 
-    "@storybook/addon-docs": ["@storybook/addon-docs@10.6.11", "", { "dependencies": { "@mdx-js/react": "^3.0.0", "@storybook/icons": "^2.0.2", "@storybook/react-dom-shim": "10.6.11", "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "react-dom": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "ts-dedent": "^2.0.0", "unplugin": "^2.3.5" }, "peerDependencies": { "@types/react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0", "storybook": "^10.6.11" }, "optionalPeers": ["@types/react"] }, "sha512-R7SakntNG6l19uH9CcSUPioM+FXZiQ1VThqp4k1kuaxEjYV8o2+jqVN/sdciITiTGF6gz8mq3o0KGx7RZW02Uw=="],
+    "@storybook/addon-docs": ["@storybook/addon-docs@11.1.0", "", { "dependencies": { "@mdx-js/react": "^3.0.0", "@storybook/icons": "^2.0.2", "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0", "unplugin": "^2.3.5" }, "peerDependencies": { "@types/react": "^18.0.0 || ^19.0.0", "storybook": "^11.1.0" }, "optionalPeers": ["@types/react"] }, "sha512-JAJOv800HYBJRjWVu+/RfGMFcypWn2uK4LBWMb03c51f1Q1/rvHJN4/zZeyJ18IuEJY3qHnvOmO3r8rOEkkyiA=="],
 
     "@storybook/builder-vite": ["@storybook/builder-vite@10.6.11", "", { "dependencies": { "ts-dedent": "^2.0.0" }, "peerDependencies": { "storybook": "^10.6.11", "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0" } }, "sha512-gwhR+iz3QZ8l/Bu6Ehyv6DrIbFMfJqMhyzjKulX0nY/xaM+sVEVmMCMtuODLtKmbLQ7A/Wd/qzeaIphdiOG8SQ=="],
 
