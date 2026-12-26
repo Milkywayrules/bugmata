@@ -14,6 +14,9 @@ on:
       - package.json
       - bun.lock
       - .dockerignore
+      - bunfig.toml
+      - tsconfig.base.json
+      - scripts/dev-env.ts
       - .github/workflows/images.yml
   pull_request:
     paths:
@@ -24,10 +27,17 @@ on:
       - package.json
       - bun.lock
       - .dockerignore
+      - bunfig.toml
+      - tsconfig.base.json
+      - scripts/dev-env.ts
       - .github/workflows/images.yml
 
 permissions:
   contents: read
+
+# Goes into the images, so that the log and /api/v1/meta say which code runs.
+env:
+  APP_COMMIT: ${{ github.sha }}
 
 concurrency:
   group: images-${{ github.ref }}
