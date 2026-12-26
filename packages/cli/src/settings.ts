@@ -1,4 +1,5 @@
 import type { ClientSettings } from "@bugmata/contract/client";
+import { isId } from "@bugmata/contract/rules";
 import { readStored } from "./stored.ts";
 
 /** Something that the person can fix. Shown without a stack trace. */
@@ -63,7 +64,7 @@ export function readSettings(env: Record<string, string | undefined>): ClientSet
 
 /** Ids become part of an address, so `../` in one could send the token somewhere else. */
 export function checkId(id: string): string {
-  if (!/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
+  if (!isId(id)) {
     throw new UsageError("This is not an id. An id has only letters, digits, - and _.");
   }
   return id;

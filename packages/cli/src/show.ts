@@ -8,6 +8,7 @@ import type {
   ReportSummary,
   Step,
 } from "@bugmata/contract/client";
+import { isId } from "@bugmata/contract/rules";
 import { visibleText } from "@bugmata/contract/text";
 
 /**
@@ -17,12 +18,13 @@ import { visibleText } from "@bugmata/contract/text";
 export const quoted = (text: string) =>
   `  | ${visibleText(text).replaceAll("\n", " / ").replaceAll("\t", " ")}`;
 
+const LONGEST_VALUE = 200;
 /** For values that should never hold odd characters, such as an id. Keeps them on their line. */
 export const plain = (value: string | number) =>
   // A server that someone took over could send anything, whatever the type says.
   visibleText(String(value))
     .replace(/[\n\t]/g, " ")
-    .slice(0, 200);
+    .slice(0, LONGEST_VALUE);
 
 /** Breaks marked lines at the width of a terminal, which would drop the mark. */
 export function wrapQuoted(text: string, columns: number): string {
@@ -107,7 +109,7 @@ export const historyLine = (entry: HistoryEntry) =>
   ]) + noteLines(entry.untrusted.note);
 
 /** People and AIs copy the commands that we show into a shell, so an odd id has no place there. */
-const idInCommand = (id: string) => (/^[\w-]{1,64}$/.test(id) ? id : "<id>");
+const idInCommand = (id: string) => (isId(id) ? id : "<id>");
 
 /** The commands for what this person may do now, or what the report waits for. */
 function nextLines(report: Report["report"]): string[] {

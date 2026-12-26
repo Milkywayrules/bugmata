@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import { hostname } from "node:os";
 import { win32 } from "node:path";
 import { finishConnection } from "@bugmata/contract/client";
+import { MAX_NAME } from "@bugmata/contract/rules";
 import { Failed } from "./settings.ts";
 
 /** Opens the default browser. When that fails, the person still has the address on screen. */
@@ -126,7 +127,7 @@ export async function signIn(
       redirect_uri: redirect,
       state,
       code_challenge: createHash("sha256").update(verifier).digest("base64url"),
-      name: `CLI on ${hostname()}`.slice(0, 100),
+      name: `CLI on ${hostname()}`.slice(0, MAX_NAME),
     }).toString();
     settings.show(page.href);
     if (settings.open) openBrowser(page.href);
