@@ -13,9 +13,10 @@ const keep = process.argv.includes("--keep");
 
 const secret = process.env["NODE_EXTRA_CA_CERTS"];
 const forBuild = secret ? ["--network", "host", "--secret", `id=ca,src=${secret}`] : [];
+const commit = process.env["APP_COMMIT"] || "unknown";
 for (const target of ["worker", "api", "web", "ops"]) {
   console.log(`Building ${target}`);
-  await $`docker build --quiet ${forBuild} --file deploy/Dockerfile --target ${target} --tag bugmata-${target}:test .`.quiet();
+  await $`docker build --quiet ${forBuild} --build-arg APP_COMMIT=${commit} --file deploy/Dockerfile --target ${target} --tag bugmata-${target}:test .`.quiet();
 }
 
 const certs = await mkdtemp(`${tmpdir()}/bugmata-certs-`);
@@ -50,7 +51,7 @@ await openssl("x509", "-req", "-in", "server.csr", ...signed);
 await chmod(`${certs}/server.key`, 0o644);
 
 const BACKUP_ENCRYPTION_KEY = (await $`docker run --rm bugmata-ops:test backup-key`.text()).trim();
-const env = { ...process.env, CERTS: certs, BACKUP_ENCRYPTION_KEY };
+const env = { ...process.env, CERTS: certs, BACKUP_ENCRYPTION_KEY, APP_COMMIT: commit };
 const compose = (...args: string[]) =>
   $`docker compose --file deploy/test/compose.yml ${args}`.env(env);
 const sql = (database: string, query: string) =>
@@ -76,6 +77,16 @@ try {
   const seen = await compose("run", "--rm", "-T", "check").text();
   console.log(seen.trimEnd());
   const reportId = /report (\S+)$/.exec(seen.trim())![1]!;
+
+  for (const [part, services] of [
+    ["api", ["mail", "storage", "alerts"]],
+    ["worker", ["storage", "alerts"]],
+  ] as const) {
+    const lines = await compose("logs", "--no-log-prefix", part).text();
+    assert.ok(lines.includes(`"part":"${part}"`) && lines.includes(`"commit":"${commit}"`));
+    for (const service of services) assert.match(lines, new RegExp(`"message":"${service} ok`));
+  }
+  step("the log says that every key works, and which commit runs");
 
   const inWorker = await compose("exec", "-T", "worker", "sh", "-c", "cat /proc/1/environ").text();
   assert.ok(!inWorker.includes("owner@") && inWorker.includes("bugmata_worker"));

@@ -1,4 +1,5 @@
 import { AwsClient } from "aws4fetch";
+import { isRefusal } from "./check.ts";
 import type { StorageConfig } from "./config.ts";
 
 export const UPLOAD_SECONDS = 15 * 60;
@@ -67,6 +68,23 @@ export function createStorage(config: StorageConfig) {
       if (!response.ok && response.status !== 404) {
         throw new Error(`Storage answered ${response.status} to a delete`);
       }
+    },
+
+    /**
+     * Whether the key opens this bucket. It deletes a file that never exists. So it
+     * leaves nothing behind, and works with a key that may only touch files and not
+     * list them. It also notices a key that may only read.
+     */
+    async check(): Promise<string> {
+      const response = await client.fetch(address("start-check").href, {
+        method: "DELETE",
+        signal: AbortSignal.timeout(STORAGE_TIMEOUT),
+      });
+      const why = /<Code>(\w+)<\/Code>/.exec(await response.text())?.[1];
+      if (response.ok || (response.status === 404 && why !== "NoSuchBucket")) return "ok";
+      const answer = [response.status, why].filter(Boolean).join(" ");
+      if (isRefusal(response.status)) return `refused: ${answer}`;
+      throw Object.assign(new Error("Storage is not well"), { code: answer });
     },
   };
 }

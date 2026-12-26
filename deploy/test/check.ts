@@ -76,6 +76,9 @@ const client: api.ClientSettings = {
     return fetch(url, { ...init, headers });
   },
 };
+const { version } = await api.getMeta({ client });
+assert.ok(version.endsWith(`+${process.env["EXPECTED_COMMIT"]}`), version);
+step("the server says which commit it runs");
 const me = await api.getMe({ client });
 const image = new Uint8Array(64);
 image.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -124,7 +127,7 @@ step("the backup role reads everything and changes nothing");
 
 const signs = async () =>
   (await (await fetch("https://alerts.staging.test/")).json()) as { path: string; body: string }[];
-for (const part of ["api", "site", "backup"]) {
+for (const part of ["api", "worker", "site", "backup"]) {
   await until(`a sign of life from ${part}`, async () =>
     (await signs()).some(({ path }) => path === `/key/staging-${part}?create=1`),
   );
@@ -133,7 +136,7 @@ assert.deepEqual(
   (await signs()).filter(({ path }) => path.includes("/fail")),
   [],
 );
-step("the API, the site check and the backup report that they work");
+step("the API, the worker, the site check and the backup report that they work");
 
 const store = (bucket: string) =>
   new S3Client({

@@ -35,11 +35,12 @@ const ownTokens = (projectId: string, userId: string) =>
     isNull(accessTokens.revokedAt),
   );
 
-export function accountRoutes(app: OpenAPIHono<AppEnv>, { db }: Services): void {
+export function accountRoutes(app: OpenAPIHono<AppEnv>, { config, db }: Services): void {
   app.openapi(routes.getMeta, (c) =>
     c.json(
       {
-        version: packageJson.version,
+        // The commit is public like the code, and tells an old server from a new one.
+        version: `${packageJson.version}+${config.APP_COMMIT}`,
         capture_schemas: [CAPTURE_SCHEMA],
         report_schemas: [REPORT_SCHEMA],
       },
