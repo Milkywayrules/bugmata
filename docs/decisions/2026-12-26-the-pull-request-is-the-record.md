@@ -5,6 +5,8 @@
 
 Each piece of work has one pull request, and everything about it stands there: a short "Done when" list, what changed, how it was checked and who reviewed it. The list is written before the work begins. The reviewer reads it first and the rest of the description last.
 
+The weekly update proposals of Dependabot have no list: there, the reviewer reads what changed in the packages.
+
 An issue is only for a bug or an idea that waits. A retrospective runs after each release, after each P0 and when the owner asks, instead of every week.
 
 This changes two parts of [the workflow from 23 December](2026-12-23-crew-and-workflow.md). Everything else there stays.

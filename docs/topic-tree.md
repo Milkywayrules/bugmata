@@ -215,7 +215,7 @@ flowchart LR
   - 4.3.4 ➕ Site owners' controls: mask an element or block capture `open`
   - 4.3.5 ➕ Record of who opened a report `open`
 - **4.4 Supply chain** ➕ `open`
-  - 4.4.1 Lockfiles and pinned CI actions `settled`. Dependency updates `open`
+  - 4.4.1 Lockfiles and pinned CI actions `settled`. Dependency updates `settled`: [weekly proposals](../deploy/README.md#updates-of-packages-and-images)
   - 4.4.2 Who can publish the extension and the CLI, because one bad release reaches everyone
 - **4.5 Incidents** ➕
   - 4.5.1 Private reporting of security problems `settled`
@@ -341,7 +341,7 @@ Nobody covers these yet, or only in part. The order follows what each one would 
 
 | When | Topics | Why then |
 | --- | --- | --- |
-| **While building** | Secrets in video (4.3.3), very long recordings (1.3.8), dependency updates and who can publish (4.4), speed budgets (2.6.3), one glossary (5.4.2), languages (1.8) | They are part of the first release's quality. |
+| **While building** | Secrets in video (4.3.3), very long recordings (1.3.8), who can publish (4.4), speed budgets (2.6.3), one glossary (5.4.2), languages (1.8) | They are part of the first release's quality. |
 | **Before the QA team uses it** | What we do when the server is lost (3.4.2), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
 | **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), limits on free accounts, abuse and cost (3.5), a public status page (3.3.3), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), a lawyer's look at the name (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |
