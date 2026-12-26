@@ -17,7 +17,9 @@ A setting of our server has up to three parts, in this order. It leaves out a pa
 - `KEY` alone is not enough. Say which kind: `ENCRYPTION_KEY`, `ACCESS_KEY_ID`, `API_KEY` or `PING_KEY`.
 - The same pattern holds for shared variables in the hosting tool. There the group is the service the value comes from, such as `R2` or `RESEND`.
 - `PORT` stays as it is, because hosting tools expect it.
-- An old name is not read as a second choice. Staging and production do not start while one still has a value, so that no old password stays behind and no alert turns off unseen.
+- An old name is not read as a second choice. In staging and production, the API, the worker and the backups do not start while one still has a value, so that no old password stays behind and no alert turns off unseen.
+- The web app's server does not look for old names. It holds no secrets, and it does not start without the new ones.
+- Every later rename or removal works the same way: add the old name to the list in [config.ts](../../apps/api/src/config.ts), and cover it with a test.
 
 The list of all names is in [the hosting guide](../../deploy/README.md#variables).
 
