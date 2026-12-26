@@ -1,0 +1,49 @@
+# Proposes updates every Monday, grouped so that there are few pull requests to read.
+# Nobody merges one without a review and a green CI. A new major version of a package
+# comes alone, because it can need changes in our code.
+#
+# The wait of three days is the same as in bunfig.toml. Change both together. This file
+# repeats itself because Dependabot does not read YAML anchors.
+version: 2
+updates:
+  - package-ecosystem: bun
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "build(deps)" }
+    groups:
+      packages: { update-types: [minor, patch] }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "ci(deps)" }
+    groups:
+      actions: { patterns: ["*"] }
+
+  # The version of Bun also stands in package.json, as `packageManager`. Change it there
+  # in the same pull request.
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "build(images)" }
+    groups:
+      images: { patterns: ["*"] }
+    ignore:
+      # The tools for backups must fit the database, so a new major version needs a plan.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  # The services for development and for the deploy test.
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy/test]
+    schedule: { interval: weekly, day: monday }
+    cooldown: { default-days: 3 }
+    commit-message: { prefix: "build(services)" }
+    groups:
+      services: { patterns: ["*"] }
+    ignore:
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
