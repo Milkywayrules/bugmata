@@ -26,6 +26,6 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "orval": "8.54.0"
+    "orval": "8.55.0"
   }
 }
