@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAX_FILES, MAX_SCREENSHOT_BYTES } from "@bugmata/contract/rules";
 import { sampleCapture } from "@bugmata/contract/samples";
 import { quoted, requestLine, stepLine, wrapQuoted } from "../src/show.ts";
 
@@ -484,6 +485,21 @@ test("attaches files to a handover", async () => {
   const hidden = await run([...base, "--commit", "abc1234", "--after-file", disguised]);
   expect(hidden).toMatchObject({ code: 2 });
   expect(hidden.err).toContain("not what its name says");
+  const attach = (path: string, times = 1) =>
+    run([
+      ...base,
+      "--commit",
+      "abc1234",
+      ...Array.from({ length: times }, () => ["--after-file", path]).flat(),
+    ]);
+  // Starts like a WebM file, and is another kind of video.
+  const other = join(folder, "other.webm");
+  writeFileSync(other, Buffer.from("\x1a\x45\xdf\xa3\x42\x82\x88matroska", "latin1"));
+  expect((await attach(other)).err).toContain("not what its name says");
+  const large = join(folder, "large.png");
+  writeFileSync(large, Buffer.concat([PNG, Buffer.alloc(MAX_SCREENSHOT_BYTES)]));
+  expect((await attach(large)).err).toContain("larger than 10 MB");
+  expect((await attach(picture, MAX_FILES + 1)).err).toContain("At most 10 files");
   const badCommit = await run([...base, "--commit", "main", "--after-file", picture]);
   expect(badCommit.err).toContain("--commit");
   for (const mistake of [

@@ -16,6 +16,9 @@ interface Lists {
   logs: LogEntry[] | null;
 }
 
+/** Two times this close show the same picture, so the page does not follow such a small step. */
+const SAME_PLACE_MS = 250;
+
 /** Everything in a capture, on one clock. */
 export function useRecording(report: Report) {
   const { page } = report.untrusted;
@@ -68,11 +71,11 @@ export function useRecording(report: Report) {
         if (readyState === HTMLMediaElement.HAVE_NOTHING) return;
         if (wanted.current !== undefined) {
           const goal = Math.min(wanted.current, duration);
-          if (Math.abs(currentTime - goal) < 0.25) return;
+          if (Math.abs(currentTime - goal) * 1000 < SAME_PLACE_MS) return;
           wanted.current = undefined;
         }
         const atMs = Math.round(videoStart + currentTime * 1000);
-        setPosition((now) => (Math.abs(now.atMs - atMs) < 250 ? now : { atMs }));
+        setPosition((now) => (Math.abs(now.atMs - atMs) < SAME_PLACE_MS ? now : { atMs }));
       },
       /** After a new link, and after a look at a picture, which takes the video off the page. */
       restorePlace(element: HTMLVideoElement) {

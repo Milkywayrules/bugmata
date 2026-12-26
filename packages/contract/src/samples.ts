@@ -1,4 +1,5 @@
 import type { CaptureInput } from "./capture.ts";
+import { NEVER_COLLECTED } from "./rules.ts";
 
 /** A small, invented capture for tests, Storybook and the first run. */
 export const sampleCapture = {
@@ -17,14 +18,7 @@ export const sampleCapture = {
     timezone: "UTC",
     language: "en-US",
   },
-  not_captured: [
-    "request_bodies",
-    "typed_values",
-    "url_parameters",
-    "video",
-    "microphone",
-    "page_sound",
-  ],
+  not_captured: [...NEVER_COLLECTED, "video", "microphone", "page_sound"],
   redactions: { headers: 12, inputs: 1, urls: 1, secrets_in_text: 0 },
   steps: [
     { t_ms: 0, action: "navigate", url: "https://shop.example/orders" },

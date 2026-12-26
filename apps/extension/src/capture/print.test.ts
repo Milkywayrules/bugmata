@@ -10,6 +10,9 @@ test("hides everything under a key that names a secret", () => {
   expect(print({ passwords: ["hunter2"], pass: "hunter2", pin: 1234 })).toBe(
     '{passwords: "[masked]", pass: "[masked]", pin: "[masked]"}',
   );
+  expect(print({ otpCode: "483920", cvv2: 123, apiAccessKey: "a1", statusCode: 500 })).toBe(
+    '{otpCode: "[masked]", cvv2: "[masked]", apiAccessKey: "[masked]", statusCode: 500}',
+  );
   expect(print(new Map([["token", "abc"]]))).toBe('Map(1) {"token" => "[masked]"}');
   // Whether there is one is often the bug.
   expect(print({ token: null, session: undefined })).toBe("{token: null, session: undefined}");

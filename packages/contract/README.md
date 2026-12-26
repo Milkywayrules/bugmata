@@ -8,6 +8,7 @@ The one definition of what the extension, API, web app and CLI say to each other
 | `@bugmata/contract/client` | Typed functions for every API call, made from `openapi.json` | web app, extension, CLI |
 | `@bugmata/contract/routes` | The route definitions behind `openapi.json` | API only |
 | `@bugmata/contract/samples` | A small invented capture | tests, Storybook |
+| `@bugmata/contract/rules` | Limits and small rules alone, without Zod, such as the most entries of a recording | everyone |
 | `@bugmata/contract/text` | Text cleaning alone, without Zod | CLI |
 | `@bugmata/contract/test-draft` | Turns a report into the draft of a Playwright test | CLI, web app |
 

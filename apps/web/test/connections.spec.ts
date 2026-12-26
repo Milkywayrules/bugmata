@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 import * as api from "@bugmata/contract/client";
+import { FIRST_WORKSPACE_NAME } from "@bugmata/contract/rules";
 import { clientOf, expectAccessible, keepWatching, signIn, test } from "./person.ts";
 
 test("a person makes a token, sees what it may do, and ends it", async ({ page }) => {
@@ -25,7 +26,7 @@ test("a person makes a token, sees what it may do, and ends it", async ({ page }
   await expect(page.getByText("BUGMATA_TOKEN=")).toBeHidden();
   const list = page.getByRole("list", { name: "Connections" });
   await expect(list).toContainText("CI <b>shop</b>");
-  await expect(list).toContainText("My first project in My workspace");
+  await expect(list).toContainText(`My first project in ${FIRST_WORKSPACE_NAME}`);
   await expect(list).toContainText(
     "Reads reports, takes and assigns reports, and hands over fixes",
   );
@@ -70,7 +71,7 @@ test("a connection stays in the list when ending it did not work", async ({ page
   await expect(page.getByLabel("Project", { exact: true })).toBeFocused();
   await page.getByLabel("Project", { exact: true }).selectOption("Second");
   await page.getByRole("button", { name: "Make token" }).dblclick();
-  await expect(list).toContainText("Second in My workspace");
+  await expect(list).toContainText(`Second in ${FIRST_WORKSPACE_NAME}`);
   const { tokens } = await api.listTokens(second.id, { client });
   expect(tokens.map(({ name }) => name)).toEqual(["CI"]);
 });

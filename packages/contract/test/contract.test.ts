@@ -5,6 +5,7 @@ import {
   actionSchema,
   captureSchema,
   cutText,
+  handoverSchema,
   maskAddress,
   mediaTypeOf,
   nextStatus,
@@ -301,6 +302,21 @@ describe("handover", () => {
     expect(accepts({ before: { kind: "none", reason: "Only happened on staging" } })).toBe(true);
     expect(accepts({ before: undefined })).toBe(false);
     expect(accepts({ after: { kind: "none", reason: " " } })).toBe(false);
+  });
+
+  test("reads what the server stored as the same as what was sent", () => {
+    const none = { kind: "none", reason: " Gone\r\n" } as const;
+    const sent = {
+      after: none,
+      before: none,
+      note: " A\u200b fix ",
+      test_url: "HTTPS://X.example",
+    };
+    const stored = handoverSchema.parse(sent);
+    expect(stored.test_url).toBe("https://x.example/");
+    expect(JSON.stringify(handoverSchema.parse(stored))).toBe(JSON.stringify(stored));
+    const { note, ...others } = stored;
+    expect(JSON.stringify(handoverSchema.parse({ ...others, note }))).toBe(JSON.stringify(stored));
   });
 
   test("needs a commit, a pull request or a place to test", () => {

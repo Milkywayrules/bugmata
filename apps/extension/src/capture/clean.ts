@@ -4,6 +4,7 @@
  * looks at everything before it goes out.
  */
 import { MASKED, maskAddress } from "@bugmata/contract/text";
+import { FIRST_WORD, isSecretName } from "./secret-names.ts";
 
 export interface Cleaned {
   text: string;
@@ -36,14 +37,17 @@ const HEADER_PAIR =
 const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
 /** `password: x`, `"access_token":"x"`, `sessionId=x`. The name stays, and the value goes. */
-const NAMED =
-  /(?<![\w-])((?:(?:api|access|private) )?[\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/gi;
+const NAMED = new RegExp(
+  `(?<![\\w-])((?:${FIRST_WORD})?[\\w-]{2,64})` +
+    /(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/.source,
+  "gi",
+);
 /** The same with a value in quotes, which may hold spaces. */
 const QUOTED =
   /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)(?:\\.|[^\n])){1,5000})/gi;
-const SECRET_NAME =
-  /passw(?:or)?d|passcode|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?<!by|com|tres|sur)pass$|pwd$|(?:^|[-_ ])(?:auth|otp|pin|cvv|cvc|sid)$/i;
-const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
+/** A card number with nothing attached, so it cannot be the start of a longer secret. */
+const CARD_ALONE = /(?<![^\s"'=:,;([{])\d(?:[ -]?\d){12,18}(?![^\s"',;)\]}&\\])/g;
+const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?!\.?\d)/g;
 const ADDRESS =
   // A quote or a bracket in the middle belongs to the address, and one at its end does not.
   /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+?#/[(]|[.-]\w)))+/gi;
@@ -105,6 +109,8 @@ function decoded(text: string): string {
   }
 }
 
+/** A field can hold a whole book. Its start is enough to find it, and the rest costs time. */
+const LONGEST_VALUE = 5000;
 /** Hides each of these texts, also in the form that it has in an address. */
 export function hideAll(text: string, values: string[]): { text: string; count: number } {
   let count = 0;
@@ -112,7 +118,7 @@ export function hideAll(text: string, values: string[]): { text: string; count: 
   // A page can put anything into a field, also half of a character, or a whole book.
   const whole = values
     .filter(({ length }) => length <= text.length)
-    .map((value) => value.slice(0, 5000).toWellFormed());
+    .map((value) => value.slice(0, LONGEST_VALUE).toWellFormed());
   for (const value of whole.toSorted((a, b) => b.length - a.length)) {
     const forms = new Set([value, encodeURIComponent(value), value.replaceAll(" ", "+")]);
     for (const form of forms) {
@@ -161,7 +167,7 @@ export function hideFields(name: string, values: string[]): { text: string; coun
 /** Short words are left out. Otherwise "test" in a field would hide half of the page. */
 function isWorth({ value, secret }: { value: string; secret: boolean }): boolean {
   const least = secret ? 3 : /[\d@]/.test(value) ? 4 : 6;
-  return value.length >= least && value.length <= 5000;
+  return value.length >= least && value.length <= LONGEST_VALUE;
 }
 
 /** What is gone from a text, as a number of letters, and what is new in it. */
@@ -180,6 +186,8 @@ function changeOf(before: string, after: string): { gone: number; added: string 
  */
 export type ChangedBy = { person: true } | { person: false; key?: string | undefined };
 
+/** A page can have endless fields. */
+const MOST_VALUES = 200;
 /** What a person typed on this page. It never leaves the page; it is only used to hide the same text. */
 export class TypedValues {
   #values = new Map<object, { value: string; secret: boolean; byPerson: boolean }>();
@@ -210,7 +218,7 @@ export class TypedValues {
       secret: secret || before?.secret === true,
       byPerson: by.person || (isSame && before.byPerson),
     });
-    if (this.#values.size > 200) this.#values.delete(this.#values.keys().next().value!);
+    if (this.#values.size > MOST_VALUES) this.#values.delete(this.#values.keys().next().value!);
   }
 
   /** Hides a text that is in no field, or not anymore. */
@@ -219,7 +227,8 @@ export class TypedValues {
     if (!isWorth({ value: text, secret })) return;
     this.#earlier.delete(text);
     this.#earlier.add(text);
-    if (this.#earlier.size > 200) this.#earlier.delete(this.#earlier.values().next().value!);
+    if (this.#earlier.size > MOST_VALUES)
+      this.#earlier.delete(this.#earlier.values().next().value!);
   }
 
   hideIn(text: string): { text: string; count: number } {
@@ -291,7 +300,7 @@ function withoutGroups(text: string, hide: () => string): string {
   let done = 0;
   for (const found of text.matchAll(NAMED_GROUP)) {
     const start = found.index + found[0].length;
-    if (start < done || !SECRET_NAME.test(found[1]!)) continue;
+    if (start < done || !isSecretName(found[1]!)) continue;
     const end = endOfGroup(text, start);
     const isOurs = text.slice(start, end) === MASKED;
     result += text.slice(done, start) + (isOurs ? MASKED : hide());
@@ -307,9 +316,10 @@ function cleanWords(text: string): { text: string; secrets: number } {
     return MASKED;
   };
   const named = (whole: string, name: string, middle: string, quote = "", value: string) =>
-    SECRET_NAME.test(name) && value !== MASKED && value !== MASKED.slice(0, -1)
+    isSecretName(name) && value !== MASKED && value !== MASKED.slice(0, -1)
       ? name + middle + quote + hide()
       : whole;
+  const hideCard = (digits: string) => (isCard(digits) ? hide() : digits);
   const result = withoutGroups(text, hide)
     .replace(PRIVATE_KEY, hide)
     .replace(
@@ -324,10 +334,14 @@ function cleanWords(text: string): { text: string; secrets: number } {
     )
     .replace(USER_IN_ADDRESS, (_, scheme: string) => `${scheme}${hide()}@`)
     .replace(SCHEME, (_, scheme: string, space: string) => scheme + space + hide())
+    // Before the names, because they would take only the first part of "Card number: 4111 1111 ...".
+    // One with spaces can touch any sign, because no other secret has spaces like that.
+    .replace(CARD, (digits) => (digits.includes(" ") ? hideCard(digits) : digits))
+    .replace(CARD_ALONE, hideCard)
     .replace(QUOTED, named)
     .replace(NAMED, named)
     .replace(EMAIL, hide)
-    .replace(CARD, (digits) => (isCard(digits) ? hide() : digits))
+    .replace(CARD, hideCard)
     .replace(LONG_WORD, (word) => (looksRandom(word) ? hide() : word));
   return { text: result, secrets };
 }
@@ -337,7 +351,7 @@ function endOfAddress(found: string): number {
   for (const { index, 1: name, 2: sign } of found.matchAll(NAME_BEHIND)) {
     // In a query, `)&token=` is the next value of the address.
     const isInQuery = query !== -1 && index > query && sign === "=";
-    if (!isInQuery && SECRET_NAME.test(name!)) return index;
+    if (!isInQuery && isSecretName(name!)) return index;
   }
   return found.length;
 }

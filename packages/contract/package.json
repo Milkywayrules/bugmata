@@ -8,6 +8,7 @@
     ".": "./src/index.ts",
     "./client": "./src/client/index.ts",
     "./routes": "./src/routes.ts",
+    "./rules": "./src/rules.ts",
     "./samples": "./src/samples.ts",
     "./test-draft": "./src/test-draft.ts",
     "./text": "./src/text.ts",

@@ -23,6 +23,8 @@ flowchart LR
   C -->|Submit| S[Server and file storage]
 ```
 
+When the recorded tab closes, the recording stops and waits for the check. When the connection is lost, nothing is sent and the report stays in the browser until QA submits it again.
+
 | Part | Where | What it does |
 | --- | --- | --- |
 | Background | [capture/recorder.ts](src/capture/recorder.ts) | Starts, pauses and stops. It checks each message from a page, because the page could have written it |

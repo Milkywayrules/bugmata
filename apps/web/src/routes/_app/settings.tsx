@@ -1,3 +1,4 @@
+import { MAX_NAME } from "@bugmata/contract/rules";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Button } from "@bugmata/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@bugmata/ui/field";
@@ -38,7 +39,7 @@ function Settings() {
           id="name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          maxLength={100}
+          maxLength={MAX_NAME}
           required
           autoComplete="name"
           aria-describedby="name-help"

@@ -1,4 +1,4 @@
-import type { Capture, CaptureRole } from "@bugmata/contract";
+import { type Capture, type CaptureRole, FILE_ENDINGS, requestFailed } from "@bugmata/contract";
 import { eq } from "drizzle-orm";
 import type { z } from "zod";
 import type { newFileSchema } from "@bugmata/contract";
@@ -21,14 +21,6 @@ const inReport = (report: Place) => ({
   projectId: report.projectId,
   reportId: report.id,
 });
-
-const EXTENSIONS: Record<string, string> = {
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/jpeg": "jpg",
-  "video/webm": "webm",
-  "video/mp4": "mp4",
-};
 
 type NewFile = z.output<typeof newFileSchema>;
 type Timed = NewFile & { startMs?: number; durationMs?: number };
@@ -63,7 +55,7 @@ async function insertFiles(
       startMs: file.startMs ?? null,
       durationMs: file.durationMs ?? null,
       // No workspace id: a project can move to another workspace, and its files stay.
-      storageKey: `${report.projectId}/${report.id}/${id}.${EXTENSIONS[file.media_type]}`,
+      storageKey: `${report.projectId}/${report.id}/${id}.${FILE_ENDINGS[file.media_type]}`,
     };
   });
   const stored = await tx.insert(assets).values(rows).returning();
@@ -100,9 +92,7 @@ export async function storeCapture(
       steps: capture.steps,
       network: capture.network,
       logs: capture.logs,
-      failedRequests: capture.network?.filter(
-        (request) => request.error !== undefined || (request.status ?? 0) >= 400,
-      ).length,
+      failedRequests: capture.network?.filter(requestFailed).length,
       uncaughtErrors: capture.logs?.filter((log) => log.kind === "exception").length,
     })
     .onConflictDoNothing()

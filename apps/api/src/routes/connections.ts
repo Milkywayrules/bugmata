@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { CONNECTION_SCOPES, type ConnectionClient } from "@bugmata/contract";
+import { CONNECTION_SCOPES, type ConnectionClient, TOKEN_DAYS } from "@bugmata/contract";
 import { routes } from "@bugmata/contract/routes";
 import { eq, sql } from "drizzle-orm";
 import { type AppEnv, enter, hashSecret } from "../actor.ts";
@@ -11,7 +11,6 @@ import { makeToken } from "../tokens.ts";
 import { showProject } from "./account.ts";
 
 const CODE_SECONDS = 2 * 60;
-const TOKEN_DAYS = 90;
 
 /** The CLI listens on this machine. A website cannot take the address of an extension. */
 export function mayRedirectTo(

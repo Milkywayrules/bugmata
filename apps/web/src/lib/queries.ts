@@ -15,6 +15,7 @@ import {
   type Report,
   type ReportStatus,
 } from "@bugmata/contract/client";
+import { isId, MAX_PAGE } from "@bugmata/contract/rules";
 import {
   infiniteQueryOptions,
   MutationCache,
@@ -23,6 +24,9 @@ import {
   queryOptions,
 } from "@tanstack/react-query";
 import { notFound } from "@tanstack/react-router";
+
+/** How long an answer about people and workspaces counts, in milliseconds. */
+const SELDOM_CHANGES = 60_000;
 
 let sessionEnded = () => {};
 /** Says what to do when the server no longer knows who is asking. */
@@ -60,7 +64,7 @@ export const meQuery = queryOptions({
       throw error;
     }
   },
-  staleTime: 60_000,
+  staleTime: SELDOM_CHANGES,
   // What a person may do can change while they are offline.
   refetchOnReconnect: true,
 });
@@ -86,7 +90,7 @@ export const firstStepsQuery = (projectId: string, personId: string) =>
     queryKey: ["first-steps", projectId, personId],
     queryFn: async ({ signal }) => {
       const [{ reports }, { tokens }] = await Promise.all([
-        listReports(projectId, { limit: 100 }, { signal }),
+        listReports(projectId, { limit: MAX_PAGE }, { signal }),
         listTokens(projectId, { signal }),
       ]);
       const report = reports.some(({ reporter }) => reporter === personId);
@@ -104,7 +108,7 @@ export const firstStepsQuery = (projectId: string, personId: string) =>
  * the text around a real id could end up in an address or a copied command.
  */
 export async function openReport(client: QueryClient, reportId: string): Promise<Report> {
-  if (!/^[\w-]{1,64}$/.test(reportId)) throw notFound();
+  if (!isId(reportId)) throw notFound();
   try {
     return await client.fetchQuery(reportQuery(reportId));
   } catch (error) {
@@ -124,7 +128,7 @@ export const membersQuery = (workspaceId: string) =>
   queryOptions({
     queryKey: ["members", workspaceId],
     queryFn: ({ signal }) => listMembers(workspaceId, { signal }),
-    staleTime: 60_000,
+    staleTime: SELDOM_CHANGES,
   });
 
 /** For owners and admins. The server refuses everyone else. */
@@ -138,7 +142,7 @@ export const invitationsQuery = (workspaceId: string) =>
 export const receivedQuery = queryOptions({
   queryKey: ["received"],
   queryFn: ({ signal }) => listReceivedInvitations({ signal }),
-  staleTime: 60_000,
+  staleTime: SELDOM_CHANGES,
 });
 
 /** The programs that this person let into a project. */
@@ -173,7 +177,7 @@ async function allOf<T>(load: (cursor: string | undefined) => Promise<Part<T>>):
 }
 
 const allSteps = (captureId: string, signal: AbortSignal) =>
-  allOf((cursor) => listSteps(captureId, { cursor, limit: 100 }, { signal }));
+  allOf((cursor) => listSteps(captureId, { cursor, limit: MAX_PAGE }, { signal }));
 
 /** Every step alone, so that a problem with the requests or messages does not matter. */
 export const stepsQuery = (captureId: string) =>
@@ -191,8 +195,8 @@ export const entriesQuery = (captureId: string) =>
     queryFn: async ({ signal }) => {
       const [steps, network, logs] = await Promise.all([
         allSteps(captureId, signal),
-        allOf((cursor) => listNetwork(captureId, { cursor, limit: 100 }, { signal })),
-        allOf((cursor) => listLogs(captureId, { cursor, limit: 100 }, { signal })),
+        allOf((cursor) => listNetwork(captureId, { cursor, limit: MAX_PAGE }, { signal })),
+        allOf((cursor) => listLogs(captureId, { cursor, limit: MAX_PAGE }, { signal })),
       ]);
       return { steps, network, logs };
     },

@@ -1,6 +1,7 @@
 /** Turns the steps of a report into the start of a Playwright test. Uses no AI, and runs nothing. */
 import type { Step } from "./capture.ts";
 import type { Report } from "./report.ts";
+import { MIN_TEST_RUNS } from "./rules.ts";
 import { MASKED, visibleText } from "./text.ts";
 
 export interface TestDraft {
@@ -259,7 +260,7 @@ export function draftTest(report: Report, steps: readonly Step[] | null): TestDr
     "// - Playwright scrolls by itself. Add page.mouse.wheel() only where scrolling is part of the bug.",
     "//",
     "// Run it on your own copy of the app, once without the fix and once with it:",
-    "//   APP_URL=http://localhost:3000 npx playwright test path/to/this.spec.ts --repeat-each=3 --retries=0",
+    `//   APP_URL=http://localhost:3000 npx playwright test path/to/this.spec.ts --repeat-each=${MIN_TEST_RUNS} --retries=0`,
     "//",
     "// Before you commit it, take out names of people, email addresses, numbers of customers and secrets,",
     "// also from the title, the paths and these comments. The recording shows what was on the page.",

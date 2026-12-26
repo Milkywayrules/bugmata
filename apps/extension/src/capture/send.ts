@@ -1,8 +1,10 @@
 import {
+  ALREADY_UPLOADED,
   type CaptureInput,
   captureSchema,
   MASKED,
   MAX_SCREENSHOT_BYTES,
+  NEVER_COLLECTED,
   type NewAsset,
   type NetworkRequest,
   type Step,
@@ -26,13 +28,8 @@ import { withoutSound } from "./video-file.ts";
 
 export type Words = Draft["words"];
 
-const NEVER = [
-  "request_bodies",
-  "typed_values",
-  "url_parameters",
-  "page_text",
-  "worker_requests",
-] as const;
+/** After this long without a sign of life, a request is dead. */
+const SILENCE = 60_000;
 
 /** The options that QA can reveal, by the key of the step. */
 export type Choices = ReadonlyMap<string, string>;
@@ -109,7 +106,7 @@ export function captureOf(draft: Draft, assets: NewAsset[], choices: Choices): C
   const shots = assets.some(({ kind }) => kind === "screenshot");
   const missing = new Set<CaptureInput["not_captured"][number]>([
     ...capture.not_captured,
-    ...NEVER,
+    ...NEVER_COLLECTED,
   ]);
   if (capture.page.missing_frames?.length) missing.add("frames");
   if (!recorded) for (const name of ["steps", "network", "logs"] as const) missing.add(name);
@@ -216,7 +213,7 @@ export async function send(draft: Draft, choices: Choices, onProgress: OnProgres
   let answer: Awaited<ReturnType<typeof createReport>>;
   try {
     answer = await createReport(connection.project.id, sealed.sent!.body as never, {
-      client: { ...client, timeout: 60_000 },
+      client: { ...client, timeout: SILENCE },
     });
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
@@ -252,8 +249,8 @@ export async function send(draft: Draft, choices: Choices, onProgress: OnProgres
     const status = await upload(method, url, headers, file, (sent) =>
       onProgress((before + sent) / all),
     );
-    // 412: this file had arrived before, and only the answer was lost.
-    if (status !== 412 && (status < 200 || status >= 300)) {
+    // It may have arrived before, when only the answer was lost.
+    if (status !== ALREADY_UPLOADED && (status < 200 || status >= 300)) {
       throw new ApiError(status, "unexpected_answer", "The storage did not take a file.");
     }
     await completeAsset(asset_id, { client });
@@ -308,11 +305,11 @@ function upload(
     const request = new XMLHttpRequest();
     request.open(method, url);
     for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
-    let quiet = setTimeout(() => request.abort(), 60_000);
+    let quiet = setTimeout(() => request.abort(), SILENCE);
     request.upload.addEventListener("progress", ({ loaded }) => {
       // A slow line is fine, a dead one is not.
       clearTimeout(quiet);
-      quiet = setTimeout(() => request.abort(), 60_000);
+      quiet = setTimeout(() => request.abort(), SILENCE);
       onSent(loaded);
     });
     request.addEventListener("loadend", () => {

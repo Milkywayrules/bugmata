@@ -1,5 +1,6 @@
 /** Finds what a person used on a page, and says it in a way that finds it again. */
 import { computeAccessibleName, getRole } from "dom-accessibility-api";
+import { isSecretLabel } from "./secret-names.ts";
 
 const USABLE =
   "a[href],button,input,select,textarea,summary,option,label,[contenteditable]:not([contenteditable=false]),[role=button],[role=link],[role=checkbox],[role=radio],[role=switch],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio],[role=option],[role=combobox],[role=textbox],[role=searchbox],[role=slider],[role=spinbutton],[role=treeitem],[role=gridcell]";
@@ -109,7 +110,7 @@ export function isSecretField(element: Element): boolean {
       element.ariaLabel ?? "",
       element.placeholder,
       ...[...(element.labels ?? [])].map((label) => label.textContent),
-    ].some((name) => isSecretName(name, element.type))
+    ].some((name) => isSecretLabel(name, element.type))
   );
 }
 
@@ -118,25 +119,6 @@ function isCodeBox(field: HTMLInputElement | HTMLTextAreaElement): boolean {
   if (field.maxLength !== 1) return false;
   const place = field.form ?? (field.getRootNode() as Document | ShadowRoot);
   return place.querySelectorAll('input[maxlength="1"]').length >= 4;
-}
-
-/** Reads `otpCode`, `otp-code` and `otp_code` alike. */
-export function isSecretName(name: string, type = "text"): boolean {
-  const parts = name
-    .replace(/([a-z\d])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .replace(/[^a-z\d]+/g, " ")
-    .trim();
-  if (
-    /(?:^| )(?:otp|totp|pin|cvv2?|cvc2?|csc|passcode|passphrase|pwd|passwd)(?: |$|\d)/.test(parts)
-  )
-    return true;
-  if (
-    /(?:^| )(?:verification|security|auth|sms|2fa|mfa|one time|card) ?(?:code|number)/.test(parts)
-  )
-    return true;
-  // The page for a forgotten password asks for an address there.
-  return /password/.test(parts) && type !== "email" && !/e ?mail|user ?name|hint/.test(parts);
 }
 
 /** Controls where the place of the mouse, or the number of key presses, tells what someone chose. */

@@ -127,10 +127,6 @@ export const problemText = {
     title: "We can't find this report",
     text: "It was deleted, or you don't have access. Ask whoever sent you the link.",
   },
-  someoneWasFaster: {
-    title: "Someone just changed this report",
-    text: "Take another look before you go on.",
-  },
   fileGone: (since: string) => `This file has been gone since ${since}.`,
 };
 

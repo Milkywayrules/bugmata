@@ -1,3 +1,4 @@
+import { MAX_ADDRESS, MAX_CHOSEN } from "@bugmata/contract/rules";
 import { cutText, MASKED, STACK_LIMIT, TEXT_LIMIT, visibleText } from "@bugmata/contract/text";
 import type { LogEntry, NetworkRequest, Step } from "@bugmata/contract";
 import { browser } from "wxt/browser";
@@ -41,8 +42,10 @@ const BY_HAND = 1000;
 const EDITOR_DRAWS = 50;
 /** Until then an editor may still draw the text, and the page can already log it. */
 const EDITOR_SETTLES = 2000;
-/** The report takes no longer option. */
-const MOST_CHOSEN = 200;
+/** The browser sends a click of its own this soon after a drag, and after Enter in a form. */
+const SAME_PRESS = 50;
+/** A list closes, or a page answers with one more click, this soon after a choice. */
+const SAME_CHOICE = 300;
 
 const none = (): Hidden => ({ headers: 0, inputs: 0, urls: 0, secrets: 0 });
 /** Times are absolute until we know when the recording started. */
@@ -322,7 +325,7 @@ export function watchTab(onEnd: () => void): void {
 
   function onClick(event: MouseEvent): void {
     const element = usedElement(event);
-    if (!element || event.timeStamp - dragEnd < 50) return;
+    if (!element || event.timeStamp - dragEnd < SAME_PRESS) return;
     // The control of a label gets a click of its own.
     if (element instanceof HTMLLabelElement && element.control) {
       const target = event.composedPath()[0];
@@ -332,12 +335,12 @@ export function watchTab(onEnd: () => void): void {
     }
     if (element instanceof HTMLOptionElement) return;
     // Enter in a field also presses the button of its form.
-    if (event.detail === 0 && event.timeStamp - enterAt < 50 && element !== enterIn) return;
+    if (event.detail === 0 && event.timeStamp - enterAt < SAME_PRESS && element !== enterIn) return;
     // Choosing from a list ends with one more click on it.
     if (
       last?.element === element &&
       last.step.action === "select" &&
-      Date.now() - last.step.t_ms < 300
+      Date.now() - last.step.t_ms < SAME_CHOICE
     )
       return;
     const isOption = element.matches("[role=option]");
@@ -364,7 +367,7 @@ export function watchTab(onEnd: () => void): void {
   /** What QA can reveal later, after the filter for secrets. Undefined when nothing is left. */
   function choiceOf(options: Iterable<Element>): string | undefined {
     const cleaned = visibleText(cleanText(optionText(options), typed).text).trim();
-    const { text } = cutText(cleaned, MOST_CHOSEN);
+    const { text } = cutText(cleaned, MAX_CHOSEN);
     // A comma can be an option, but between two masks it says nothing.
     const left = text.replaceAll(MASKED, "").trim();
     return left && (left === text || /[^\s\p{P}]/u.test(left)) ? text : undefined;
@@ -378,7 +381,7 @@ export function watchTab(onEnd: () => void): void {
     if (
       last?.element === dropdown &&
       last.step.action === "select" &&
-      now - last.step.t_ms < 300 &&
+      now - last.step.t_ms < SAME_CHOICE &&
       last.chosen === chosen
     )
       return;
@@ -742,7 +745,7 @@ export function watchTab(onEnd: () => void): void {
         data: {
           start_ms: now,
           method: message.method,
-          url: cutText(visibleText(text), 2000).text,
+          url: cutText(visibleText(text), MAX_ADDRESS).text,
           request_headers: message.headers as never,
         },
         hidden: { ...none(), urls },

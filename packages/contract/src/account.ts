@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { writtenText } from "./capture.ts";
 import { memberIdSchema } from "./report.ts";
+import { MAX_ID, MAX_NAME } from "./rules.ts";
 
 export const workspaceRoleSchema = z
   .enum(["owner", "admin", "member"])
@@ -10,7 +11,7 @@ export const workspaceRoleSchema = z
 export const invitedRoleSchema = workspaceRoleSchema.exclude(["owner"]).meta({ id: "InvitedRole" });
 
 /** One line that people type as a name. */
-export const nameSchema = writtenText(100)
+export const nameSchema = writtenText(MAX_NAME)
   .transform((text) => text.replace(/\s+/g, " ").trim())
   .pipe(z.string().min(1));
 
@@ -155,9 +156,13 @@ const base64url = (characters: number) =>
     .length(characters)
     .regex(/^[\w-]+$/);
 
+const redirectUri = z.string().max(300);
+/** SHA-256 or 32 random bytes, as base64url. */
+const CHARACTERS_OF_32_BYTES = 43;
+
 const askingProgram = {
   client: connectionClientSchema,
-  redirect_uri: z.string().max(300).describe("Copied from the address of the page"),
+  redirect_uri: redirectUri.describe("Copied from the address of the page"),
   state: z.string().min(16).max(200).describe("Copied from the address of the page"),
 };
 
@@ -167,9 +172,11 @@ export const connectionAnswerSchema = z
     z.object({
       answer: z.literal("allow"),
       ...askingProgram,
-      code_challenge: base64url(43).describe("SHA-256 of the code_verifier, as base64url"),
+      code_challenge: base64url(CHARACTERS_OF_32_BYTES).describe(
+        "SHA-256 of the code_verifier, as base64url",
+      ),
       name: nameSchema.describe("Shown in the list of tokens, such as CLI on my-laptop"),
-      project_id: z.string().min(1).max(64),
+      project_id: z.string().min(1).max(MAX_ID),
     }),
     z.object({ answer: z.literal("deny"), ...askingProgram }),
   ])
@@ -177,12 +184,12 @@ export const connectionAnswerSchema = z
 
 export const connectionCodeSchema = z
   .object({
-    code: base64url(43),
+    code: base64url(CHARACTERS_OF_32_BYTES),
     code_verifier: z
       .string()
-      .min(43)
+      .min(CHARACTERS_OF_32_BYTES)
       .max(128)
       .regex(/^[\w.~-]+$/),
-    redirect_uri: z.string().max(300),
+    redirect_uri: redirectUri,
   })
   .meta({ id: "ConnectionCode" });

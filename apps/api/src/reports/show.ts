@@ -11,6 +11,7 @@ import {
   REPORT_SCHEMA,
   SECTIONS,
   TRUST_NOTICE,
+  whyMissing,
 } from "@bugmata/contract";
 import { and, asc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
@@ -147,8 +148,6 @@ const showAttempt = (attempt: typeof attempts.$inferSelect): Attempt => ({
       : null,
 });
 
-const NEVER_COLLECTED = new Set(["request_bodies", "typed_values", "url_parameters"]);
-
 /** We work this out ourselves where we can, in case the sender forgot to say it. */
 function missingFrom(capture: CaptureInfoRow, files: AssetRow[]): Missing[] {
   const what = new Set(capture.notCaptured);
@@ -160,10 +159,7 @@ function missingFrom(capture: CaptureInfoRow, files: AssetRow[]): Missing[] {
     else what.add(kind);
   }
   return [
-    ...[...what].map((name) => ({
-      what: name,
-      why: NEVER_COLLECTED.has(name) ? ("never_collected" as const) : ("not_recorded" as const),
-    })),
+    ...[...what].map((name) => ({ what: name, why: whyMissing(name) })),
     ...(["steps", "requests", "logs", "screenshots"] as const)
       .filter((name) => counts[name] > 0)
       .map((name) => ({ what: name, why: "removed_by_qa" as const, count: counts[name] })),
