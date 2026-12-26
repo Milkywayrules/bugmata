@@ -9,14 +9,17 @@ const ANYWHERE =
 
 /** What stands in front of "code" when the code lets someone in. Not "promo", "zip" or "error". */
 const KINDS_OF_CODE =
-  "verification|security|authentication|authorization|auth|oauth|sms|2fa|mfa|otp|totp|pin|one[- ]?time|login|sign[- ]?in|access|recovery|backup|reset|confirmation|activation|card";
+  "verification|security|email|authentication|authorization|auth|oauth|sms|2fa|mfa|otp|totp|pin|one[- ]?time|login|sign[- ]?in|access|recovery|backup|reset|confirmation|activation|card";
+
+/** The same in Indonesian, where these words stand behind "kode". */
+const KINDS_OF_KODE = "verifikasi|keamanan|otp|akses|konfirmasi|masuk";
 
 /** For a pattern: how a name with a space in it starts, such as "Verification code: 1234". */
-export const FIRST_WORD = `(?:api|access|private) |(?:${KINDS_OF_CODE}) (?=code|number)`;
+export const FIRST_WORD = `(?:api|access|private) |(?:${KINDS_OF_CODE}) (?=code|number)|kode (?=${KINDS_OF_KODE})`;
 
 // These read a name as lowercase words with one space between them: see `wordsOf`.
 const CODE = new RegExp(
-  `(?:^| )(?:(?:${KINDS_OF_CODE}) ?code|(?:verification|security|auth|sms|2fa|mfa|one time|card) ?number)`,
+  `(?:^| )(?:(?:${KINDS_OF_CODE}) ?code|(?:verification|security|auth|sms|2fa|mfa|one time|card) ?number|kode ?(?:${KINDS_OF_KODE}))`,
 );
 const SHORT_WORD =
   /(?:^| )(?:otp|totp|cvv2?|cvc2?|csc|passcode|passphrase|pwd|passwd)(?: |$|\d)|(?:^| )(?:auth|sid|session)$/;
@@ -36,14 +39,22 @@ const wordsOf = (name: string) =>
     .replace(/[^a-z\d]+/g, " ")
     .trim();
 
+/** Tries the name also without that split, which would read `SMScode` as "sm scode" and `2FA` as "2 fa". */
+const isCodeOrWord = (name: string, words: string) =>
+  [
+    words,
+    name
+      .toLowerCase()
+      .replace(/[^a-z\d]+/g, " ")
+      .trim(),
+  ].some((text) => CODE.test(text) || SHORT_WORD.test(text));
+
 /** A name in code or in a text, such as in `otpCode: 1234`. */
 export function isSecretName(name: string): boolean {
   if (ANYWHERE.test(name)) return true;
   const words = wordsOf(name);
   return (
-    !ABOUT.test(words) &&
-    !YES_OR_NO.test(words) &&
-    (CODE.test(words) || SHORT_WORD.test(words) || PIN.test(words))
+    !ABOUT.test(words) && !YES_OR_NO.test(words) && (isCodeOrWord(name, words) || PIN.test(words))
   );
 }
 
@@ -53,7 +64,7 @@ export const isSecretKey = (key: string) => /session/i.test(key) || isSecretName
 /** The label or the name of a field that a person types in. It can be a whole sentence. */
 export function isSecretLabel(label: string, type = "text"): boolean {
   const words = wordsOf(label);
-  if (CODE.test(words) || SHORT_WORD.test(words) || /(?:^| )pin(?: |$|\d)/.test(words)) return true;
+  if (isCodeOrWord(label, words) || /(?:^| )pin(?: |$|\d)/.test(words)) return true;
   // The page for a forgotten password asks for an address there.
   if (type === "email" || /e ?mail|user ?name|hint/.test(words)) return false;
   return /password/.test(words) || (!ABOUT.test(words) && isSecretName(label));

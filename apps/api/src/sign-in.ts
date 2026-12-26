@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { SIGN_IN_CODE_MINUTES } from "@bugmata/contract";
+import { MAX_EMAIL, SIGN_IN_CODE_MINUTES } from "@bugmata/contract";
 import { APIError, createAuthEndpoint, formCsrfMiddleware, getIP } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import type { BetterAuthPlugin } from "better-auth";
@@ -18,7 +18,7 @@ export const SEND_CODE = "/email-otp/send-verification-otp";
 export const TRY_CODE = "/sign-in/email-otp";
 
 const KNOWN_FOR = 180 * 24 * 60 * 60;
-const address = z.string().toLowerCase().max(254).pipe(z.email());
+const address = z.string().toLowerCase().max(MAX_EMAIL).pipe(z.email());
 
 const wrongCode = () =>
   new APIError("BAD_REQUEST", { message: "This code is wrong or too old. Ask for a new one." });

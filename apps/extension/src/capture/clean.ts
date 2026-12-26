@@ -45,7 +45,9 @@ const NAMED = new RegExp(
 /** The same with a value in quotes, which may hold spaces. */
 const QUOTED =
   /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)(?:\\.|[^\n])){1,5000})/gi;
-const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
+/** A card number with nothing attached, so it cannot be the start of a longer secret. */
+const CARD_ALONE = /(?<![^\s"'=:,;([{])\d(?:[ -]?\d){12,18}(?![^\s"',;)\]}&\\])/g;
+const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?!\.?\d)/g;
 const ADDRESS =
   // A quote or a bracket in the middle belongs to the address, and one at its end does not.
   /\b(?:https?|wss?|ftp|blob:https?):\/\/(?:[^\s"'<>`)\]}]|[')\]}](?=[')\]}]{0,3}(?:[\w&=%+?#/[(]|[.-]\w)))+/gi;
@@ -317,6 +319,7 @@ function cleanWords(text: string): { text: string; secrets: number } {
     isSecretName(name) && value !== MASKED && value !== MASKED.slice(0, -1)
       ? name + middle + quote + hide()
       : whole;
+  const hideCard = (digits: string) => (isCard(digits) ? hide() : digits);
   const result = withoutGroups(text, hide)
     .replace(PRIVATE_KEY, hide)
     .replace(
@@ -332,10 +335,13 @@ function cleanWords(text: string): { text: string; secrets: number } {
     .replace(USER_IN_ADDRESS, (_, scheme: string) => `${scheme}${hide()}@`)
     .replace(SCHEME, (_, scheme: string, space: string) => scheme + space + hide())
     // Before the names, because they would take only the first part of "Card number: 4111 1111 ...".
-    .replace(CARD, (digits) => (isCard(digits) ? hide() : digits))
+    // One with spaces can touch any sign, because no other secret has spaces like that.
+    .replace(CARD, (digits) => (digits.includes(" ") ? hideCard(digits) : digits))
+    .replace(CARD_ALONE, hideCard)
     .replace(QUOTED, named)
     .replace(NAMED, named)
     .replace(EMAIL, hide)
+    .replace(CARD, hideCard)
     .replace(LONG_WORD, (word) => (looksRandom(word) ? hide() : word));
   return { text: result, secrets };
 }
