@@ -7,6 +7,8 @@ import "@bugmata/ui/styles.css";
 import { Button } from "@bugmata/ui/button";
 ```
 
+The playground is made for `https://ui.bugmata.com`. The workflow [playground.yml](../../.github/workflows/playground.yml) puts it on GitHub Pages after each change on `main`, once GitHub Pages is on.
+
 `src/styles.css` is the one source of colors, type and corners. It started as the [approved theme](../../docs/decisions/2026-12-23-look-and-colors.md).
 
 | Command | What it does |

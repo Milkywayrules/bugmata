@@ -15,6 +15,35 @@ export type SendMail = (mail: Mail) => Promise<void>;
  */
 export const isRefusedAddress = (message: string) => /refused this address: 5\d\d$/.test(message);
 
+const CHECK_TIMEOUT = 10_000;
+
+/** Signs in to the mail server and leaves again. It sends nothing. */
+export async function checkMail(
+  config: Pick<ApiConfig, "MAIL_SMTP_URL" | "MAIL_FOLDER">,
+): Promise<string> {
+  if (!config.MAIL_SMTP_URL) return "ok, it goes to a folder";
+  const transport = createTransport({
+    url: config.MAIL_SMTP_URL,
+    connectionTimeout: CHECK_TIMEOUT,
+    greetingTimeout: CHECK_TIMEOUT,
+    socketTimeout: CHECK_TIMEOUT,
+  });
+  try {
+    await transport.verify();
+  } catch (error) {
+    // Only the number, because the server's own words can quote the user name.
+    const { code, responseCode } = error as { code?: string; responseCode?: number };
+    // A number from 400 to 499 means "try again later".
+    if (responseCode && responseCode < 500) {
+      throw Object.assign(new Error("Try later"), { code: String(responseCode) });
+    }
+    if (!responseCode && code !== "EAUTH") throw error;
+    return `refused: ${responseCode ?? code}`;
+  }
+  const { username } = new URL(config.MAIL_SMTP_URL);
+  return username ? "ok" : "ok, but MAIL_SMTP_URL has no user and password";
+}
+
 /** Any SMTP server works. In development, mail lands in a folder instead. */
 export function createMailer(
   config: Pick<ApiConfig, "MAIL_FROM" | "MAIL_SMTP_URL" | "MAIL_FOLDER">,

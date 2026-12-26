@@ -1,0 +1,77 @@
+# Puts the component playground (Storybook of packages/ui) on GitHub Pages. It works at
+# the root of a domain and under /<repository>/, because its files link to each other
+# with relative addresses. While GitHub Pages is off, it only says so and stays green.
+name: playground
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - packages/ui/**
+      - packages/contract/**
+      - .github/workflows/playground.yml
+  # To start it by hand, such as after turning on GitHub Pages.
+  workflow_dispatch:
+
+permissions: {}
+
+# One at a time, and never stop a deployment halfway.
+concurrency:
+  group: playground
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      ready: ${{ steps.pages.outputs.ready }}
+    steps:
+      - name: Is GitHub Pages on?
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! answer="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>&1)"; then
+            # Any other failure is a real one, so it stops here.
+            [[ "$answer" == *"HTTP 404"* ]] || { echo "$answer"; exit 1; }
+            answer=off
+          fi
+          if [ "$answer" = workflow ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=The playground is not online yet::Choose Settings > Pages > Source > GitHub Actions, then run this workflow again."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pages.outputs.ready
+        with:
+          persist-credentials: false
+      - name: Build the playground
+        if: steps.pages.outputs.ready
+        run: |
+          npm install --global "bun@$(node -p 'require("./package.json").packageManager.split("@")[1]')"
+          bun install --frozen-lockfile
+          bun run --filter @bugmata/ui build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        if: steps.pages.outputs.ready
+        with:
+          path: packages/ui/storybook-static
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

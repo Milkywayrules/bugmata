@@ -87,6 +87,7 @@ services:
     environment:
       <<: *env
       DB_ADMIN_URL: postgres://postgres:owner@postgres:5432/bugmata
+      EXPECTED_COMMIT: ${APP_COMMIT}
 
   postgres:
     image: postgres:18-alpine

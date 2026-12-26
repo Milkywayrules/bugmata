@@ -19,6 +19,7 @@ flowchart LR
 | `src/sign-in.ts` | Sign-in with a code by email |
 | `src/db/schema.ts` | Tables. `migrations/0001_access.sql` says who may touch which row |
 | `src/jobs.ts` | Work for the worker |
+| `src/check.ts` | Asks mail and storage at each start whether they take our key |
 | `src/server.ts` | The only file that needs Bun's server |
 | `src/ops/` | Backups, tests of them, and a look at the site from outside |
 
@@ -34,13 +35,15 @@ flowchart LR
 
 ## Settings
 
-`src/config.ts` lists every environment variable and refuses to start when one is wrong. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `bugmata_app` and the worker as `bugmata_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
+`src/config.ts` lists every environment variable and refuses to start when one is wrong. One line in the log then names all of them. `APP_ENV` is `development`, `staging` or `production`. The API signs in to PostgreSQL as `bugmata_app` and the worker as `bugmata_worker`. `bun run migrate` creates both roles from the passwords in their addresses.
 
 The [hosting guide](../../deploy/README.md) says which part needs which variable.
 
 ## Log and alerts
 
 Use `log` from `src/log.ts`, never `console`. It writes one line of JSON. The level `error` also raises an alert, so keep it for something that a person must look at. Never log a captured value, an email address or a secret.
+
+At each start, the API checks mail, storage and alerts, and the worker checks storage and alerts. Each gives one line, such as `mail refused: 535`. A refused key for mail or storage also raises an alert. Nothing here stops the start.
 
 ## Sign-in
 

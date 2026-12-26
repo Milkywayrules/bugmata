@@ -4,7 +4,7 @@
 //   bun src/ops/main.ts restore <file>     puts it into the empty DB_ADMIN_URL
 //   bun src/ops/main.ts backup-key         makes a new BACKUP_ENCRYPTION_KEY
 import { generateHybridIdentity } from "age-encryption";
-import { readOpsConfig } from "../config.ts";
+import { readOpsConfig, settingsOrStop } from "../config.ts";
 import { createHeartbeat } from "../heartbeat.ts";
 import { log } from "../log.ts";
 import { retry } from "../retry.ts";
@@ -24,7 +24,7 @@ async function checkSite(address: string): Promise<void> {
 }
 
 async function run() {
-  const config = readOpsConfig();
+  const config = settingsOrStop(readOpsConfig);
   const heartbeat = createHeartbeat(config);
 
   /** Never stops for an error. The next round tries again. */
@@ -42,7 +42,13 @@ async function run() {
     }
   };
 
-  log({ level: "info", what: "started", part: "ops", env: config.APP_ENV });
+  log({
+    level: "info",
+    what: "started",
+    part: "ops",
+    env: config.APP_ENV,
+    commit: config.APP_COMMIT,
+  });
   // A new server needs a moment until the worker has made the tables.
   const ready = () => withClient(config.DB_BACKUP_URL, countRows);
   await retry(ready, 5).catch(() => undefined);
@@ -57,13 +63,13 @@ if (command === undefined) {
   await clearTempFolders();
   await run();
 } else if (command === "backup") {
-  await backUp(readOpsConfig());
+  await backUp(settingsOrStop(readOpsConfig));
 } else if (command === "backup-key") {
   console.log(await generateHybridIdentity());
 } else if (command === "restore" && file) {
   const admin = process.env["DB_ADMIN_URL"];
   if (!admin) throw new Error("Set DB_ADMIN_URL to the empty database.");
-  const config = readOpsConfig();
+  const config = settingsOrStop(readOpsConfig);
   const stored = storedBackup(config, file);
   if (!stored) throw new Error("No second place for backups is set.");
   await restore(stored, config.BACKUP_ENCRYPTION_KEY, admin);

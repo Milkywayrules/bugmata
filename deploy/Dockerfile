@@ -29,6 +29,9 @@ COPY packages/contract packages/contract
 COPY apps/api apps/api
 WORKDIR /app/apps/api
 USER bun
+# Which code this is, for the log and /api/v1/meta. Last, so that it changes no other layer.
+ARG APP_COMMIT=unknown
+ENV APP_COMMIT=$APP_COMMIT
 
 FROM bun AS web
 ENV NODE_ENV=production PORT=4600
@@ -60,5 +63,7 @@ COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=server --chown=root:root /app /app
 WORKDIR /app/apps/api
 USER postgres
+ARG APP_COMMIT=unknown
+ENV APP_COMMIT=$APP_COMMIT
 ENTRYPOINT ["bun", "src/ops/main.ts"]
 CMD []

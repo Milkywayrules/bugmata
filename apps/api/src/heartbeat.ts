@@ -1,3 +1,4 @@
+import { isRefusal, reasonOf } from "./check.ts";
 import { log, takeErrors } from "./log.ts";
 
 /**
@@ -8,6 +9,11 @@ import { log, takeErrors } from "./log.ts";
  * part and the kind of error leave our server.
  */
 export function createHeartbeat(config: { APP_ENV: string; HEALTHCHECKS_PING_URL?: string }) {
+  if (!config.HEALTHCHECKS_PING_URL && config.APP_ENV !== "development") {
+    const message = "alerts are off: HEALTHCHECKS_PING_URL is missing";
+    log({ level: "warn", what: "heartbeat", message });
+  }
+  let worked = false;
   return async (part: string, failure?: string): Promise<boolean> => {
     if (!config.HEALTHCHECKS_PING_URL) return true;
     const address = `${config.HEALTHCHECKS_PING_URL}/${config.APP_ENV}-${part}${failure ? "/fail" : ""}`;
@@ -17,14 +23,20 @@ export function createHeartbeat(config: { APP_ENV: string; HEALTHCHECKS_PING_URL
         body: failure ?? "",
         signal: AbortSignal.timeout(10_000),
       });
-      if (!answer.ok) throw new Error(`Answer ${answer.status}`);
-      return true;
+      if (answer.ok) {
+        if (!worked) log({ level: "info", what: "heartbeat", part, message: "alerts ok" });
+        worked = true;
+        return true;
+      }
+      const result = isRefusal(answer.status) ? "refused" : "not reached";
+      const message = `alerts ${result}: ${answer.status}`;
+      log({ level: "warn", what: "heartbeat", part, message });
     } catch (error) {
       // The address holds a key, so it stays out of the log.
-      const { name } = error as Error;
-      log({ level: "warn", what: "heartbeat", part, reason: name });
-      return false;
+      const message = `alerts not reached: ${reasonOf(error)}`;
+      log({ level: "warn", what: "heartbeat", part, message });
     }
+    return false;
   };
 }
 export type Heartbeat = ReturnType<typeof createHeartbeat>;
