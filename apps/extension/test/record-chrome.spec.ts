@@ -830,6 +830,140 @@ test("records typing in an editor that handles the keys itself", async ({ shop }
   expect(all).not.toContain("Rina");
 });
 
+test("puts a scroll right after a letter behind the letter", async ({ shop }) => {
+  await shop.setViewportSize({ width: 1000, height: 300 });
+  await record(shop);
+  const notes = shop.getByLabel("Notes");
+  await notes.click();
+  // The page scrolls before the recorder has seen what the editor made of the letter.
+  await notes.evaluate((element) =>
+    element.addEventListener("beforeinput", (event) => {
+      if ((event as InputEvent).data === "!") requestAnimationFrame(() => scrollBy(0, -40));
+    }),
+  );
+  await shop.keyboard.type("Rina!");
+  await shop.waitForTimeout(200);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  const from = steps.findIndex(({ action }) => action === "type");
+  expect(steps.slice(from).map(({ action, keystrokes }) => [action, keystrokes])).toEqual([
+    ["type", 5],
+    ["scroll", undefined],
+  ]);
+  expect(steps[from]!.t_ms).toBeLessThanOrEqual(steps[from + 1]!.t_ms);
+  expect(all).not.toContain("Rina");
+});
+
+test("puts a scroll before a late input event behind the letter", async ({ shop }) => {
+  await shop.setViewportSize({ width: 1000, height: 300 });
+  await record(shop);
+  const field = shop.getByLabel("Tags");
+  await field.click();
+  // The browser reports the letter only after the page has scrolled.
+  await field.evaluate((element) =>
+    element.addEventListener("keydown", (event) => {
+      if ((event as KeyboardEvent).key !== "x") return;
+      event.preventDefault();
+      requestAnimationFrame(() => scrollBy(0, -40));
+      setTimeout(() => document.execCommand("insertText", false, "x"), 35);
+    }),
+  );
+  await shop.keyboard.press("x");
+  await shop.waitForTimeout(200);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  const moves = steps.map(({ action }) => action).filter((a) => a === "type" || a === "scroll");
+  expect(moves.slice(-2)).toEqual(["type", "scroll"]);
+});
+
+test("names no text of an editor that redraws what was scrolled", async ({ shop }) => {
+  await record(shop);
+  await shop.evaluate(() => {
+    const editor = document.createElement("div");
+    editor.contentEditable = "true";
+    editor.setAttribute("role", "textbox");
+    editor.setAttribute("aria-label", "Rich text");
+    editor.innerHTML =
+      '<div id="line" tabindex="0" style="width:80px;overflow:auto;white-space:pre">patient Rina Hartono, room 12</div><p>Second line</p>';
+    document.body.prepend(editor);
+    editor.addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+      const line = editor.querySelector("#line")!;
+      requestAnimationFrame(() => line.scrollBy(30, 0));
+      setTimeout(() => line.replaceWith(line.cloneNode(true)), 30);
+    });
+  });
+  await shop.locator("#line").click();
+  await shop.keyboard.press("!");
+  await shop.waitForTimeout(200);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(steps.map(({ action }) => action)).toContain("scroll");
+  expect(all).not.toContain("Hartono");
+});
+
+test("hides a new text in the name of what scrolls with it", async ({ shop }) => {
+  await record(shop);
+  await shop.evaluate(() => {
+    const line = "Preview of a rather long line here";
+    const box = "width:80px;overflow:auto;white-space:pre";
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<div contenteditable role="textbox" aria-label="Rich text"></div><div id="copy" style="${box}">${line}</div>`,
+    );
+    const editor = document.querySelector("[aria-label='Rich text']")!;
+    const copy = document.querySelector("#copy")!;
+    // One key puts in a whole text, and the page shows it in two places.
+    editor.addEventListener("beforeinput", (event) => {
+      event.preventDefault();
+      editor.textContent = "patient Rina Hartono";
+      copy.textContent = "Copy: patient Rina Hartono";
+      requestAnimationFrame(() => copy.scrollBy(30, 0));
+    });
+  });
+  await shop.getByLabel("Rich text").click();
+  await shop.keyboard.press("!");
+  await shop.waitForTimeout(200);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps, all } = await arrived(check);
+  expect(steps.at(-1)).toMatchObject({ action: "scroll", name: "Copy: [masked]" });
+  expect(all).not.toContain("Hartono");
+});
+
+test("does not say empty when the page fills a field after a scroll", async ({ shop }) => {
+  await shop.setViewportSize({ width: 1000, height: 300 });
+  await record(shop);
+  const field = shop.getByLabel("Tags");
+  await field.evaluate((element: HTMLInputElement) => {
+    element.value = "5";
+    element.addEventListener("keydown", (event) => {
+      if (event.key !== "Backspace") return;
+      event.preventDefault();
+      requestAnimationFrame(() => scrollBy(0, -40));
+      setTimeout(() => document.execCommand("delete"), 35);
+    });
+    element.addEventListener("input", () => (element.value ||= "0"));
+  });
+  await field.click();
+  await shop.keyboard.press("End");
+  await shop.keyboard.press("Backspace");
+  await shop.waitForTimeout(300);
+  const check = await stop(shop);
+  await fillIn(check);
+  await submit(check);
+  const { steps } = await arrived(check);
+  expect(steps.slice(-2).map(({ action }) => action)).toEqual(["type", "scroll"]);
+  expect(steps.at(-2)).not.toHaveProperty("left_empty");
+});
+
 test("hides a text that is gone from its field, and names the editor", async ({ shop }) => {
   // Nothing scrolls then.
   await shop.setViewportSize({ width: 1000, height: 3000 });

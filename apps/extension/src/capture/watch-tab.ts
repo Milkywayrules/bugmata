@@ -285,8 +285,9 @@ export function watchTab(onEnd: () => void): void {
     fields: StepDraft,
     hidden = none(),
     chosen?: string,
+    names = named(element, hidden),
   ): void {
-    const data = { ...named(element, hidden), ...fields };
+    const data = { ...names, ...fields };
     // A page can scroll, move or change a text with each key, and that must not count them.
     const isCaused =
       fields.action === "scroll" ||
@@ -300,7 +301,10 @@ export function watchTab(onEnd: () => void): void {
   function update(fields: Partial<Step>, now = false): void {
     if (!last) return;
     Object.assign(last.step, fields);
-    const { key, step: data, hidden, chosen } = last;
+    putAgain(last, now);
+  }
+
+  function putAgain({ key, step: data, hidden, chosen }: LastStep, now = false): void {
     put(key, { kind: "step", data, hidden, chosen }, now);
   }
 
@@ -422,6 +426,8 @@ export function watchTab(onEnd: () => void): void {
         wasEmpty: boolean;
         /** Asked before the page reacts, because it can close its list of suggestions. */
         maySay: boolean;
+        /** Scrolls since then. Their steps wait, so that they never come before the text. */
+        scrolls: (() => void)[];
         timer: ReturnType<typeof setTimeout>;
       }
     | undefined;
@@ -464,13 +470,14 @@ export function watchTab(onEnd: () => void): void {
       deletes: isDeletion(event),
       wasEmpty: isEmpty(element),
       maySay: maySayEmpty(element),
+      scrolls: [],
       timer: setTimeout(finishEdit, EDITOR_DRAWS),
     };
   }
 
   function finishEdit(): void {
     if (!edit) return;
-    const { element, at, before, events, deletes, wasEmpty, maySay, timer: waits } = edit;
+    const { element, at, before, events, deletes, wasEmpty, maySay, scrolls, timer: waits } = edit;
     clearTimeout(waits);
     edit = undefined;
     // Some editors keep their text elsewhere, so a change that they took over counts too.
@@ -488,6 +495,8 @@ export function watchTab(onEnd: () => void): void {
       onTyping(element, at, maySay && deletes && isKnown && isEmpty(element));
     } catch (error) {
       console.debug("bugmata missed something:", error);
+    } finally {
+      for (const scroll of scrolls) scroll();
     }
   }
 
@@ -501,6 +510,7 @@ export function watchTab(onEnd: () => void): void {
   function onInput(event: Event): void {
     // Without a key or another sign of a person before it, the page did this.
     const byPerson = edit;
+    const scrolls = edit?.scrolls ?? [];
     if (edit) clearTimeout(edit.timer);
     edit = undefined;
     const element = usedElement(event);
@@ -525,14 +535,17 @@ export function watchTab(onEnd: () => void): void {
       isWhole &&
       (byPerson.deletes || inputType.startsWith("history")) &&
       !inputType.startsWith("insert");
-    onTyping(element, Date.now(), isDeleted && isEmpty(element));
+    // The time of the key, because a scroll can come between it and this event.
+    const at = byPerson?.element === element ? byPerson.at : Date.now();
+    onTyping(element, at, isDeleted && isEmpty(element));
     const typing = last;
     if (!typing?.step.left_empty) return;
     // Some pages put a text such as "0" back at once.
     setTimeout(() => {
-      if (ended || last !== typing || isEmpty(element)) return;
+      const isLast = last === typing || (scrolls.length > 0 && last?.step.action === "scroll");
+      if (ended || !isLast || isEmpty(element)) return;
       delete typing.step.left_empty;
-      update({});
+      putAgain(typing);
     }, EDITOR_DRAWS);
   }
 
@@ -654,16 +667,40 @@ export function watchTab(onEnd: () => void): void {
   let scrolled: { target: EventTarget | null; at: number } | undefined;
   function onScroll(event: Event): void {
     if (event.timeStamp - byHand > BY_HAND) return;
+    byHand = event.timeStamp;
+    const { target } = event;
     const now = Date.now();
+    if (!edit) return onScrolled(target, now);
+    // The name is from now. Once the page has redrawn the element, we no longer see that it was
+    // a part of an editor, and its name would be the text in it.
+    const hidden = none();
+    const names = named(target instanceof Element ? target : undefined, hidden);
+    edit.scrolls.push(() => {
+      if (names.name) {
+        // The page can show the new text there too, and only now do we know that text.
+        const cleaned = cleanText(names.name, typed);
+        names.name = cleaned.text;
+        hidden.secrets += cleaned.secrets;
+        hidden.urls += cleaned.urls;
+      }
+      onScrolled(target, now, hidden, names);
+    });
+  }
+
+  function onScrolled(
+    target: EventTarget | null,
+    now: number,
+    hidden?: Hidden,
+    names?: Partial<Step>,
+  ): void {
     const goesOn =
       last?.step.action === "scroll" &&
-      scrolled?.target === event.target &&
+      scrolled?.target === target &&
       now - scrolled.at < SCROLL_PAUSE;
-    scrolled = { target: event.target, at: now };
-    byHand = event.timeStamp;
+    scrolled = { target, at: now };
     if (goesOn) return update({ until_ms: now });
-    const element = event.target instanceof Element ? event.target : undefined;
-    step(element, { action: "scroll", t_ms: now, until_ms: now });
+    const element = target instanceof Element ? target : undefined;
+    step(element, { action: "scroll", t_ms: now, until_ms: now }, hidden, undefined, names);
   }
 
   let pressed:
@@ -906,7 +943,14 @@ export function watchTab(onEnd: () => void): void {
   for (const name of ["keydown", "beforeinput", "paste", "cut", "drop"])
     listen(window, name, onEdit);
   listen(window, "pointerdown", finishEdit);
-  listen(window, "input", onInput);
+  listen(window, "input", (event: Event) => {
+    const scrolls = edit?.scrolls ?? [];
+    try {
+      onInput(event);
+    } finally {
+      for (const scroll of scrolls) scroll();
+    }
+  });
   listen(window, "change", onChange);
   listen(window, "keydown", onKey);
   listen(window, "scroll", onScroll);
