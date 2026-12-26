@@ -1,11 +1,11 @@
 import type { Report } from "@bugmata/contract";
+import { requestFailed, whyMissing } from "@bugmata/contract/rules";
 import { sampleCapture } from "@bugmata/contract/samples";
 
 const QA = "sample_qa";
 const ENGINEER = "sample_engineer";
-const NEVER_COLLECTED = new Set(["request_bodies", "typed_values", "url_parameters"]);
 const { steps, network, logs } = sampleCapture;
-const failed = network.filter((request) => request.status >= 400).length;
+const failed = network.filter(requestFailed).length;
 
 /**
  * The invented report that new people open first. It lives in the app and not in
@@ -49,10 +49,7 @@ export const sampleReport: Report = {
     uncaught_errors: logs.filter((entry) => entry.kind === "exception").length,
   },
   environment: sampleCapture.environment,
-  missing: sampleCapture.not_captured.map((what) => ({
-    what,
-    why: NEVER_COLLECTED.has(what) ? ("never_collected" as const) : ("not_recorded" as const),
-  })),
+  missing: sampleCapture.not_captured.map((what) => ({ what, why: whyMissing(what) })),
   redactions: sampleCapture.redactions,
   untrusted: {
     people: [

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { expect, type Page, type Request } from "@playwright/test";
+import { NEVER_COLLECTED } from "@bugmata/contract";
 import * as api from "@bugmata/contract/client";
 import { sampleCapture } from "@bugmata/contract/samples";
 import { clientOf, expectAccessible, newFixer, newReport, signIn, test } from "./person.ts";
@@ -725,6 +726,25 @@ test("the check page says what was taken out of a recording", async ({ page }) =
   await page.getByLabel("Why can't you check it?").fill("The requests are gone");
   await page.getByRole("dialog").getByRole("button", { name: "Can't check it" }).click();
   await expect(page.getByText("You couldn't check it: The requests are gone")).toBeVisible();
+});
+
+test("the check page has no doubts about a recording where nothing went wrong", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await signIn(page);
+  // What the extension says about every recording without a video and a picture.
+  const extras = ["screenshot", "video", "microphone", "page_sound"];
+  const { report } = await newReport(page, "Clean", {
+    not_captured: [...NEVER_COLLECTED, ...extras],
+    logs: [],
+    network: [],
+  });
+  const { fix } = await newFixer(page, report.id);
+  await fix("A fix");
+  await page.goto(`/reports/${report.id}/check`);
+  await expect(page.getByText("No failed requests or uncaught errors.")).toBeVisible();
+  await expect(page.getByText("parts are missing")).toBeHidden();
 });
 
 test("text around a report id in a link opens nothing", async ({ page }) => {
