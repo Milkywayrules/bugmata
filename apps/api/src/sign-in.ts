@@ -1,5 +1,6 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
+import { SIGN_IN_CODE_MINUTES } from "@bugmata/contract";
 import { APIError, createAuthEndpoint, formCsrfMiddleware, getIP } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
 import type { BetterAuthPlugin } from "better-auth";
@@ -16,7 +17,6 @@ import { isRefusedAddress, type SendMail } from "./mail.ts";
 export const SEND_CODE = "/email-otp/send-verification-otp";
 export const TRY_CODE = "/sign-in/email-otp";
 
-const CODE_MINUTES = 10;
 const KNOWN_FOR = 180 * 24 * 60 * 60;
 const address = z.string().toLowerCase().max(254).pipe(z.email());
 
@@ -84,7 +84,7 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
       await sendMail({
         to: email,
         subject: `${code} is your bugmata code`,
-        text: `Your sign-in code is ${code}. It works for ${CODE_MINUTES} minutes, in the browser where you asked for it.\n\nIf you didn't ask for it, you can ignore this email.\n`,
+        text: `Your sign-in code is ${code}. It works for ${SIGN_IN_CODE_MINUTES} minutes, in the browser where you asked for it.\n\nIf you didn't ask for it, you can ignore this email.\n`,
       });
     } catch (error) {
       const { message } = error as Error;
@@ -118,14 +118,14 @@ export function signInWithCode(config: ApiConfig, db: Database, sendMail: SendMa
       // First the mail: when it fails, an earlier code still works.
       await mailCode(email, code);
 
-      const cookie = createAuthCookie("code_browser", { maxAge: CODE_MINUTES * 60 });
+      const cookie = createAuthCookie("code_browser", { maxAge: SIGN_IN_CODE_MINUTES * 60 });
       const secret = randomBytes(32).toString("base64url");
       const identifier = sign("sign-in", secret, email);
       await db.insert(verifications).values({
         id: newId("row"),
         identifier,
         value: sign("code", identifier, code),
-        expiresAt: new Date(Date.now() + CODE_MINUTES * 60_000),
+        expiresAt: new Date(Date.now() + SIGN_IN_CODE_MINUTES * 60_000),
       });
       ctx.setCookie(cookie.name, secret, cookie.attributes);
       return ctx.json({ success: true });
