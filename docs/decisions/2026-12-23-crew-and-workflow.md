@@ -1,9 +1,9 @@
 # The crew works in continuous flow, and the repository is its memory
 
-- Status: accepted
+- Status: accepted. [The pull request is the record of work](2026-12-26-the-pull-request-is-the-record.md) since 26 December 2026
 - Decided by: owner
 
-The owner approved the whole [operating model](../research/crew-and-workflow/operating-model.md):
+The owner approved the whole [operating model](../operating-model.md):
 
 - **Crew:** a captain and eleven named members in Product, Build, Studio, Growth and Guard.
 - **Characters:** each member is a role plus one or more personalities. The personality only sets the tone.

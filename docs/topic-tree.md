@@ -103,7 +103,7 @@ flowchart LR
   - 1.3.5 ➕ Steps to reproduce, written automatically from the user's actions `settled`
   - 1.3.6 ➕ Page recording: the page's changes from the moment QA presses Start, compared with plain video `later`
   - 1.3.7 ➕ Capture in private windows and across tabs `later`
-  - 1.3.8 ➕ Bad conditions: connection lost, tab closed, very long recording `open`
+  - 1.3.8 ➕ Bad conditions: connection lost and tab closed `settled`: [the extension](../apps/extension/README.md#how-a-recording-goes). A very long recording `open`
 - **1.4 Report** `rivals`
   - 1.4.1 Viewer with video, console and network on one timeline
   - 1.4.2 Comments, status and assignee
@@ -115,7 +115,7 @@ flowchart LR
   - 1.5.2 Whether MCP is needed too `rivals`
   - 1.5.3 ➕ The report format: documented, versioned and small enough for a model's context `settled`: [the contract](../packages/contract/README.md)
   - 1.5.4 ➕ Turning a report into an automated test `settled` for release 1: [a draft that the fixer finishes](decisions/2026-12-24-reproduction-tests.md)
-  - 1.5.5 ➕ Hostile text inside a report that tries to instruct the AI (prompt injection) `open`
+  - 1.5.5 ➕ Hostile text inside a report that tries to instruct the AI (prompt injection) `settled` for the CLI: [other people's text is marked](../packages/cli/README.md#rules)
   - 1.5.6 ➕ Reporting back: how the fixer says "fixed in this commit", in the web app or the CLI `settled`: [the hand-over](../packages/contract/README.md#status)
   - 1.5.7 ➕ The engineer's side in the web app: accept a report, work on it and hand it back `settled`: [the web app](../apps/web/README.md)
 - **1.6 Sharing and teams** `rivals`
@@ -186,11 +186,11 @@ flowchart LR
   - 3.4.1 Backups, and restore drills that prove they work `settled`
   - 3.4.2 What we do when the server is lost
 - **3.5 Abuse and cost** ➕ `open`
-  - 3.5.1 Rate limits and limits on free accounts
+  - 3.5.1 Rate limits `settled`: [one file](../apps/api/README.md#limits). Limits on free accounts `open`
   - 3.5.2 Illegal or harmful uploads, and how people report them
   - 3.5.3 A warning before a service starts to cost more
 - **3.6 Self-hosting** ➕ `open`
-  - 3.6.1 An installation that works in minutes
+  - 3.6.1 An installation that works in minutes. A [hosting guide](../deploy/README.md) for Coolify exists
   - 3.6.2 Upgrades, and storage and email without our providers
 
 ## 4. Security and privacy
@@ -215,7 +215,7 @@ flowchart LR
   - 4.3.4 ➕ Site owners' controls: mask an element or block capture `open`
   - 4.3.5 ➕ Record of who opened a report `open`
 - **4.4 Supply chain** ➕ `open`
-  - 4.4.1 Dependency updates, lockfiles and pinned CI actions
+  - 4.4.1 Lockfiles and pinned CI actions `settled`. Dependency updates `settled`: [weekly proposals](../deploy/README.md#updates-of-packages-and-images)
   - 4.4.2 Who can publish the extension and the CLI, because one bad release reaches everyone
 - **4.5 Incidents** ➕
   - 4.5.1 Private reporting of security problems `settled`
@@ -239,7 +239,7 @@ flowchart LR
   - 5.3.2 Screen readers and keyboard, including the video player and timeline
   - 5.3.3 ➕ Captions or transcripts for recordings `open`
 - **5.4 Writing** ➕ `open`
-  - 5.4.1 Voice, terms and error messages ([writing skill](../.claude/skills/bugmata-write-like-a-human/SKILL.md))
+  - 5.4.1 Voice and error messages `settled` ([writing skill](../.claude/skills/bugmata-write-like-a-human/SKILL.md))
   - 5.4.2 One glossary for the interface, the CLI and the documentation
 - **5.5 Testing with people** ➕ `open`
   - 5.5.1 Watching real QA users try it
@@ -311,19 +311,19 @@ flowchart LR
 
 ## 9. Crew and operations
 
-- **9.1 [Teams](research/crew-and-workflow/operating-model.md#1-the-crew)** `settled`
+- **9.1 [Teams](operating-model.md#1-the-crew)** `settled`
   - 9.1.1 Structure that suits an all-AI crew
   - 9.1.2 Modular members: role plus personalities
   - 9.1.3 Working in parallel and talking to each other directly
   - 9.1.4 Form: agent definitions or something else
-- **9.2 [Workflow](research/crew-and-workflow/operating-model.md#3-workflow-continuous-flow)** `settled`
+- **9.2 [Workflow](operating-model.md#3-workflow-continuous-flow)** `settled`
   - 9.2.1 Project management, states and complex cases
   - 9.2.2 Proposals and approvals
   - 9.2.3 ➕ Use of the Claude plan, and slowing down near its limits
-- **9.3 [Learning loop](research/crew-and-workflow/operating-model.md#6-learning-loop)** `settled`
+- **9.3 [Learning loop](operating-model.md#6-learning-loop)** `settled`
   - 9.3.1 Capturing decisions, mistakes and lessons
   - 9.3.2 Retrospectives, and where each lesson belongs
-- **9.4 [Tooling](research/crew-and-workflow/operating-model.md#5-memory)** `settled`
+- **9.4 [Tooling](operating-model.md#5-memory)** `settled`
   - 9.4.1 Whether we need a memory tool
   - 9.4.2 Whether we need a reverse engineering tool `rivals`
 - **9.5 Repository** `settled`
@@ -337,13 +337,13 @@ flowchart LR
 
 ## Open topics and when they matter
 
-Nobody covers these yet. The order follows what each one would block.
+Nobody covers these yet, or only in part. The order follows what each one would block.
 
 | When | Topics | Why then |
 | --- | --- | --- |
-| **While building** | Prompt injection (1.5.5), secrets in video (4.3.3), bad conditions (1.3.8), supply chain (4.4), speed budgets (2.6.3), writing and glossary (5.4), languages (1.8) | They are part of the first release's quality. |
-| **Before the QA team uses it** | Backups (3.4), logs and alerts (3.3), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
-| **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), abuse and cost (3.5), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), trademark registers (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
+| **While building** | Secrets in video (4.3.3), very long recordings (1.3.8), who can publish (4.4), speed budgets (2.6.3), one glossary (5.4.2), languages (1.8) | They are part of the first release's quality. |
+| **Before the QA team uses it** | What we do when the server is lost (3.4.2), email domain records (3.2.4), testing with people (5.5) | Real people start to depend on it. |
+| **Before the hosted version is public** | Privacy law (7.2), terms and store rules (7.4), limits on free accounts, abuse and cost (3.5), a public status page (3.3.3), incident plan (4.5.2), self-hosting (3.6), user documentation (6.6), a lawyer's look at the name (6.1.2), launch (6.4), community (6.5), social images (6.2.3), dependency licenses (7.1.4), continuity (9.6) | Strangers' data and our reputation are at stake. |
 | **Before we charge money** | Payments (8.2), cost per team (8.1.3), support (8.3), leaving (8.4) | We need to know that a paid plan earns more than it costs. |
 | **Before we accept outside code** | Contributor terms (7.1.2) | Without them we could never change the license of that code. |
 | **When there is demand** | Notifications (1.6.3), site owners' controls (4.3.4), record of views (4.3.5), captions (5.3.3), comparison pages (6.3.2), product measures (1.1.4) | They are useful, but nothing waits for them. |

@@ -10,7 +10,7 @@ Run `bash scripts/setup.sh`. It turns on the git hooks for this clone. The sessi
 
 If you were started as a helper, follow your own file and skip this section.
 
-The main session of a thread leads it. Take the role that owns the task from `crew/roles/`, follow [crew/shared.md](crew/shared.md) with it, and call other members as helpers by name, such as `vera` for a code review. If this session cannot find them by name, give a general helper the member's file from `.claude/agents/` and tell it to use only the tools listed there. Those limits are then only a request. The [operating model](docs/research/crew-and-workflow/operating-model.md) says how work moves, which changes are risky and who reviews them.
+The main session of a thread leads it. Take the role that owns the task from `crew/roles/`, follow [crew/shared.md](crew/shared.md) with it, and call other members as helpers by name, such as `vera` for a code review. If this session cannot find them by name, give a general helper the member's file from `.claude/agents/` and tell it to use only the tools listed there. Those limits are then only a request. The [operating model](docs/operating-model.md) says how work moves, which changes are risky and who reviews them.
 
 ## Before you ask the owner anything
 
@@ -34,6 +34,7 @@ Write as if a stranger reads every line. The owner's name, email, employer, serv
 | a new topic, or a topic whose coverage changed | [docs/topic-tree.md](docs/topic-tree.md) |
 | a mistake, a correction or a surprise | a short file in [docs/lessons/](docs/lessons/README.md) |
 | a change to a crew member | [crew/](crew/README.md), never `.claude/agents/` |
+| knowledge that we will use again | the form that the lead picks: a skill for a repeated procedure, a doc for reference, an artifact for something to look at or fill in |
 | a skill for this project | `.claude/skills/bugmata-<name>/`, after reading [docs/skills.md](docs/skills.md) |
 
 Many branches run in parallel. Prefer adding a new file over editing a shared one.

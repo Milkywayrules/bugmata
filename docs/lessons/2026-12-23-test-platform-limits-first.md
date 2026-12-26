@@ -1,6 +1,6 @@
 # Test what the platform can do before designing around it
 
-- Status: open
+- Status: covered by step 5 of the [captain role](../../crew/roles/captain.md). The [operating model](../operating-model.md#2-how-they-work-in-parallel-and-talk) says for each path how we know
 - Seen: 1
 
 ## What happened

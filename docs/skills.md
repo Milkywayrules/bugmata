@@ -30,7 +30,7 @@ What this repository does hold are the parts that a plugin cannot provide: the a
 
 ## Writing our own
 
-Write a skill when the same multi-step procedure has come up more than once, or when a mistake keeps returning and a written procedure would prevent it. A fact belongs in documentation, and something a script can enforce belongs in a hook or in `scripts/check.sh`.
+Write a skill when the same multi-step procedure has come up more than once, or when a mistake keeps returning and a written procedure would prevent it. A fact belongs in documentation, and something a script can enforce belongs in a hook or in `scripts/check.sh`. Something to look at or fill in, such as a comparison or a form, can be an artifact, which is a page outside the repository. What the crew must know [may not live there alone](lessons/2026-12-26-write-knowledge-into-skill-files.md). The lead of the thread picks the form.
 
 What we take from the two reference repositories:
 

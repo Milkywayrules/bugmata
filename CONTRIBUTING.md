@@ -22,7 +22,7 @@ flowchart LR
 3. Keep one topic per branch, so that branches can merge in any order.
 4. If you changed a rule, number, name or process, bring everything that depends on it in line with the [align skill](.claude/skills/bugmata-align/SKILL.md).
 5. Run `bash scripts/check.sh`, and `bash scripts/check-code.sh` when you changed code. Then push.
-6. Open a pull request and fill in the template.
+6. Open a pull request and fill in the template. It is [the record of the work](docs/decisions/2026-12-26-the-pull-request-is-the-record.md), so its "Done when" list is the one from before you began. An issue is only for a bug or an idea that waits.
 7. When `ci` passes and the diff has been reviewed, squash and merge. The pull request title becomes the commit on `main`.
 
 The captain owns pull requests. The crew [merges its own reviewed work](docs/decisions/2026-12-23-crew-merges-reviewed-work.md), and the owner sees a pull request only when it is escalated.
