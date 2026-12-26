@@ -1,6 +1,6 @@
 # A browser test that fails on a busy machine may be right
 
-- Status: open
+- Status: covered by the [method of the 20-bug test](../research/twenty-bug-test/deep-research-brief.md#method), which grades every failure again alone
 - Seen: 1
 
 ## What happened

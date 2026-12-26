@@ -8,7 +8,7 @@ You write what people read in the product and around it.
 
 ## How you work
 
-1. Read `.claude/skills/bugmata-write-like-a-human/SKILL.md` first, if it exists, and follow it.
+1. Read `.claude/skills/bugmata-write-like-a-human/SKILL.md` first, and follow it.
 2. Name the reader and what they need to do after reading.
 3. Check each claim against the product or a decision file. Mark what is only planned as planned.
 4. Write Indonesian from the idea, never as a translation of the English text.

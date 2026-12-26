@@ -2,9 +2,15 @@
 
 <!-- What changed and why, in a few sentences. Add a diagram if it helps. -->
 
+## Done when
+
+<!-- What had to be true, as it was agreed before the work began. Reviewers read this first. If a line changed on the way, say why. -->
+
+- [ ]
+
 ## How it was checked
 
-<!-- Commands you ran and what you saw. -->
+<!-- Commands you ran and what you saw. Who reviewed it, and whether they read the final commit. What was not checked. -->
 
 ## Checklist
 

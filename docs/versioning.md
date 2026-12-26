@@ -41,8 +41,8 @@ A plan is a GitHub milestone named after its outcome, such as "QA can capture an
 
 ## How this fits the workflow
 
-One milestone is one outcome, its issues are the tasks, and it closes with the product release that delivers it. The [operating model](research/crew-and-workflow/operating-model.md#7-versioning) says how work moves through them.
+One milestone is one outcome, and it closes with the product release that delivers it. The work itself is recorded in pull requests. An issue is only for a bug or an idea that waits. The [operating model](operating-model.md#4-state-machines) says how work moves.
 
 ## Still open
 
-- The release tool. release-please is on trial, and the operating model lists what it still has to show.
+- The release tool. None is chosen yet. release-please is an idea, and the [operating model](operating-model.md#7-versioning) lists what it would have to show first.

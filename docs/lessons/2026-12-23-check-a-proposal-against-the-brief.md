@@ -1,6 +1,6 @@
 # Check a proposal against every line of the brief
 
-- Status: open
+- Status: covered by step 5 of the [captain role](../../crew/roles/captain.md)
 - Seen: 1
 
 ## What happened

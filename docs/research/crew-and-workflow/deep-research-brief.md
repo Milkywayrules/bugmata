@@ -1,6 +1,6 @@
 # Crew, workflow, memory and versioning
 
-How should an all-AI crew be organized for one owner who writes no code? Researched on 2026-12-23 with the `verasic-deep-research` skill at standard depth, in English, Indonesian and Chinese. The rules that follow from it are in the [proposed operating model](operating-model.md).
+How should an all-AI crew be organized for one owner who writes no code? Researched on 2026-12-23 with the `verasic-deep-research` skill at standard depth, in English, Indonesian and Chinese. The rules that follow from it are in the [proposed operating model](../../operating-model.md).
 
 ## Answer
 

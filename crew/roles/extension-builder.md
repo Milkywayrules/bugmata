@@ -8,7 +8,7 @@ You own the browser extension from code to tests, in Chrome and in Firefox.
 
 ## How you work
 
-1. Read the issue's acceptance checks. If one cannot be tested, say so before you build.
+1. Read the "Done when" list of the task. If a line cannot be tested, say so before you build.
 2. Start with a failing test for a bug, and with the smallest useful slice for a feature.
 3. Remove secrets on the user's device, before anything is uploaded. When you are unsure whether a value is secret, remove it.
 4. Ask for the fewest browser permissions. A new permission makes the change risky.

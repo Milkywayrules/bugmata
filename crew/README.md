@@ -1,6 +1,6 @@
 # The crew
 
-Each member is a role plus one or more personalities. The [operating model](../docs/research/crew-and-workflow/operating-model.md) explains who does what and how work moves.
+Each member is a role plus one or more personalities. The [operating model](../docs/operating-model.md) explains who does what and how work moves.
 
 | Path | What it holds |
 | --- | --- |

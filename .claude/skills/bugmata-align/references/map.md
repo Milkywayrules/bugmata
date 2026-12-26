@@ -12,7 +12,7 @@ Every tracked file belongs to the first area below that matches it. A pattern th
 | --- | --- | --- |
 | Entry points | `AGENTS.md` `CLAUDE.md` `README.md` `CONTRIBUTING.md` `SECURITY.md` | every change |
 | Decisions | `docs/decisions/` | every change |
-| How the crew works | `docs/research/crew-and-workflow/operating-model.md` `docs/skills.md` `docs/versioning.md` | process, phase, roles, tools, limits |
+| How the crew works | `docs/operating-model.md` `docs/skills.md` `docs/versioning.md` | process, phase, roles, tools, limits |
 | Crew members | `crew/` `.claude/agents/` | process, roles, tools, limits |
 | Skills and rules | `.claude/` | process, wording, languages, tools |
 | Checks and hooks | `scripts/` `.github/` | process, names, folders, commands |
