@@ -5,6 +5,8 @@
 
 The owner asked for a playground in the founding brief and has no local machine, so it has to open in a browser. The site starts when the product code exists, after the owner approves the technical plan. The owner can change this choice at any time before then.
 
+On 26 December 2026 the owner chose its address: `ui.bugmata.com`.
+
 The [design research](../research/design-system-onboarding/deep-research-brief.md#playground) compares the options.
 
 ## Why
