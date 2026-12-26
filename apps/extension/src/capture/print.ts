@@ -3,15 +3,14 @@
  * an object, because that could change the page. An error with a message that is a
  * getter, and a `Proxy`, still notice that they are read.
  */
+import { isSecretKey } from "./secret-names.ts";
 
 const MAX_DEPTH = 3;
 const MAX_ITEMS = 20;
-const SECRET_KEY =
-  /passw|secret|token|api[-_]?key|authorization|cookie|credential|session|(?:^|[-_])(?:pass|pwd|auth|otp|pin|cvv|cvc|sid)$/i;
 /** What is under such a key is hidden as a whole, because a list or an object can hold it too. */
 const isSecret = (key: unknown, value: unknown) =>
   typeof key === "string" &&
-  SECRET_KEY.test(key) &&
+  isSecretKey(key) &&
   value !== undefined &&
   value !== null &&
   typeof value !== "boolean" &&

@@ -4,6 +4,7 @@
  * looks at everything before it goes out.
  */
 import { MASKED, maskAddress } from "@bugmata/contract/text";
+import { FIRST_WORD, isSecretName } from "./secret-names.ts";
 
 export interface Cleaned {
   text: string;
@@ -36,13 +37,14 @@ const HEADER_PAIR =
 const NAMED_GROUP = /(?<![\w-])([\w-]{2,64})\\?["']?\s{0,4}[:=]\s{0,4}(?=[{[])/g;
 const SCHEME = /\b(bearer|basic|digest)(\s+)[\w.~+/=-]{6,}/gi;
 /** `password: x`, `"access_token":"x"`, `sessionId=x`. The name stays, and the value goes. */
-const NAMED =
-  /(?<![\w-])((?:(?:api|access|private) )?[\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/gi;
+const NAMED = new RegExp(
+  `(?<![\\w-])((?:${FIRST_WORD})?[\\w-]{2,64})` +
+    /(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])?([^\s"',;&}\])\\]{1,5000})/.source,
+  "gi",
+);
 /** The same with a value in quotes, which may hold spaces. */
 const QUOTED =
   /(?<![\w-])([\w-]{2,64})(\\?["']?\s{0,4}[:=]\s{0,4})(\\?["'])((?:(?!\3)(?:\\.|[^\n])){1,5000})/gi;
-const SECRET_NAME =
-  /passw(?:or)?d|passcode|passphrase|secret|token|api[-_ ]?key|access[-_ ]?key|private[-_ ]?key|authorization|session[-_ ]?id|cookie|credential|sandi|(?<!by|com|tres|sur)pass$|pwd$|(?:^|[-_ ])(?:auth|otp|pin|cvv|cvc|sid)$/i;
 const CARD = /(?<![\d.])\d(?:[ -]?\d){12,18}(?![\d.])/g;
 const ADDRESS =
   // A quote or a bracket in the middle belongs to the address, and one at its end does not.
@@ -291,7 +293,7 @@ function withoutGroups(text: string, hide: () => string): string {
   let done = 0;
   for (const found of text.matchAll(NAMED_GROUP)) {
     const start = found.index + found[0].length;
-    if (start < done || !SECRET_NAME.test(found[1]!)) continue;
+    if (start < done || !isSecretName(found[1]!)) continue;
     const end = endOfGroup(text, start);
     const isOurs = text.slice(start, end) === MASKED;
     result += text.slice(done, start) + (isOurs ? MASKED : hide());
@@ -307,7 +309,7 @@ function cleanWords(text: string): { text: string; secrets: number } {
     return MASKED;
   };
   const named = (whole: string, name: string, middle: string, quote = "", value: string) =>
-    SECRET_NAME.test(name) && value !== MASKED && value !== MASKED.slice(0, -1)
+    isSecretName(name) && value !== MASKED && value !== MASKED.slice(0, -1)
       ? name + middle + quote + hide()
       : whole;
   const result = withoutGroups(text, hide)
@@ -324,10 +326,11 @@ function cleanWords(text: string): { text: string; secrets: number } {
     )
     .replace(USER_IN_ADDRESS, (_, scheme: string) => `${scheme}${hide()}@`)
     .replace(SCHEME, (_, scheme: string, space: string) => scheme + space + hide())
+    // Before the names, because they would take only the first part of "Card number: 4111 1111 ...".
+    .replace(CARD, (digits) => (isCard(digits) ? hide() : digits))
     .replace(QUOTED, named)
     .replace(NAMED, named)
     .replace(EMAIL, hide)
-    .replace(CARD, (digits) => (isCard(digits) ? hide() : digits))
     .replace(LONG_WORD, (word) => (looksRandom(word) ? hide() : word));
   return { text: result, secrets };
 }
@@ -337,7 +340,7 @@ function endOfAddress(found: string): number {
   for (const { index, 1: name, 2: sign } of found.matchAll(NAME_BEHIND)) {
     // In a query, `)&token=` is the next value of the address.
     const isInQuery = query !== -1 && index > query && sign === "=";
-    if (!isInQuery && SECRET_NAME.test(name!)) return index;
+    if (!isInQuery && isSecretName(name!)) return index;
   }
   return found.length;
 }
