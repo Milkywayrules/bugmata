@@ -17,7 +17,7 @@
     "@hono/zod-openapi": "catalog:",
     "age-encryption": "0.4.0",
     "aws4fetch": "1.0.20",
-    "better-auth": "1.7.31",
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "hono": "catalog:",
     "nodemailer": "10.6.8",
