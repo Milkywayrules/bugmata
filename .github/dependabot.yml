@@ -12,6 +12,8 @@ updates:
     cooldown: { default-days: 3 }
     commit-message: { prefix: "build(deps)" }
     groups:
+      # These only work in the same version, so a new major version comes for all of them.
+      storybook: { patterns: ["storybook", "@storybook/*"] }
       packages: { update-types: [minor, patch] }
 
   - package-ecosystem: github-actions
