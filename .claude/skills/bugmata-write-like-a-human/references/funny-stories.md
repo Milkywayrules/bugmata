@@ -18,14 +18,15 @@ An office message such as "hi, it's broken" is recognisable, but it isn't a stor
 1. Write the idea in one sentence. If it needs "and then they learn", look for another one.
 2. Write the last line first.
 3. List the turns. A 40-second video needs at least four.
-4. Give the story one thing that no other video of ours has: a place, a habit, an object.
+4. Plan one video only. Show it finished before you write the next few.
+5. Give the story one thing that no other video of ours has: a place, a habit, an object.
 
 ## The lines
 
 - **Two voices at most.** Everybody else acts without words.
 - **Short lines that answer each other.** People talk over, repeat a word, or answer the wrong question. A line that would also work as a caption is too written.
 - **Say who feels what in each line**, as a note for the voice: "caught, tiny voice". A general note such as "casual" gives one flat reading.
-- **Test it with your ears only.** Close your eyes and read it aloud. You should still know who speaks and what happens, and where a joke needs the picture, say what the picture shows.
+- **Test it with your ears only.** Listen to it without looking, or have it read to you. You should still know who speaks and what happens, and where a joke needs the picture, say what the picture shows.
 - **Speech first, then the words.** In Indonesian, say the line to an imaginary colleague, and then type what you said. Stiff words are the first thing people notice, before the voice.
 - **Write odd sounds the way the voice can say them,** and listen. Some voices spell out "shh".
 
